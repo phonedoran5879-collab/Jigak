@@ -42,7 +42,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 #panel{position:fixed;right:10px;top:200px;bottom:10px;width:min(460px,calc(100vw - 20px));display:none;flex-direction:column;overflow:hidden;z-index:5}
 #panel header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
 #panel header h2{margin:0;font-size:16px;flex:1}
-#panel .body{overflow:auto;padding:10px 12px;flex:1}
+#panel .body{overflow:auto;padding:10px 12px;flex:1;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.tabs button.on{background:var(--acc);color:#fff}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .card{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:6px;background:rgba(255,255,255,.025);display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;cursor:pointer}
@@ -2490,8 +2490,8 @@ let MAPSEL=null,MAPZ=6;
 function landOf(cx,cz){return(NET.on?NET.lands:SAVE.lands)[chunkKey(cx,cz)]}
 function canMine(cx,cz){const l=landOf(cx,cz);if(!l)return false;const me=NET.on?NET.id:'me';return l.owner===me||(l.perms||[]).includes(me)}
 function renderMap(B,T){T.textContent='지질도 · 토지';const pc=PL.chunk();if(!MAPSEL)MAPSEL={cx:pc[0],cz:pc[1]};
- B.innerHTML=`<canvas id="bigmap" width="440" height="440" style="width:100%;border-radius:8px;cursor:crosshair;touch-action:none"></canvas><div class="row" style="margin:6px 0"><button class="sm" id="mz1">−</button><button class="sm" id="mz2">+</button><button class="sm pri" id="mlist">토지 목록·이동</button><small style="color:var(--mut)">칸 = 청크(64 m) · 테두리 = 소유지 · 파란 점 = 하천</small></div><div id="maplegend" style="margin-bottom:6px"></div><div id="mapinfo"></div>`;
- const cv=B.querySelector('#bigmap');drawBigMap(cv);cv.onclick=e=>{const r=cv.getBoundingClientRect();const s=cv.width/r.width;const R=MAPZ;const cell=cv.width/(2*R+1);const ix=Math.floor((e.clientX-r.left)*s/cell)-R,iz=Math.floor((e.clientY-r.top)*s/cell)-R;MAPSEL={cx:pc[0]+ix,cz:pc[1]+iz};drawBigMap(cv);mapInfo()};
+ B.innerHTML=`<canvas id="bigmap" width="440" height="440" style="display:block;margin:0 auto;width:min(100%,calc(100vh - 170px));min-width:180px;border-radius:8px;cursor:crosshair;touch-action:pan-y"></canvas><div class="row" style="margin:6px 0"><button class="sm" id="mz1">−</button><button class="sm" id="mz2">+</button><button class="sm pri" id="mlist">토지 목록·이동</button><small style="color:var(--mut)">칸 = 청크(64 m) · 테두리 = 소유지 · 파란 점 = 하천</small></div><div id="maplegend" style="margin-bottom:6px"></div><div id="mapinfo"></div>`;
+ const cv=B.querySelector('#bigmap');drawBigMap(cv);cv.onclick=e=>{const r=cv.getBoundingClientRect();const s=cv.width/r.width;const R=MAPZ;const cell=cv.width/(2*R+1);const ix=Math.floor((e.clientX-r.left)*s/cell)-R,iz=Math.floor((e.clientY-r.top)*s/cell)-R;MAPSEL={cx:pc[0]+ix,cz:pc[1]+iz};drawBigMap(cv);mapInfo();if(innerHeight<=600){const mi=$('#mapinfo');if(mi)setTimeout(()=>mi.scrollIntoView({block:'start',behavior:'smooth'}),30)}};
  B.querySelector('#mlist').onclick=()=>openPanel('lands');B.querySelector('#mz1').onclick=()=>{MAPZ=Math.min(16,MAPZ+2);drawBigMap(cv)};B.querySelector('#mz2').onclick=()=>{MAPZ=Math.max(2,MAPZ-2);drawBigMap(cv)};mapInfo()}
 function drawBigMap(cv){const x=cv.getContext('2d');const pc=PL.chunk();const R=MAPZ;const cell=cv.width/(2*R+1);x.fillStyle='#0c0d0f';x.fillRect(0,0,cv.width,cv.height);
  for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const cx=pc[0]+dx,cz=pc[1]+dz;const p=PROV[provinceIdx(cx,cz)];const X=(dx+R)*cell,Y=(dz+R)*cell;x.fillStyle=p.col;x.globalAlpha=0.85;x.fillRect(X+0.5,Y+0.5,cell-1,cell-1);x.globalAlpha=1;
