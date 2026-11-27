@@ -1710,7 +1710,7 @@ function populateChunk(ch){if(ch.props)return;propGeos();propMats();const {cx,cz
   const w=inst(G.wood,PM.trunk,L);const l=inst(G.leaf,con?PM.con:PM.broad,L,true,tint);l.customDepthMaterial=con?PM.conDepth:PM.broadDepth;w.userData.trees=L;l.userData.trees=L;ch.treeMeshes.push(w,l)}
  inst(PG.bush,PM.bush,place(Math.round(60*veg+6),(x,y,z,sl)=>sl>1.2?null:{x,y:y+0.1,z,ry:r()*6.28,s:0.6+r()*0.9}),false,[0.22,0.06,0.4,0.9,0.2]);
  const rmat=mossRock(RBY[info.p.rocks[0]]),rmat2=mossRock(RBY[info.p.rocks[1]||info.p.rocks[0]]);
- ch.boulders=[];PG.boulder.forEach((bg,bi)=>{const L=place(8+Math.round(14*(1-veg)),(x,y,z,sl)=>({x,y:y-0.12,z,ry:r()*6.28,s:0.2+Math.pow(r(),2.2)*1.8,sv:0.7+r()*0.5}));const im=inst(bg,bi%2?rmat2:rmat,L);const rk=RBY[bi%2?(info.p.rocks[1]||info.p.rocks[0]):info.p.rocks[0]];L.forEach((b,k)=>{if(b.s>0.45)ch.col.push({x:cx*CH+b.x,z:cz*CH+b.z,r:b.s*0.85,bl:b});if(b.s>0.3&&im){const B={...b,im,k,rock:rk,i:ch.boulders.length};b.B=B;ch.boulders.push(B);if(floatTaken(ch,B.i,'b'))boulderBroken(ch,B,true)}})});
+ ch.boulders=[];PG.boulder.forEach((bg,bi)=>{const L=place(8+Math.round(14*(1-veg)),(x,y,z,sl)=>({x,y:y-0.12,z,ry:r()*6.28,s:0.2+Math.pow(r(),2.2)*1.8,sv:0.7+r()*0.5}));const im=inst(bg,bi%2?rmat2:rmat,L);const rk=RBY[bi%2?(info.p.rocks[1]||info.p.rocks[0]):info.p.rocks[0]];L.forEach((b,k)=>{if(b.s>0.45)ch.col.push({x:cx*CH+b.x,z:cz*CH+b.z,r:b.s*0.85,bl:b});if(b.s>0.3&&im){const B={...b,im,k,rock:rk,i:ch.boulders.length};b.B=B;ch.boulders.push(B);if(floatTaken(ch,B.i,'b')||(SAVE.exposed&&SAVE.exposed[chunkKey(cx,cz)+'b'+B.i]))boulderBroken(ch,B,true)}})});
  // outcrops (hammer targets on owned land)
  ch.outcrops=place(5,(x,y,z,sl)=>({x,y:y-0.6,z,ry:r()*6.28,s:0.8+r()*0.8}));const om=inst(PG.outcrop,rmat,ch.outcrops);if(om)om.userData.outcrop=1;for(const o of ch.outcrops)ch.col.push({x:cx*CH+o.x,z:cz*CH+o.z,r:o.s*2.0})
  // floats: loose surface specimens (deterministic, respawning)
@@ -1957,7 +1957,7 @@ class Mine{
  idx(x,y,z){return (y*MZ+z)*MX+x}
  inb(x,y,z){return x>=0&&y>=0&&z>=0&&x<MX&&y<MY&&z<MZ}
  get(x,y,z){if(!this.inb(x,y,z))return(z<0&&y>=MY-8&&y<MY-6&&Math.abs(x-20)<=1)?0:1;return this.cells[this.idx(x,y,z)]}
- solid(x,y,z){return this.get(x,y,z)!==0}
+ solid(x,y,z){if(z<0)return true;return this.get(x,y,z)!==0}
  gen(){const info=this.info,p=info.p,r=mulberry(info.seed+99);
   // materials: host rocks
   this.mats=[null];p.rocks.forEach(rn=>{const rk=RBY[rn];this.mats.push({kind:'rock',rock:rk,col:new THREE.Color(rk.base),comp:COMP[rn]||[2,5]})});
@@ -2368,7 +2368,9 @@ function labelSprite(a,b){const c=document.createElement('canvas');c.width=512;c
 function galPick(e){const rect=renderer.domElement.getBoundingClientRect();_ndc.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);RC.setFromCamera(_ndc,camera);return RC}
 function galPointer(type,e){if(MODE!=='gal'||GAL.dragging||GAL.inspect)return false;
  if(GAL.placing&&type==='click'){const rc=galPick(e);const targets=[GAL.floor,...GAL.furn];const h=rc.intersectObjects(targets,true).find(h=>h.object.userData.surf||h.object===GAL.floor);if(h){GAL.placing.obj.position.copy(h.point);settleGal(GAL.placing.obj,GAL.placing.kind==='furn')}if(type==='click'&&h&&GAL.placeNow){GAL.placeNow=false;const P=GAL.placing;GAL.placing=null;if(P.kind==='furn'){const f={id:uid(),t:P.t,p:P.obj.position.toArray(),ry:0};SAVE.gallery.furn.push(f);P.obj.userData.fid=f.id;GAL.furn.push(P.obj)}else{const it={gid:P.g.id,p:P.obj.position.toArray(),q:[0,0,0,1]};SAVE.gallery.items.push(it);P.obj.userData.item=it;GAL.objs.set(P.g.id,P.obj);const lab=labelSprite(P.g.name||displayName(P.g),fmtSize(P.g.size));lab.position.copy(P.obj.position).add(new THREE.Vector3(0,P.g.size/1000+0.05,0));lab.userData.for=P.g.id;GAL.labels.add(lab)}selectGal(P.obj);saveGame();renderGalUI()}return true}
- if(type==='click'){const rc=galPick(e);const objs=[...GAL.objs.values(),...GAL.furn];const h=rc.intersectObjects(objs,true)[0];if(h){let o=h.object;while(o.parent&&!o.userData.item&&!o.userData.furn)o=o.parent;selectGal(o)}else selectGal(null);return true}
+ if(type==='click'){const rc=galPick(e);// specimens win over the display furniture (and its glass) they sit in
+  let h=rc.intersectObjects([...GAL.objs.values()],true)[0];if(!h){const lab=rc.intersectObjects(GAL.labels.children,false)[0];if(lab){const o=GAL.objs.get(lab.object.userData.for);if(o){selectGal(o);return true}}h=rc.intersectObjects(GAL.furn,true).find(x=>!(x.object.material&&x.object.material.transmission>0.5))}
+  if(h){let o=h.object;while(o.parent&&!o.userData.item&&!o.userData.furn)o=o.parent;selectGal(o)}else selectGal(null);return true}
  return false}
 function selectGal(o){GAL.sel=o;if(o&&!GAL.readonly){GAL.tc.attach(o);GAL.tc.setMode(GAL.tcMode||'translate')}else GAL.tc.detach();renderGalUI()}
 function commitSel(){const o=GAL.sel;if(!o)return;if(o.userData.item){o.userData.item.p=o.position.toArray();o.userData.item.q=o.quaternion.toArray();const l=GAL.labels.children.find(l=>l.userData.for===o.userData.item.gid);if(l)l.position.copy(o.position).add(new THREE.Vector3(0,0.06,0))}
@@ -2393,7 +2395,7 @@ function renderGalUI(){const T=$('#vtools');const top=$('#vtop');$('#view').styl
 
 // ---------- placement helpers ----------
 function galSurfaces(){const L=[GAL.floor];for(const f of GAL.furn)f.traverse(o=>{if(o.isMesh&&o.userData.surf)L.push(o)});return L}
-function settleGal(o,isFurn){const hw=GW/2-0.3,hd=GD/2-0.3;o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const hx=(bb.max.x-bb.min.x)/2,hz=(bb.max.z-bb.min.z)/2;
+function settleGal(o,isFurn){GAL.scene.updateMatrixWorld(true);const hw=GW/2-0.3,hd=GD/2-0.3;GAL.scene.updateMatrixWorld(true);o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const hx=(bb.max.x-bb.min.x)/2,hz=(bb.max.z-bb.min.z)/2;
  if(isFurn){o.position.y=0;o.position.x=clamp(o.position.x,-hw+hx,hw-hx);o.position.z=clamp(o.position.z,-hd+hz,hd-hz);o.userData.bb=null;return}
  // drop onto the highest display surface just below the specimen; keep its footprint inside that surface
  const rc=new THREE.Raycaster(new THREE.Vector3(o.position.x,o.position.y+0.12,o.position.z),new THREE.Vector3(0,-1,0),0,6);const surfs=galSurfaces().filter(s=>!o.getObjectById(s.id));const h=rc.intersectObjects(surfs,false)[0];
@@ -2524,7 +2526,7 @@ function landOf(cx,cz){return(NET.on?NET.lands:SAVE.lands)[chunkKey(cx,cz)]}
 function canMine(cx,cz){const l=landOf(cx,cz);if(!l)return false;const me=NET.on?NET.id:'me';return l.owner===me||(l.perms||[]).includes(me)}
 function renderMap(B,T){T.textContent='지질도 · 토지';const pc=PL.chunk();if(!MAPSEL)MAPSEL={cx:pc[0],cz:pc[1]};
  B.innerHTML=`<canvas id="bigmap" width="440" height="440" style="display:block;margin:0 auto;width:min(100%,calc(100vh - 170px));min-width:180px;border-radius:8px;cursor:crosshair;touch-action:pan-y"></canvas><div class="row" style="margin:6px 0"><button class="sm" id="mz1">−</button><button class="sm" id="mz2">+</button><button class="sm pri" id="mlist">토지 목록·이동</button><small style="color:var(--mut)">칸 = 청크(64 m) · 테두리 = 소유지 · 파란 점 = 하천</small></div><div id="maplegend" style="margin-bottom:6px"></div><div id="mapinfo"></div>`;
- const cv=B.querySelector('#bigmap');drawBigMap(cv);cv.onclick=e=>{const r=cv.getBoundingClientRect();const s=cv.width/r.width;const R=MAPZ;const cell=cv.width/(2*R+1);const ix=Math.floor((e.clientX-r.left)*s/cell)-R,iz=Math.floor((e.clientY-r.top)*s/cell)-R;MAPSEL={cx:pc[0]+ix,cz:pc[1]+iz};drawBigMap(cv);mapInfo();if(innerHeight<=600){const mi=$('#mapinfo');if(mi)setTimeout(()=>mi.scrollIntoView({block:'start',behavior:'smooth'}),30)}};
+ const cv=B.querySelector('#bigmap');drawBigMap(cv);cv.onclick=e=>{const r=cv.getBoundingClientRect();const s=cv.width/r.width;const R=MAPZ;const cell=cv.width/(2*R+1);const ix=Math.floor((e.clientX-r.left)*s/cell)-R,iz=Math.floor((e.clientY-r.top)*s/cell)-R;const fx=(e.clientX-r.left)*s/cell-R,fz=(e.clientY-r.top)*s/cell-R;MAPSEL={cx:pc[0]+ix,cz:pc[1]+iz,wx:(pc[0]+fx)*CH,wz:(pc[1]+fz)*CH};drawBigMap(cv);mapInfo();if(innerHeight<=600){const mi=$('#mapinfo');if(mi)setTimeout(()=>mi.scrollIntoView({block:'start',behavior:'smooth'}),30)}};
  B.querySelector('#mlist').onclick=()=>openPanel('lands');B.querySelector('#mz1').onclick=()=>{MAPZ=Math.min(16,MAPZ+2);drawBigMap(cv)};B.querySelector('#mz2').onclick=()=>{MAPZ=Math.max(2,MAPZ-2);drawBigMap(cv)};mapInfo()}
 function drawBigMap(cv){const x=cv.getContext('2d');const pc=PL.chunk();const R=MAPZ;const cell=cv.width/(2*R+1);x.fillStyle='#0c0d0f';x.fillRect(0,0,cv.width,cv.height);
  for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const cx=pc[0]+dx,cz=pc[1]+dz;const p=PROV[provinceIdx(cx,cz)];const X=(dx+R)*cell,Y=(dz+R)*cell;x.fillStyle=p.col;x.globalAlpha=0.85;x.fillRect(X+0.5,Y+0.5,cell-1,cell-1);x.globalAlpha=1;
@@ -2532,11 +2534,12 @@ function drawBigMap(cv){const x=cv.getContext('2d');const pc=PL.chunk();const R=
   const l=landOf(cx,cz);if(l){x.strokeStyle=l.owner===(NET.on?NET.id:'me')?'#fff':'#e0567a';x.lineWidth=2;x.strokeRect(X+2,Y+2,cell-4,cell-4);if(l.adit){x.fillStyle='#fff';x.fillRect(X+cell/2-2,Y+cell/2-2,4,4)}}
   if(MAPSEL&&cx===MAPSEL.cx&&cz===MAPSEL.cz){x.strokeStyle='#ffe066';x.lineWidth=3;x.strokeRect(X+1,Y+1,cell-2,cell-2)}}
  const seen=new Set();for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++)seen.add(provinceIdx(pc[0]+dx,pc[1]+dz));const lg=$('#maplegend');if(lg)lg.innerHTML=[...seen].map(i=>`<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:12px"><i style="width:11px;height:11px;border-radius:3px;background:${PROV[i].col}"></i>${PROV[i].ko}</span>`).join('');
+ for(const pn of SAVE.pins||[]){const X=(pn.x/CH-pc[0]+R)*cell,Y=(pn.z/CH-pc[1]+R)*cell;if(X>=0&&Y>=0&&X<=cv.width&&Y<=cv.height)drawPin(x,X,Y,pn,true)}
  x.fillStyle='#fff';const px=(PL.obj.position.x/CH-pc[0]+R)*cell,pz=(PL.obj.position.z/CH-pc[1]+R)*cell;x.beginPath();x.arc(px,pz,4,0,7);x.fill()}
 function mapInfo(){const el=$('#mapinfo');if(!el)return;const{cx,cz}=MAPSEL;const info=chunkInfo(cx,cz);const l=landOf(cx,cz);const k=chunkKey(cx,cz);const me=NET.on?NET.id:'me';const sv=SAVE.surveys[k];
  let h=`<div class="p" style="padding:10px"><b>${esc(info.p.ko)}</b> <small style="color:var(--mut)">청크 [${k}]</small><dl class="kv" style="margin-top:6px"><dt>주요 암석</dt><dd>${info.p.rocks.map(r=>RBY[r].ko).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}</dd><dt>생성 환경</dt><dd>${[...info.p.envs].map(e=>ENV[e]).join(', ')}</dd><dt>소유</dt><dd>${l?(l.owner===me?'내 땅':esc(l.ownerName||l.owner)):'미분양'}</dd>${l?'':`<dt>가격</dt><dd>${fmtMoney(info.price)}</dd>`}</dl>`;
  if(sv)h+=`<h3>지질 조사 보고서</h3><div style="font-size:12.5px">추정 온도 ${Math.round(info.T)}°C · 압력 ${info.P.toFixed(1)} kbar · 미량원소 ${esc(info.el)}<br>유망 광물: ${esc(sv.join(', '))}</div>`;
- h+=`<div class="row" style="margin-top:8px">${!l?`<button class="pri" id="lbuy">토지 구입</button>`:''}${!sv?`<button class="sm" id="lsv">지질 조사 의뢰 ₩200,000</button>`:''}${l&&l.owner===me&&NET.on?`<button class="sm" id="lgr">채굴권 부여</button><button class="sm" id="ltr">소유권 이전</button>`:''}${l&&l.owner===me?`<button class="sm" id="lsell">토지 매각(70%)</button>`:''}</div>${landSectionHTML(k,l)}</div>`;el.innerHTML=h;bindLandSection(el,k,l);
+ h+=`<div class="row" style="margin-top:8px">${!l?`<button class="pri" id="lbuy">토지 구입</button>`:''}${!sv?`<button class="sm" id="lsv">지질 조사 의뢰 ₩200,000</button>`:''}${l&&l.owner===me&&NET.on?`<button class="sm" id="lgr">채굴권 부여</button><button class="sm" id="ltr">소유권 이전</button>`:''}${l&&l.owner===me?`<button class="sm" id="lsell">토지 매각(70%)</button>`:''}</div>${landSectionHTML(k,l)}${pinSectionHTML()}</div>`;el.innerHTML=h;bindLandSection(el,k,l);bindPinSection(el);
  const b=el.querySelector('#lbuy');if(b)b.onclick=()=>{if(!spend(info.price))return;if(NET.on){NET.send({t:'land',cx,cz,price:info.price})}else{SAVE.lands[k]={owner:'me',adit:false,perms:[]}}toast(`${info.p.ko} [${k}] 토지를 구입했습니다! 건설 도구로 갱도 입구를 지을 수 있습니다.`,1);saveGame();renderPanel()};
  const s=el.querySelector('#lsv');if(s)s.onclick=()=>{if(!spend(200000))return;const r=mulberry(info.seed+5);const set=new Set();for(let i=0;i<40;i++){const env=pick(r,[...info.p.envs]);const c=mineralCandidates({r,prov:info.p,env,method:'mine',T:info.T,P:info.P,el:info.el,depth:15});if(c.length)set.add(wpick(r,c,q=>q[1])[0].ko);if(set.size>=8)break}SAVE.surveys[k]=[...set];mapInfo()};
  const ls=el.querySelector('#lsell');if(ls)ls.onclick=()=>{if(NET.on)NET.send({t:'landsell',cx,cz});else delete SAVE.lands[k];addMoney(info.price*0.7);renderPanel()};
@@ -2683,6 +2686,7 @@ let miniT=0;function drawMini(){const cv=$('#minic');const x=cv.getContext('2d')
  const c0x=Math.floor((p.x-R)/CH),c1x=Math.floor((p.x+R)/CH),c0z=Math.floor((p.z-R)/CH),c1z=Math.floor((p.z+R)/CH);
  for(let cz=c0z;cz<=c1z;cz++)for(let cx=c0x;cx<=c1x;cx++){const X=(cx*CH-p.x+R)*px,Y=(cz*CH-p.z+R)*px;x.fillStyle=PROV[provinceIdx(cx,cz)].col;x.globalAlpha=0.75;x.fillRect(X,Y,CH*px,CH*px);x.globalAlpha=1;x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=1;x.strokeRect(X,Y,CH*px,CH*px);const l=landOf(cx,cz);if(l){x.strokeStyle=canMine(cx,cz)?'#fff':'#e0567a';x.lineWidth=2;x.strokeRect(X+2,Y+2,CH*px-4,CH*px-4)}}
  x.fillStyle='rgba(50,120,190,.7)';for(let j=0;j<S;j+=4)for(let i=0;i<S;i+=4){const wx=p.x-R+i/px,wz=p.z-R+j/px;if(heightFast(wx,wz)<0)x.fillRect(i,j,4,4)}
+ for(const pn of SAVE.pins||[]){const X=(pn.x-p.x+R)*px,Y=(pn.z-p.z+R)*px;if(X<0||Y<0||X>S||Y>S)continue;drawPin(x,X,Y,pn,false)}
  x.fillStyle='#ffd24a';for(const[k,o]of NET.others){const d=o.obj.position;x.fillRect((d.x-p.x+R)*px-2,(d.z-p.z+R)*px-2,4,4)}
  x.save();x.translate(S/2,S/2);x.rotate(-PL.obj.rotation.y+Math.PI);x.fillStyle='#fff';x.beginPath();x.moveTo(0,-8);x.lineTo(5,6);x.lineTo(-5,6);x.closePath();x.fill();x.restore()}
 // ---------- world interaction ----------
@@ -2694,7 +2698,7 @@ function revealCard(g){const m=MINERALS[g.sp];const e=document.createElement('di
 function nearestOutcrop(){const p=PL.obj.position;const[cx,cz]=PL.chunk();const ch=chunks.get(chunkKey(cx,cz));if(!ch||!ch.outcrops)return null;let best=null,bd=3.8;ch.outcrops.forEach((o,i)=>{const d=Math.hypot(cx*CH+o.x-p.x,cz*CH+o.z-p.z)-o.s*1.6;if(d<bd){bd=d;best={ch,o,i}}});return best}
 function nearAdit(){const p=PL.obj.position;for(const a of WORLD.adits.children){if(a.position.distanceTo(p)<3.2)return a}return null}
 function nearStall(){if(!WORLD.stalls)return null;const p=PL.obj.position;for(const s of WORLD.stalls){const w=s.getWorldPosition(new THREE.Vector3());if(w.distanceTo(p)<2.2)return s}return null}
-function worldInteract(){{const mt=nearMeteor();if(mt){pickMeteor(mt);return}}const st=nearStruct();if(st){if(st.type==='tray')openTray(st);else if(st.type==='furnace')furnaceUI();else if(st.type==='anvil')openPanel('forge');else if(st.type==='crate'){if(st.k)collectCrate(st.k)}else if(['sensor','siren','camera','bunk','office','sign'].includes(st.type)){const[cx,cz]=(st.k||'0,0').split(',').map(Number);MAPSEL={cx,cz};openPanel('map')}return}
+function worldInteract(){{const mt=nearMeteor();if(mt){pickMeteor(mt);return}const ex=nearExposed();if(ex){takeExposed(ex);return}}const st=nearStruct();if(st){if(st.type==='tray')openTray(st);else if(st.type==='furnace')furnaceUI();else if(st.type==='anvil')openPanel('forge');else if(st.type==='crate'){if(st.k)collectCrate(st.k)}else if(['sensor','siren','camera','bunk','office','sign'].includes(st.type)){const[cx,cz]=(st.k||'0,0').split(',').map(Number);MAPSEL={cx,cz};openPanel('map')}return}
  if(PL.carry&&WORLD.shed&&WORLD.shed.position.distanceTo(PL.obj.position)<4){const g=PL.carry;setCarry(null);SAVE.inv.push(g);toast(`대형 표본을 창고에 넣었습니다: ${displayName(g)}`,1);saveGame();return}
  const dr=nearDropped();if(dr){pickDropped(dr);return}
  const a=nearAdit();if(a){aditInteract(a);return}if(nearMarketGate()){enterMarket();return}
@@ -2803,8 +2807,8 @@ function mineBuild(){const m=MINE.mine;const tg=mineTarget();if(!tg.prev)return;
  if(k==='tray'){if(!matUse(STRUCT.tray.req))return;SAVE.structs.push({id:uid(),type:'tray',mine:MINE.key,x:x+0.5,y,z:z+0.5,ry:0,items:[]});m.rebuildProps();toast('트레이 설치');return}
  if(k==='support'&&!(SAVE.stock.support>0)){if(!matUse(STRUCT.support.req))return}else if(!(SAVE.stock[k]>0)){toast(k==='rail'?'레일이 없습니다 (상점 또는 모루에서 철로 제작)':'자재가 없습니다. 상점(B)에서 구매하세요.');return}else SAVE.stock[k]--;
  if(k==='support'){m.supports.push({x,y,z});m.rebuildProps();m.stress.clear();m.checkStability(x,y,z);toast('목재 지보를 세웠습니다')}else if(k==='rail'){m.rails.add(x+','+y+','+z);m.rebuildProps()}else if(k==='lantern'){m.lanterns.push({x,y,z});m.rebuildProps()}sfx('clink')}
-function updateCart(dt){const m=MINE.mine;const c=m.cart;if(!c||!c.v)return;c.prog=(c.prog||0)+c.v*dt;c.v=Math.max(0,c.v-dt*0.6);
- while(c.prog>=1){c.prog-=1;let nx=c.x+c.dir[0],nz=c.z+c.dir[1];if(!m.rails.has(nx+','+c.y+','+nz)){// try turns
+function updateCart(dt){const m=MINE.mine;const c=m.cart;if(c&&c.z<1){c.z=1;c.prog=0;if(m.cartMesh)m.cartMesh.position.set(c.x+0.5,c.y,c.z+0.5)}if(!c||!c.v)return;c.prog=(c.prog||0)+c.v*dt;c.v=Math.max(0,c.v-dt*0.6);
+ if(c.z<1)c.z=1;while(c.prog>=1){c.prog-=1;let nx=c.x+c.dir[0],nz=c.z+c.dir[1];if(nz<1){c.v=0;c.prog=0;break}if(!m.rails.has(nx+','+c.y+','+nz)){// try turns
    const opts=[[c.dir[1],c.dir[0]],[-c.dir[1],-c.dir[0]]].filter(d=>m.rails.has((c.x+d[0])+','+c.y+','+(c.z+d[1])));const yu=[1,-1].find(dy=>m.rails.has(nx+','+(c.y+dy)+','+nz));
    if(yu!==undefined){c.y+=yu}else if(opts.length){c.dir=opts[0];nx=c.x+c.dir[0];nz=c.z+c.dir[1]}else{c.v=0;c.prog=0;break}}c.x=nx;c.z=nz;
   if(c.z<=3&&Math.abs(c.x-20)<=1&&c.load&&c.load.length){let n=0;for(const g of c.load){if(g.ore)SAVE.ores.push(g);else{SAVE.inv.push(g);n++}}toast(`광차 하역: 표본 ${n}점·광석이 창고로 들어갔습니다.`,1);c.load=[];m.cartMesh.userData.ore.visible=false;sfx('cash')}}
@@ -2812,22 +2816,24 @@ function updateCart(dt){const m=MINE.mine;const c=m.cart;if(!c||!c.v)return;c.pr
 // ---------- player physics ----------
 let shake=0;
 function mineCollide(pos){const m=MINE.mine;const r=0.28;for(let y=Math.floor(pos.y+0.05);y<=Math.floor(pos.y+1.7);y++)for(let z=Math.floor(pos.z-r);z<=Math.floor(pos.z+r);z++)for(let x=Math.floor(pos.x-r);x<=Math.floor(pos.x+r);x++)if(m.solid(x,y,z))return true;return false}
-let _panV=false;
+let _panV=false,_expT=0;const _tmpV=new THREE.Vector3();
 function updatePlayer(dt){const[mx,mz]=moveVec();const run=KEY.ShiftLeft||KEY.ShiftRight||INP.run||INP.jrun;let spd=run?6.4:3.3;const p=PL.obj.position;
  if(MODE==='world'){const wd=SEA-heightFast(p.x,p.z);if(wd>0.3)spd*=wd>1.35?0.45:0.6}
  if(PL.carry)spd*=clamp(1-specimenMass(PL.carry)/1000/60,0.4,1);
  if(MODE==='mine'){const kg=PL.sack.reduce((a,g)=>a+(g.ore?g.kg/100:specimenMass(g)/1000),0);spd*=1-0.5*kg/sackCap()}
  const fw=new THREE.Vector3(-Math.sin(INP.yaw),0,-Math.cos(INP.yaw)),rt=new THREE.Vector3(-fw.z,0,fw.x);const want=fw.multiplyScalar(-mz).add(rt.multiplyScalar(mx)).multiplyScalar(spd);
  PL.vel.x=lerp(PL.vel.x,want.x,Math.min(1,dt*10));PL.vel.z=lerp(PL.vel.z,want.z,Math.min(1,dt*10));PL.vel.y-=22*dt;
- if(KEY.Space&&PL.onGround){PL.vel.y=6.2;PL.onGround=false}
+ if(KEY.Space&&PL.onGround){PL.vel.y=MODE==='mine'?7.6:6.2;PL.onGround=false}
  if(MODE==='world'||MODE==='gal'||MODE==='mkt'){const _ox=p.x,_oz=p.z;p.x+=PL.vel.x*dt;p.z+=PL.vel.z*dt;p.y+=PL.vel.y*dt;let g=MODE!=='world'?0:heightFast(p.x,p.z);if(MODE==='mkt')hallCollide(p);PL.swim=false;
   if(MODE==='world'){// solid props: tree trunks, boulders, outcrops
    const[cx0,cz0]=PL.chunk();for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx0+dx,cz0+dz));if(!ch||!ch.col)continue;for(const c of ch.col){const ddx=p.x-c.x,ddz=p.z-c.z,d=Math.hypot(ddx,ddz),R=c.r+0.3;if(d<R&&d>1e-4){p.x=c.x+ddx/d*R;p.z=c.z+ddz/d*R}}}
+   for(const a of WORLD.adits.children){// adit hill, spoil heap: solid (the portal itself stays open for the E prompt)
+    for(const[lx,lz,R]of[[0,-3.3,3.05],[2.4,1.3,1.0],[-1.6,-0.6,0.9],[1.6,-0.6,0.9]]){const w=a.localToWorld(_tmpV.set(lx,0,lz));const dx=p.x-w.x,dz=p.z-w.z,d=Math.hypot(dx,dz);if(d<R+0.3&&d>1e-4){p.x=w.x+dx/d*(R+0.3);p.z=w.z+dz/d*(R+0.3)}}}
    if(jailed()){const jp=jailPos();p.x=clamp(p.x,jp.x-1.6,jp.x+1.6);p.z=clamp(p.z,jp.z-1.6,jp.z+1.6)}else if(bannedAt(p.x,p.z)){if(bannedAt(_ox,_oz))ejectFromBan();else{p.x=_ox;p.z=_oz}}
    g=heightFast(p.x,p.z);const wd=SEA-g;if(wd>1.35){PL.swim=true;g=SEA-1.3;PL.vel.y=Math.max(PL.vel.y,0)}}
   if(MODE==='gal'){for(const f of GAL.furn){const bb=f.userData.bb||(f.userData.bb=new THREE.Box3().setFromObject(f));const e=0.3;if(p.x>bb.min.x-e&&p.x<bb.max.x+e&&p.z>bb.min.z-e&&p.z<bb.max.z+e){const ox=Math.min(p.x-(bb.min.x-e),(bb.max.x+e)-p.x),oz=Math.min(p.z-(bb.min.z-e),(bb.max.z+e)-p.z);if(ox<oz)p.x=p.x-(bb.min.x-e)<(bb.max.x+e)-p.x?bb.min.x-e:bb.max.x+e;else p.z=p.z-(bb.min.z-e)<(bb.max.z+e)-p.z?bb.min.z-e:bb.max.z+e}}}
   if(MODE==='gal'){p.x=clamp(p.x,-GW/2+0.4,GW/2-0.4);p.z=clamp(p.z,-GD/2+0.4,GD/2-0.4)}if(p.y<=g){p.y=g;PL.vel.y=0;PL.onGround=true}else PL.onGround=p.y-g<0.05}
- else if(MODE==='mine'){for(const ax of['x','z','y']){const o=p[ax];p[ax]+=PL.vel[ax]*dt;if(mineCollide(p)){p[ax]=o;if(ax==='y'){if(PL.vel.y<0)PL.onGround=true;PL.vel.y=0}else PL.vel[ax]=0}else if(ax==='y')PL.onGround=false}if(p.y<-5)p.set(20.5,MY-8,1.6)}
+ else if(MODE==='mine'){for(const ax of['x','z','y']){const o=p[ax];p[ax]+=PL.vel[ax]*dt;if(mineCollide(p)&&ax!=='y'&&PL.onGround){p.y+=1.02;if(mineCollide(p))p.y-=1.02;else{PL.vel.y=Math.max(PL.vel.y,0);continue}}if(mineCollide(p)){p[ax]=o;if(ax==='y'){if(PL.vel.y<0)PL.onGround=true;PL.vel.y=0}else PL.vel[ax]=0}else if(ax==='y')PL.onGround=false}if(p.y<-5)p.set(20.5,MY-8,1.6)}
  const hs=Math.hypot(PL.vel.x,PL.vel.z);PL.speed=hs;if(MODE==='mine')PL.obj.rotation.y=INP.yaw+Math.PI;else if(hs>0.2)PL.obj.rotation.y=Math.atan2(PL.vel.x,PL.vel.z);
  if(PL.act>0){PL.act+=dt*(PL.tool==='hammer'?1.45:2.6);if(PL.act>1)PL.act=0}animateCharacter(PL.obj,hs,dt,PL.act,PL.swim?'swim':PL.carry?'carry':null)}
 function updateCamera(dt){const p=PL.obj.position;const tgt=p.clone().add(new THREE.Vector3(0,1.55,0));let dist=INP.dist;
@@ -2885,13 +2891,13 @@ let last=performance.now(),mktT=0,saveT=0,chT=0,stallT=0;
 function frame(){requestAnimationFrame(frame);const now=performance.now();let dt=Math.min(0.05,(now-last)/1000);last=now;GU.uTime.value+=dt;
  if(!STARTED){renderer.render(WORLD.scene,camera);return}
  if((MODE==='world'||MODE==='mine'||MODE==='gal'||MODE==='mkt')&&!(MODE==='gal'&&GAL.inspect)){updatePlayer(dt);updateCamera(dt)}
- if(SAVE){landUpdate(dt);econUpdate(dt)}
+ if(SAVE){landUpdate(dt);econUpdate(dt);if((_expT+=dt)>1.5){_expT=0;exposedTick();pinTick()}}
  {const pe=document.getElementById('pan');const pv=!!pe&&pe.style.display==='block';if(pv!==_panV){_panV=pv;document.body.classList.toggle('pan',pv)}}
  if(MODE==='world'){updateSky(dt);chT+=dt;if(chT>0.25){chT=0;updateChunks(PL.obj.position.x,PL.obj.position.z,WORLD.scene)}processQueue(WORLD.scene,6);updateGrass(PL.obj.position.x,PL.obj.position.z);updateClutter(PL.obj.position.x,PL.obj.position.z);updateWaterHeight(PL.obj.position.x,PL.obj.position.z);WORLD.clouds.position.x=PL.obj.position.x;WORLD.clouds.position.z=PL.obj.position.z;WORLD.water.position.set(Math.round(PL.obj.position.x/50)*50,SEA,Math.round(PL.obj.position.z/50)*50);
   const sh=WORLD.sun.shadow.camera;WORLD.sun.shadow.needsUpdate=true;
   if(WORLD.night){const eye=PL.obj.position.clone().add(new THREE.Vector3(0,1.7,0));const d=new THREE.Vector3();camera.getWorldDirection(d);WORLD.head.position.copy(eye);WORLD.head.target.position.copy(eye).addScaledVector(d,10)}
   updateUVGlow(dt);detectorUpdate(dt);chopUpdate(dt);updFalling(dt);
-  let pr='';const _st=nearStruct();if(nearMeteor())pr='E: 운석 줍기';else if(_st)pr='E: '+STRUCT[_st.type].ko;else if(PL.carry&&WORLD.shed&&WORLD.shed.position.distanceTo(PL.obj.position)<4)pr='E: 대형 표본 창고에 넣기';else if(nearDropped())pr='E: 표본 들기';else if(PL.tool==='axe'&&nearestTree())pr='좌클릭(길게): 벌목';else if(nearAdit())pr='E: 갱도 들어가기';else if(nearMarketGate())pr='E: 광물시장 들어가기';else{const n=nearestFloat(2.4);if(n)pr='E: 표본 줍기';else if(PL.tool==='pan'){const wd=waterDepth(PL.obj.position.x,PL.obj.position.z);pr=wd>0.08&&wd<1.4?'좌클릭: 패닝 시작':'물가로 가세요'}else if(PL.tool==='hammer'&&nearestOutcrop())pr='좌클릭: 노두 두드리기';else if(PL.tool==='hammer'&&nearestBoulder())pr='좌클릭: 바위 깨기'}setPrompt(pr);
+  let pr='';const _st=nearStruct();if(nearExposed())pr='E: 바위에서 결정 떼어내기';else if(nearMeteor())pr='E: 운석 줍기';else if(_st)pr='E: '+STRUCT[_st.type].ko;else if(PL.carry&&WORLD.shed&&WORLD.shed.position.distanceTo(PL.obj.position)<4)pr='E: 대형 표본 창고에 넣기';else if(nearDropped())pr='E: 표본 들기';else if(PL.tool==='axe'&&nearestTree())pr='좌클릭(길게): 벌목';else if(nearAdit())pr='E: 갱도 들어가기';else if(nearMarketGate())pr='E: 광물시장 들어가기';else{const n=nearestFloat(2.4);if(n)pr='E: 표본 줍기';else if(PL.tool==='pan'){const wd=waterDepth(PL.obj.position.x,PL.obj.position.z);pr=wd>0.08&&wd<1.4?'좌클릭: 패닝 시작':'물가로 가세요'}else if(PL.tool==='hammer'&&nearestOutcrop())pr='좌클릭: 노두 두드리기';else if(PL.tool==='hammer'&&nearestBoulder())pr='좌클릭: 바위 깨기'}setPrompt(pr);
   miniT+=dt;if(miniT>0.4){miniT=0;drawMini();updHUD()}stallT+=dt;if(stallT>5){stallT=0;if(NET.on&&WORLD._lc!==MKT.listings.length+':'+(MKT.listings[0]||{}).id){WORLD._lc=MKT.listings.length+':'+(MKT.listings[0]||{}).id;refreshStalls()}buildAdits()}}
  if(MODE==='mine'){mineUpdate(dt);miniT+=dt;if(miniT>0.4){miniT=0;updHUD()}}
  if(MODE==='gal'){galUpdate(dt);galInspectTick()}if(MODE==='mkt')mktHallUpdate(dt);
@@ -3606,7 +3612,46 @@ function hammerBoulder({ch,B}){if(!hammerReady())return;const p=PL.obj.position;
  const dep=near?(ch.deps||[]).find(d=>Math.hypot(d.x-B.x,d.z-B.z)<d.r*1.5):null;const env=dep?dep.env:pick(r,[...info.p.envs]);
  const g=genSpecimen({r,prov:info.p,env,method:'mine',depth:1,T:info.T,P:info.P,el:info.el,loc:chunkKey(ch.cx,ch.cz),sig:dep&&dep.sig,sigP:dep?0.8:0});if(!g){toast('쪼갠 면에 작은 결정 흔적만 보입니다.');return}g.method='surface';g.worn=0;
  g.size=+(g.size*(1.25+r()*0.6)).toFixed(1);if(g.mx<0&&!g.worn&&!g.geode){g.mx=B.rock.id;g.n=Math.max(g.n||1,1+Math.floor(r()*5));g.cs=0.3+r()*0.45;g.mshape=pick(r,['angular','block','slab'])}if(g.dirt)g.dirt.s=Math.min(g.dirt.s,0.25);
- receiveSpecimen(g);toast(`💥 바위를 쪼갰더니 결정이 드러났습니다: ${displayName(g)} ${fmtSize(g.size)}`,1);revealCard(g);saveGame()}
+ SAVE.exposed=SAVE.exposed||{};SAVE.exposed[key]={g,cx:ch.cx,cz:ch.cz,i:B.i};placeExposed(key,ch,B);toast(`💥 바위를 쪼개자 결정이 드러났습니다! 가까이 가서 E로 떼어내세요.`,1);saveGame()}
+
+// ---------- crystals exposed on the split face: shown in place, grown on the boulder, until the player takes them ----------
+function exposedGroup(){if(!WORLD.exposed){WORLD.exposed=new THREE.Group();WORLD.scene.add(WORLD.exposed)}return WORLD.exposed}
+function placeExposed(key,ch,B){const E=SAVE.exposed[key];if(!E||!B||!B.im)return;const grp=exposedGroup();const old=grp.children.find(o=>o.userData.key===key);if(old){grp.remove(old);disposeObj(old)}
+ B.im.updateMatrixWorld(true);const wx=ch.cx*CH+B.x,wz=ch.cz*CH+B.z;const r0=mulberry(hashStr(key));const ox=(r0()-.5)*B.s*0.35,oz=(r0()-.5)*B.s*0.35;
+ const rc=new THREE.Raycaster(new THREE.Vector3(wx+ox,B.y+B.s*3+2,wz+oz),new THREE.Vector3(0,-1,0),0,B.s*6+4);const hits=rc.intersectObject(B.im,false).filter(h=>h.instanceId===B.k);
+ let pos=new THREE.Vector3(wx,B.y+B.s*0.2,wz),nrm=new THREE.Vector3(0,1,0);if(hits.length){pos=hits[0].point;if(hits[0].face){nrm=hits[0].face.normal.clone().transformDirection(B.im.matrixWorld).normalize();const im=new THREE.Matrix4();B.im.getMatrixAt(B.k,im);nrm=hits[0].face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(im)).normalize()}}
+ const g=E.g;const o=buildSpecimen(g,'hi');o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const h=bb.max.y-bb.min.y;
+ // sit the specimen's own matrix rock into the boulder so the crystals look grown on the fresh face
+ const up=nrm.clone().lerp(new THREE.Vector3(0,1,0),0.35).normalize();o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),up);o.rotateY(r0()*6.28);o.position.copy(pos).addScaledVector(up,-Math.min(h*0.42,0.05+h*0.25));
+ o.userData.key=key;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});grp.add(o)}
+let _expSig='';function exposedTick(){if(!SAVE.exposed||MODE!=='world')return;const[pc,pz]=PL.chunk();const keys=Object.keys(SAVE.exposed).filter(k=>{const E=SAVE.exposed[k];return Math.abs(E.cx-pc)<=VEG_R&&Math.abs(E.cz-pz)<=VEG_R&&chunks.get(chunkKey(E.cx,E.cz))?.boulders});const sig=keys.join('|');if(sig===_expSig)return;_expSig=sig;
+ const grp=exposedGroup();for(const c of [...grp.children])if(!keys.includes(c.userData.key)){grp.remove(c);disposeObj(c)}
+ for(const k of keys){if(grp.children.some(o=>o.userData.key===k))continue;const E=SAVE.exposed[k];const ch=chunks.get(chunkKey(E.cx,E.cz));const B=ch.boulders[E.i];if(B){if(!B.broken)boulderBroken(ch,B,true);placeExposed(k,ch,B)}}}
+function nearExposed(){if(!WORLD.exposed)return null;const p=PL.obj.position;let best=null,bd=2.4;for(const o of WORLD.exposed.children){const d=Math.hypot(o.position.x-p.x,o.position.z-p.z);if(d<bd){bd=d;best=o}}return best}
+function takeExposed(o){const E=SAVE.exposed[o.userData.key];if(!E)return;delete SAVE.exposed[o.userData.key];WORLD.exposed.remove(o);disposeObj(o);_expSig='';PL.act=0.01;sfx('clink');receiveSpecimen(E.g);toast(`쪼갠 바위에서 표본을 떼어냈습니다: ${displayName(E.g)} ${fmtSize(E.g.size)}`,1);revealCard(E.g);saveGame()}
+
+// ================= MAP PINS (named markers on the map, minimap and as beacons in the world) =================
+const PIN_COL=['#e0567a','#4cc38a','#4aa3e0','#e0b84a','#b07ae0','#ffffff'];
+function drawPin(x,X,Y,pn,big){const r=big?7:5;x.save();x.fillStyle=pn.c||PIN_COL[0];x.strokeStyle='rgba(0,0,0,.7)';x.lineWidth=1.5;x.beginPath();x.moveTo(X,Y);x.lineTo(X-r*0.7,Y-r*1.4);x.arc(X,Y-r*1.7,r,Math.PI*0.8,Math.PI*0.2,false);x.closePath();x.fill();x.stroke();
+ x.fillStyle='#fff';x.beginPath();x.arc(X,Y-r*1.7,r*0.38,0,7);x.fill();if(big&&pn.name){x.font='600 12px "IBM Plex Sans KR",sans-serif';x.textAlign='center';x.lineWidth=3;x.strokeStyle='rgba(0,0,0,.75)';x.strokeText(pn.name,X,Y-r*3);x.fillStyle='#fff';x.fillText(pn.name,X,Y-r*3)}x.restore()}
+function pinSectionHTML(){const L=SAVE.pins||[];const p=PL.obj.position;const sel=MAPSEL&&MAPSEL.wx!==undefined;
+ return`<h3>📍 지도 핀</h3><div class="row" style="flex-wrap:wrap">${sel?'<button class="sm pri" id="pinsel">누른 곳에 핀 꽂기</button>':''}<button class="sm" id="pinme">내 위치에 핀 꽂기</button></div>`+
+  (L.length?L.map((pn,i)=>`<div class="row" style="justify-content:space-between;margin-top:4px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${pn.c};margin-right:6px"></i>${esc(pn.name)} <small style="color:var(--mut)">${(Math.hypot(pn.x-p.x,pn.z-p.z)/1000).toFixed(2)} km</small></span><span><button class="sm" data-pren="${i}">이름</button> <button class="sm" data-pdel="${i}">삭제</button></span></div>`).join(''):'<p style="font-size:12px;color:var(--mut)">지도를 누른 뒤 핀을 꽂아 좋은 패닝 자리, 광맥, 운석 낙하지점 등을 표시해 두세요.</p>')}
+function pinDialog(title,name,col,cb){modal(`<h3 style="margin-top:0">${title}</h3><input id="pnm" maxlength="20" value="${esc(name||'')}" placeholder="예: 금 나온 사주" style="width:100%"><div class="row" style="margin-top:8px">${PIN_COL.map(c=>`<button class="sm" data-pc="${c}" style="background:${c};width:28px;height:28px;border:${c===col?'3px solid #fff':'1px solid #0006'}"></button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="pri" id="pok">저장</button><button id="pno">취소</button></div>`,
+ b=>{let c=col||PIN_COL[0];b.querySelectorAll('[data-pc]').forEach(x=>x.onclick=()=>{c=x.dataset.pc;b.querySelectorAll('[data-pc]').forEach(y=>y.style.border=y===x?'3px solid #fff':'1px solid #0006')});b.querySelector('#pno').onclick=closeModal;b.querySelector('#pok').onclick=()=>{const n=b.querySelector('#pnm').value.trim().slice(0,20)||'핀';closeModal();cb(n,c)};setTimeout(()=>b.querySelector('#pnm').focus(),50)})}
+function addPin(x,z){pinDialog('핀 이름','',PIN_COL[(SAVE.pins||[]).length%PIN_COL.length],(n,c)=>{SAVE.pins=SAVE.pins||[];SAVE.pins.push({id:uid(),x:+x.toFixed(1),z:+z.toFixed(1),name:n,c});saveGame();toast(`📍 "${n}" 핀을 꽂았습니다`,1);if(PANEL==='map')renderPanel();buildPinBeacons(true)})}
+function bindPinSection(el){const q=s=>el.querySelector(s);const p=PL.obj.position;
+ if(q('#pinsel'))q('#pinsel').onclick=()=>addPin(MAPSEL.wx,MAPSEL.wz);q('#pinme').onclick=()=>addPin(p.x,p.z);
+ el.querySelectorAll('[data-pren]').forEach(b=>b.onclick=()=>{const pn=SAVE.pins[+b.dataset.pren];pinDialog('핀 이름 바꾸기',pn.name,pn.c,(n,c)=>{pn.name=n;pn.c=c;saveGame();renderPanel();buildPinBeacons(true)})});
+ el.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>{SAVE.pins.splice(+b.dataset.pdel,1);saveGame();renderPanel();buildPinBeacons(true)})}
+// world beacons: a thin light column with the pin name, visible from afar
+let _pinSig='';function buildPinBeacons(force){if(!WORLD.scene)return;if(!WORLD.pins){WORLD.pins=new THREE.Group();WORLD.scene.add(WORLD.pins)}const p=PL.obj.position;const L=(SAVE.pins||[]).filter(pn=>Math.hypot(pn.x-p.x,pn.z-p.z)<420);
+ const sig=L.map(pn=>pn.id+pn.name+pn.c).join('|');if(!force&&sig===_pinSig)return;_pinSig=sig;for(const c of [...WORLD.pins.children]){WORLD.pins.remove(c);disposeObj(c)}
+ for(const pn of L){const g=new THREE.Group();const y=Math.max(SEA,heightFast(pn.x,pn.z));g.position.set(pn.x,y,pn.z);const col=new THREE.Color(pn.c);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,14,6,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.45,depthWrite:false,fog:false}));beam.position.y=7;g.add(beam);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.3,12,8),new THREE.MeshBasicMaterial({color:col}));head.position.y=1.4;g.add(head);
+  const lab=labelSprite('📍 '+pn.name,'');lab.scale.set(2.4,0.6,1);lab.position.y=2.4;lab.material.depthTest=false;g.add(lab);WORLD.pins.add(g)}}
+let _pinT=0;function pinTick(dt){_pinT+=dt||1.5;if(_pinT>=3&&MODE==="world"){_pinT=0;buildPinBeacons()}}
 
 
 </script>
