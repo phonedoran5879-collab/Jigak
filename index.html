@@ -116,7 +116,7 @@ body[data-mode=view] #tbtn,body[data-mode=view] #joy,body[data-mode=view] #bar,b
 <div id="bar" class="p" style="display:none"></div>
 <div id="menu" class="p" style="display:none">
  <button id="mtog" style="display:none">☰ 메뉴</button>
- <button data-open="inv">창고 <small>I</small></button><button data-open="lab">연구실 <small>L</small></button><button data-open="gal">전시장 <small>G</small></button><button data-open="mkt">시장 <small>K</small></button><button data-open="map">지도 <small>M</small></button><button data-open="lands">토지</button><button data-open="shop">상점 <small>B</small></button><button data-open="sys">설정</button><button id="fsbtn">전체화면</button>
+ <button data-open="inv">창고 <small>I</small></button><button data-open="lab">연구실 <small>L</small></button><button data-open="gal">전시장 <small>G</small></button><button data-open="mkt">시장 <small>K</small></button><button data-open="map">지도 <small>M</small></button><button data-open="lands">토지</button><button data-open="econ">경제</button><button data-open="shop">상점 <small>B</small></button><button data-open="sys">설정</button><button id="fsbtn">전체화면</button>
 </div>
 <div id="prompt" class="p"></div><div id="xhair" style="position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid rgba(255,255,255,.75);border-radius:50%;display:none;pointer-events:none"></div>
 <div id="log"></div>
@@ -1521,6 +1521,7 @@ function specimenValue(g,market){const m=MINERALS[g.sp];const ce=m.colors[g.col]
  const idx=market?market[m.en]||1:1;v*=idx;
  if(!g.ident)v*=0.35;
  if(typeof dirtFactor==='function')v*=dirtFactor(g);
+ if(typeof evMult==='function'&&SAVE)v*=evMult(m);
  return Math.max(100,Math.round(v*KRW/10)*10)}
 function colorWord(hex){const c=new THREE.Color(hex);const h={};c.getHSL(h);if(h.l<0.15)return '흑색';if(h.s<0.12)return h.l>0.82?'무색·백색':'회색';const H=h.h*360;const w=H<15||H>340?'적색':H<40?'주황':H<65?'황색':H<160?'녹색':H<200?'청록':H<255?'청색':H<290?'자색':'분홍';return (h.l<0.3?'짙은 ':'')+w}
 const HABK={qtz:'주상',hexp:'주상',trig:'주상',tetp:'주상',orp:'주상',mono:'주상',scep:'주상',cub:'입방체',oct:'팔면체',dod:'십이면체',trp:'다면체',pyr:'다면체',co:'다면체',tet:'사면체',tab:'판상',hex:'판상',pinac:'판상',tric:'판상',blade:'칼날상',bip:'쌍추',tdp:'쌍추',rhb:'능면체',scal:'편삼각면체',acic:'침상',fib:'섬유상',bot:'포도상',ren:'신장상',mas:'괴상',nug:'덩어리',den:'수지상',wire:'철사상',mica:'운모상',rose:'장미상',druz:'정동피막',sta:'종유상',sph:'구상',mac:'쌍정'};
@@ -1840,7 +1841,7 @@ function setupInput(canvas){
  canvas.addEventListener('wheel',e=>{if(onWheel&&onWheel(e))return;INP.dist=clamp(INP.dist*(1+Math.sign(e.deltaY)*0.1),1.6,40)},{passive:true});
  // touch: left half = joystick, right half = look; tap = click
  const joy=$('#joy'),knob=joy.querySelector('i');
- canvas.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX<innerWidth*0.4&&!INP.touchMove&&(MODE==='world'||MODE==='mine'||MODE==='gal')){INP.touchMove={id:t.identifier,x:t.clientX,y:t.clientY};joy.style.display='block';joy.style.left=(t.clientX-65)+'px';joy.style.top=(t.clientY-65)+'px'}else if(!INP.touchLook){INP.touchLook={id:t.identifier,x:t.clientX,y:t.clientY,sx:t.clientX,sy:t.clientY,t:performance.now()};onPointer&&onPointer('down',{clientX:t.clientX,clientY:t.clientY,touch:1})}else{INP.pinch={d:Math.hypot(t.clientX-INP.touchLook.x,t.clientY-INP.touchLook.y),dist:INP.dist}}}e.preventDefault()},{passive:false});
+ canvas.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX<innerWidth*0.4&&!INP.touchMove&&(MODE==='world'||MODE==='mine'||MODE==='gal'||MODE==='mkt')){INP.touchMove={id:t.identifier,x:t.clientX,y:t.clientY};joy.style.display='block';joy.style.left=(t.clientX-65)+'px';joy.style.top=(t.clientY-65)+'px'}else if(!INP.touchLook){INP.touchLook={id:t.identifier,x:t.clientX,y:t.clientY,sx:t.clientX,sy:t.clientY,t:performance.now()};onPointer&&onPointer('down',{clientX:t.clientX,clientY:t.clientY,touch:1})}else{INP.pinch={d:Math.hypot(t.clientX-INP.touchLook.x,t.clientY-INP.touchLook.y),dist:INP.dist}}}e.preventDefault()},{passive:false});
  canvas.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(INP.touchMove&&t.identifier===INP.touchMove.id){const rx=(t.clientX-INP.touchMove.x)/50,ry=(t.clientY-INP.touchMove.y)/50;const dx=clamp(rx,-1,1),dy=clamp(ry,-1,1);INP.mx=dx;INP.mz=dy;INP.jrun=Math.hypot(rx,ry)>1.45;joy.classList.toggle('run',INP.jrun);knob.style.transform=`translate(${dx*40}px,${dy*40}px)`}
   else if(INP.touchLook&&t.identifier===INP.touchLook.id){if(INP.pinch){}else if(!(onPointer&&onPointer('move',{clientX:t.clientX,clientY:t.clientY,touch:1,drag:1}))){INP.yaw-=(t.clientX-INP.touchLook.x)*0.006;INP.pitch=clamp(INP.pitch+(t.clientY-INP.touchLook.y)*0.005,MODE==='mine'?-1.3:-0.35,1.35)}INP.touchLook.x=t.clientX;INP.touchLook.y=t.clientY}
   else if(INP.pinch&&INP.touchLook){const d=Math.hypot(t.clientX-INP.touchLook.x,t.clientY-INP.touchLook.y);INP.dist=clamp(INP.pinch.dist*INP.pinch.d/Math.max(d,1),1.6,40);onWheel&&onWheel({deltaY:0,pinch:INP.pinch.d/Math.max(d,1)})}}e.preventDefault()},{passive:false});
@@ -2394,8 +2395,8 @@ function refreshDealer(force){if(!force&&Date.now()-MKT.t<10*60*1000&&MKT.dealer
  for(let i=0;i<10;i++){const p=pick(r,PROV);const env=pick(r,[...p.envs]);const g=genSpecimen({r,prov:p,env,method:pick(r,['mine','surface','pocket']),T:p.T,P:p.P,el:p.el,loc:'딜러'});if(!g)continue;g.ident=true;g.method='shop';if(r()<0.4&&g.mx<0)g.size=+(g.size*1.4).toFixed(1);MKT.dealer.push({g,price:Math.round(specimenValue(g,MKT.idx)*1.35/100)*100})}
  MKT.reqs=[];for(let i=0;i<5;i++){const m=pick(r,MINERALS.filter(m=>m.rar<=4));MKT.reqs.push({id:uid(),sp:m.id,min:Math.round(10+r()*40),mult:+(1.5+r()*1.2).toFixed(2),who:pick(r,['국립과학관','대학 지질학과','개인 수집가 K','보석 디자이너','광물 동호회','자연사 박물관'])})}}
 function sellToDealer(g,quiet){if(SAVE.gallery.items.some(i=>i.gid===g.id)){if(!quiet)toast('전시 중인 표본은 먼저 회수하세요');return 0}const v=specimenValue(g,MKT.idx);let pay=v;if(g.guess&&g.guess!==g.sp){pay=Math.round(v*0.6);if(!quiet)toast('딜러가 오감정을 바로잡았습니다 (감액)')}
- addMoney(pay);SAVE.inv=SAVE.inv.filter(x=>x!==g);tradeImpact(MINERALS[g.sp].en,pay,-1);if(!quiet){toast(`${displayName(g)} 판매: ${fmtMoney(pay)}`,1);saveGame()}return pay}
-function sellPrice(g){const v=specimenValue(g,MKT.idx);return g.guess&&g.guess!==g.sp?Math.round(v*0.6):v}
+ pay=Math.round(pay*repBonus());addMoney(pay);SAVE.inv=SAVE.inv.filter(x=>x!==g);tradeImpact(MINERALS[g.sp].en,pay,-1);if(!quiet){toast(`${displayName(g)} 판매: ${fmtMoney(pay)}`,1);saveGame()}return pay}
+function sellPrice(g){const v=specimenValue(g,MKT.idx);return Math.round((g.guess&&g.guess!==g.sp?v*0.6:v)*repBonus())}
 function oreValue(o){return Math.round(o.kg*o.grade*(ORE[o.ore]||100)*(MKT.ore[o.ore]||1))}
 // ================= MONEY / TOAST =================
 function addMoney(v){SAVE.money=Math.round(SAVE.money+v);updHUD()}
@@ -2421,7 +2422,7 @@ function renderPanel(arg){const B=$('#pbody');const T=$('#ptitle');const re=()=>
   let h='';if(INV.multi){let tot=0,cnt=0;for(const x of SAVE.inv)if(INV.pick.has(x.id)){tot+=sellPrice(x);cnt++}
    h+=`<div class="p msel" style="padding:10px;margin-bottom:8px;position:sticky;top:0;z-index:2"><b>${cnt}점 선택</b> · 딜러 판매가 합계 <span class="price">${fmtMoney(tot)}</span><div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="sm" id="mall">보이는 목록 전체 선택</button><button class="sm" id="mnone">선택 해제</button><button class="pri" id="msell" ${cnt?'':'disabled'}>선택한 ${cnt}점 판매</button><button class="sm" id="mexit">닫기</button></div><div style="font-size:11.5px;color:var(--mut);margin-top:4px">전체 선택 시 즐겨찾기(★)와 전시 중인 표본은 빠집니다.</div></div>`}
   else if(g){h+=`<div class="p" style="padding:10px;margin-bottom:8px"><b>${esc(g.name||displayName(g))}</b><div class="row" style="margin-top:6px"><button class="sm" id="iv">자세히</button><button class="sm" id="il">연구실</button><button class="sm" id="isell">딜러에 판매 ${fmtMoney(g.guess&&g.guess!==g.sp?specimenValue(g,MKT.idx)*0.6:specimenValue(g,MKT.idx))}</button>${NET.on?'<button class="sm" id="ilist">가판대 등록</button>':''}<button class="sm" id="idel">폐기</button></div></div>`}
-  h+=`<h3>재료 · 주괴</h3><div style="font-size:12.5px;line-height:1.7">${Object.entries(MATK).map(([k,n])=>`${n} ${(SAVE.mat||{})[k]||0}`).join(' · ')}</div>${ingotSummary()}`;
+  h+=`<h3>재료 · 주괴</h3>${(SAVE.goldDust||0)>0?`<div class="row" style="justify-content:space-between"><span>✨ 사금 병 ${(SAVE.goldDust).toFixed(1)} mg (≈${fmtMoney(Math.round(SAVE.goldDust/1000*METAL.Au.p*evMetal('Au')))})</span><button class="sm" id="sgold">금은방에 팔기</button></div>`:''}<div style="font-size:12.5px;line-height:1.7">${Object.entries(MATK).map(([k,n])=>`${n} ${(SAVE.mat||{})[k]||0}`).join(' · ')}</div>${ingotSummary()}`;
   h+=`<h3>광석 자루 · 제련소 판매</h3>`+(SAVE.ores.length?SAVE.ores.map((o,i)=>`<div class="row" style="justify-content:space-between"><span>${esc(MBY[o.ore]?.ko||o.ore)} 광석 ${o.kg} kg (품위 ${o.grade})</span><span class="price">${fmtMoney(oreValue(o))}</span></div>`).join('')+`<button class="sm" id="sellore" style="margin-top:4px">광석 전부 판매</button>`:'<p style="color:var(--mut);font-size:12.5px">없음 — 광맥을 채굴하면 금속 광석이 모입니다.</p>');
   h+=`<div class="row" style="justify-content:space-between;align-items:center"><h3>표본</h3>${INV.multi?'':'<button class="sm" id="mstart">여러 개 골라 팔기</button>'}</div>`+invToolbar()+invCards(L);const sc=B.scrollTop;B.innerHTML=h;B.scrollTop=sc;bindInvToolbar(B,re);
   B.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(INV.multi){const id=c.dataset.g;const it=SAVE.inv.find(x=>x.id===id);if(it&&SAVE.gallery.items.some(i=>i.gid===id)){toast('전시 중인 표본은 팔 수 없습니다');return}INV.pick.has(id)?INV.pick.delete(id):INV.pick.add(id)}else INV.sel=c.dataset.g;re()});
@@ -2431,18 +2432,18 @@ function renderPanel(arg){const B=$('#pbody');const T=$('#ptitle');const re=()=>
    B.querySelector('#msell').onclick=()=>{const list=SAVE.inv.filter(x=>INV.pick.has(x.id));let tot=0;for(const x of list)tot+=sellPrice(x);
     modal(`<h3 style="margin-top:0">${list.length}점을 딜러에게 팝니다</h3><p>예상 수령액 <b class="price">${fmtMoney(tot)}</b></p><p style="font-size:12.5px;color:var(--mut)">한꺼번에 팔면 해당 광물들의 시세가 조금씩 내려갑니다. 되돌릴 수 없습니다.</p><div class="row"><button class="pri" id="mok">판매</button><button id="mno">취소</button></div>`,M=>{M.querySelector('#mno').onclick=closeModal;M.querySelector('#mok').onclick=()=>{let got=0,n=0;for(const x of list){const p=sellToDealer(x,true);if(p){got+=p;n++}}INV.pick.clear();INV.multi=false;closeModal();saveGame();toast(`${n}점 판매: ${fmtMoney(got)}`,1);re()}})}}
   if(g){B.querySelector('#iv').onclick=()=>{VW.ret=MODE;closePanel();openViewer(g,'inspect')};B.querySelector('#il').onclick=()=>{VW.ret=MODE;closePanel();openViewer(g,'lab')};B.querySelector('#isell').onclick=()=>{sellToDealer(g);INV.sel=null;re()};B.querySelector('#idel').onclick=()=>{if(SAVE.gallery.items.some(i=>i.gid===g.id))return toast('전시 중');SAVE.inv=SAVE.inv.filter(x=>x!==g);INV.sel=null;re()};const li=B.querySelector('#ilist');if(li)li.onclick=()=>listDialog(g)}
-  B.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const m=b.dataset.sell;const g=ingotTotal(m);const v=Math.round(g*METAL[m].p);SAVE.ingots=SAVE.ingots.filter(i=>i.m!==m);addMoney(v);toast(`${METAL[m].ko} 주괴 판매 ${fmtMoney(v)}`,1);re()});
-  const so=B.querySelector('#sellore');if(so)so.onclick=()=>{let t=0;for(const o of SAVE.ores){const v=oreValue(o);t+=v;MKT.ore[o.ore]=clamp((MKT.ore[o.ore]||1)*(1-0.002*o.kg/100),0.4,3);if(NET.on)NET.send({t:'ore',ore:o.ore,kg:o.kg})}SAVE.ores=[];addMoney(t);toast(`제련소 판매 ${fmtMoney(t)}`,1);re()}}
+  B.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const m=b.dataset.sell;const g=ingotTotal(m);const v=Math.round(g*METAL[m].p*evMetal(m));SAVE.ingots=SAVE.ingots.filter(i=>i.m!==m);addMoney(v);toast(`${METAL[m].ko} 주괴 판매 ${fmtMoney(v)}`,1);re()});
+  const sgd=B.querySelector('#sgold');if(sgd)sgd.onclick=()=>{sellGoldDust();re()};const so=B.querySelector('#sellore');if(so)so.onclick=()=>{let t=0;for(const o of SAVE.ores){const v=oreValue(o);t+=v;MKT.ore[o.ore]=clamp((MKT.ore[o.ore]||1)*(1-0.002*o.kg/100),0.4,3);if(NET.on)NET.send({t:'ore',ore:o.ore,kg:o.kg})}SAVE.ores=[];addMoney(t);toast(`제련소 판매 ${fmtMoney(t)}`,1);re()}}
  else if(PANEL==='lab'){T.textContent='연구실 — 표본 선택';B.innerHTML=`<p style="font-size:12.5px;color:var(--mut)">감정 시험, 트리밍, 분리, 정동 절단, 패싯 세공을 할 표본을 고르세요.</p>`+invToolbar()+invCards(invList(),'열기');bindInvToolbar(B,re);B.querySelectorAll('.card').forEach(c=>c.onclick=()=>{const g=SAVE.inv.find(x=>x.id===c.dataset.g);VW.ret=MODE;closePanel();openViewer(g,'lab')})}
  else if(PANEL==='gal'){T.textContent='전시장';B.innerHTML=`<p>내 전시장: 표본 ${SAVE.gallery.items.length}점 · 가구 ${SAVE.gallery.furn.length}개</p><button class="pri" id="genter">내 전시장 입장</button>${NET.on?`<h3>다른 플레이어의 전시장</h3>${NET.players.length?NET.players.map(p=>`<div class="row" style="justify-content:space-between"><span>${esc(p.name)}</span><button class="sm" data-vis="${esc(p.id)}">방문</button></div>`).join(''):'<p style="color:var(--mut)">접속 중인 플레이어 없음</p>'}`:'<p style="font-size:12.5px;color:var(--mut)">온라인 서버에 접속하면 다른 플레이어의 전시장을 방문할 수 있습니다.</p>'}`;
   B.querySelector('#genter').onclick=()=>{closePanel();enterGallery()};B.querySelectorAll('[data-vis]').forEach(b=>b.onclick=()=>{NET.send({t:'galget',id:b.dataset.vis});closePanel();toast('전시장 불러오는 중…')})}
  else if(PANEL==='galadd'){T.textContent='전시할 표본 선택';B.innerHTML=invToolbar()+invCards(invList(g=>!SAVE.gallery.items.some(i=>i.gid===g.id)),'배치');bindInvToolbar(B,re);B.querySelectorAll('.card').forEach(c=>c.onclick=()=>startPlace('spec',c.dataset.g))}
  else if(PANEL==='galfurn'){T.textContent='가구';B.innerHTML=Object.entries(FURN).map(([k,f])=>`<div class="card" data-k="${k}"><div class="sw" style="background:#3a3836"></div><div><b>${f.ko}</b></div><div class="price">${fmtMoney(f.price)}</div></div>`).join('');B.querySelectorAll('.card').forEach(c=>c.onclick=()=>startPlace('furn',c.dataset.k))}
  else if(PANEL==='mkt'){renderMarket(B,T,arg)}
- else if(PANEL==='map'){renderMap(B,T)}else if(PANEL==='lands'){renderLands(B,T)}
+ else if(PANEL==='map'){renderMap(B,T)}else if(PANEL==='lands'){renderLands(B,T)}else if(PANEL==='econ'){renderEcon(B,T)}else if(PANEL==='stall'){renderStall(B,T)}
  else if(PANEL==='shop'){renderShop(B,T)}
  else if(PANEL==='sys'){renderSys(B,T)}
- else if(PANEL==='stall'){renderStall(B,T,arg)}
+
  else if(PANEL==='tray'){renderTray(B,T,arg)}
  else if(PANEL==='furnace'){renderFurnace(B,T)}
  else if(PANEL==='forge'){renderForge(B,T)}
@@ -2462,14 +2463,14 @@ function renderMarket(B,T){T.textContent='광물 시장';refreshDealer();let h=`
  if(MTAB==='idx'){const L=MINERALS.map(m=>({m,v:MKT.idx[m.en]||1,h:MKT.hist[m.en]||[]})).sort((a,b)=>Math.abs(b.v-1)-Math.abs(a.v-1));h+=`<p style="font-size:12.5px;color:var(--mut)">${NET.on?'서버 전체 플레이어의 매매가 시세를 움직입니다.':'오프라인: 내 매매와 시장 수급 변동이 반영됩니다.'} 기준가 = 100.</p><input id="mq" placeholder="광물 검색" style="width:100%;margin-bottom:6px">`+
   `<div id="mlist">${L.slice(0,80).map(x=>idxRow(x)).join('')}</div>`}
  if(MTAB==='buy'){h+=`<p style="font-size:12.5px;color:var(--mut)">딜러 재고는 10분마다 바뀝니다. 구매가는 시세의 135%.</p>`+MKT.dealer.map((d,i)=>`<div class="card" data-d="${i}"><div class="sw" style="${swatch(d.g)}"></div><div><b>${esc(displayName(d.g))}</b><small>${fmtSize(d.g.size)} · ${esc((PROV.find(p=>p.k===d.g.prov)||{}).ko||'')}</small></div><div class="price">${fmtMoney(d.price)}<br><button class="sm" data-bv="${i}">보기</button> <button class="sm" data-bb="${i}">구매</button></div></div>`).join('')}
- if(MTAB==='stall'){h+=NET.on?`<p style="font-size:12.5px;color:var(--mut)">다른 플레이어가 가판대에 올린 표본입니다. '보기'로 3D 표본을 자세히 살펴보세요.</p>`+(MKT.listings.length?MKT.listings.map(l=>`<div class="card"><div class="sw" style="${swatch(l.gen)}"></div><div><b>${esc(displayName(l.gen))}</b><small>${esc(l.sellerName)} · ${fmtSize(l.gen.size)}</small></div><div class="price">${fmtMoney(l.price)}<br><button class="sm" data-lv="${esc(l.id)}">보기</button> ${l.seller===NET.id?`<button class="sm" data-lu="${esc(l.id)}">내리기</button>`:`<button class="sm" data-lb="${esc(l.id)}">구매</button>`}</div></div>`).join(''):'<p>등록된 표본이 없습니다.</p>'):'<p>가판대는 온라인 서버(Render 호스팅)에서 다른 플레이어와 실시간으로 사고팝니다. 설정 → 온라인 안내를 확인하세요.</p>'}
+ if(MTAB==='stall'){h+=`<p style="font-size:12.5px;line-height:1.6">플레이어들은 스폰 근처 <b>광물시장</b> 건물 안에서 각자 가판대를 열고 표본을 사고팝니다. 직접 걸어 다니며 진열된 표본을 3D로 살펴보고 살 수 있어요.</p><div class="row"><button class="pri" id="gomk">광물시장으로 가기</button><button id="mystall">내 가판대 관리</button></div>`}
  if(MTAB==='req'){h+=MKT.reqs.map(q=>{const m=MINERALS[q.sp];const ok=SAVE.inv.filter(g=>g.ident&&g.sp===q.sp&&g.size>=q.min&&!g.cut);return `<div class="p" style="padding:8px 10px;margin-bottom:6px"><b>${esc(q.who)}</b> — ${esc(m.ko)} ${q.min} mm 이상 · 시세의 ${Math.round(q.mult*100)}%<div style="margin-top:4px">${ok.length?ok.slice(0,4).map(g=>`<button class="sm" data-rq="${q.id}" data-rg="${g.id}">${fmtSize(g.size)} 납품 (${fmtMoney(specimenValue(g,MKT.idx)*q.mult)})</button>`).join(' '):'<small style="color:var(--mut)">조건에 맞는 동정된 표본 없음</small>'}</div></div>`}).join('')}
  B.innerHTML=h;B.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{MTAB=b.dataset.m;renderPanel()});
  const mq=B.querySelector('#mq');if(mq)mq.oninput=()=>{const q=mq.value.toLowerCase();B.querySelector('#mlist').innerHTML=MINERALS.filter(m=>(m.ko+m.en).toLowerCase().includes(q)).slice(0,80).map(m=>idxRow({m,v:MKT.idx[m.en]||1,h:MKT.hist[m.en]})).join('')};
  B.querySelectorAll('[data-bv]').forEach(b=>b.onclick=e=>{e.stopPropagation();const d=MKT.dealer[+b.dataset.bv];VW.ret=MODE;closePanel();openViewer(d.g,'inspect',{readonly:true,onClose:()=>openPanel('mkt')})});
  B.querySelectorAll('[data-bb]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.bb;const d=MKT.dealer[i];if(!spend(d.price))return;d.g.t=Date.now();SAVE.inv.push(d.g);MKT.dealer.splice(i,1);tradeImpact(MINERALS[d.g.sp].en,d.price,1);toast('구매 완료',1);renderPanel()});
  B.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{const q=MKT.reqs.find(x=>x.id===b.dataset.rq);const g=SAVE.inv.find(x=>x.id===b.dataset.rg);const v=Math.round(specimenValue(g,MKT.idx)*q.mult);addMoney(v);SAVE.inv=SAVE.inv.filter(x=>x!==g);MKT.reqs=MKT.reqs.filter(x=>x!==q);tradeImpact(MINERALS[g.sp].en,v,1);toast(`${q.who}에 납품: ${fmtMoney(v)}`,1);renderPanel()});
- B.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const l=MKT.listings.find(x=>x.id===b.dataset.lv);VW.ret=MODE;closePanel();openViewer(l.gen,'inspect',{readonly:true,onClose:()=>openPanel('mkt')})});
+ {const gm=B.querySelector('#gomk');if(gm)gm.onclick=()=>{closePanel();if(MODE==='mkt')return;if(MODE!=='world'){toast('바깥에서 이동할 수 있습니다');return}const p=WORLD.plaza.localToWorld(new THREE.Vector3(0,0,2.2));PL.obj.position.set(p.x,heightFast(p.x,p.z)+0.3,p.z);enterMarket()};const ms=B.querySelector('#mystall');if(ms)ms.onclick=()=>openPanel('stall')}B.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const l=MKT.listings.find(x=>x.id===b.dataset.lv);VW.ret=MODE;closePanel();openViewer(l.gen,'inspect',{readonly:true,onClose:()=>openPanel('mkt')})});
  B.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{const l=MKT.listings.find(x=>x.id===b.dataset.lb);if(!l||SAVE.money<l.price)return toast('잔액 부족');NET.send({t:'buy',id:l.id})});
  B.querySelectorAll('[data-lu]').forEach(b=>b.onclick=()=>NET.send({t:'unlist',id:b.dataset.lu}))}
 function idxRow(x){const p=(x.v-1)*100;return `<div class="row" style="justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${esc(x.m.ko)}</span>${sparkSVG(x.h)}<span class="price ${p>=0?'up':'dn'}" style="width:80px">${(x.v*100).toFixed(1)} ${p>=0?'▲':'▼'}${Math.abs(p).toFixed(1)}%</span></div>`}
@@ -2523,7 +2524,7 @@ function renderSys(B,T){T.textContent='설정';B.innerHTML=`<h3>그래픽</h3><l
  B.querySelector('#fsb').onclick=goFullscreen;B.querySelector('#sv').onclick=async()=>{saveGame();const r=await cloudSave(true);toast(r?'저장 완료 (클라우드 '+(r==='db'?'아티팩트':'서버')+' · 코드 '+SAVE.bcode+')':'이 기기에 저장했습니다 (클라우드 사용 불가)')};B.querySelector('#ex').onclick=async()=>{const code=await exportCode();try{await navigator.clipboard.writeText(code);toast('백업 코드를 복사했습니다 ('+code.length+'자)')}catch(e){modal(`<p>아래 코드를 복사해 두세요.</p><textarea style="width:100%;height:160px">${esc(code)}</textarea><button id="mc">닫기</button>`,b=>b.querySelector('#mc').onclick=closeModal)}};
  B.querySelector('#im').onclick=()=>importDialog()}
 function importDialog(){modal(`<h3 style="margin-top:0">백업 코드 불러오기</h3><textarea id="ic" style="width:100%;height:150px;background:#1c1f24;color:#eee;border-radius:8px"></textarea><div class="row" style="margin-top:8px"><button class="pri" id="iok">불러오기</button><button id="icl">취소</button></div>`,b=>{b.querySelector('#iok').onclick=async()=>{try{await importCode(b.querySelector('#ic').value.trim());closeModal();location.hash='';toast('불러왔습니다',1);if(STARTED){applyLoaded()}}catch(e){toast('코드가 올바르지 않습니다')}};b.querySelector('#icl').onclick=closeModal})}
-function renderStall(){}
+
 
 // ================= ONLINE (only when served by server.js, e.g. on Render) =================
 const NET={on:false,ws:null,id:null,players:[],others:new Map(),lands:{},send(o){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(o))}};
@@ -2541,7 +2542,7 @@ function netMsg(m){if(landNetMsg(m))return;switch(m.t){
  case 'leave':{const o=NET.others.get(m.id);if(o){o.obj.parent&&o.obj.parent.remove(o.obj);NET.others.delete(m.id)}break}
  case 'chat':toast(`💬 ${m.name}: ${m.text}`);break;
  case 'prices':Object.assign(MKT.idx,m.prices);for(const k in m.prices){const h=MKT.hist[k]=MKT.hist[k]||[];h.push(m.prices[k]);if(h.length>60)h.shift()}Object.assign(MKT.ore,m.ore||{});if(PANEL==='mkt'&&MTAB==='idx'){}break;
- case 'listings':MKT.listings=m.list;mirrorListings();if(PANEL==='mkt')renderPanel();break;
+ case 'listings':MKT.listings=m.list;mirrorListings();if(MODE==='mkt')rebuildHall();if(PANEL==='stall')renderPanel();if(PANEL==='mkt')renderPanel();break;
  case 'bought':{SAVE.money-=m.price;const g=m.gen;g.id=uid();g.method=g.method||'market';g.t=Date.now();SAVE.inv.push(g);updHUD();toast(`가판대 구매 완료: ${displayName(g)} (${fmtMoney(m.price)})`,1);saveGame();break}
  case 'sold':addMoney(m.price);toast(`내 가판대 표본이 ${m.buyer}님에게 ${fmtMoney(m.price)}에 팔렸습니다!`,1);saveGame();break;
  case 'unlisted':{if(m.gen){if(SAVE.listed)delete SAVE.listed[m.gen.id];SAVE.inv.push(m.gen);toast('가판대에서 표본을 회수했습니다');saveGame()}break}
@@ -2614,11 +2615,15 @@ function updateSky(dt){SAVE.tod=(SAVE.tod+dt*24/2400)%24;const h=SAVE.tod;const 
  renderer.toneMappingExposure=0.8+0.12*day;
  WORLD.night=day<0.15;WORLD.head.intensity=40*(1-clamp((day-0.05)/0.25,0,1));WORLD.scene.environmentIntensity=0.12+0.33*day;
  if(performance.now()-envT>12000){envT=performance.now();const rt=WORLD.pmrem.fromScene(WORLD.skyScene,0,0.1,1000);if(WORLD.env)WORLD.env.dispose();WORLD.env=rt;WORLD.scene.environment=rt.texture;WORLD.scene.environmentIntensity=0.12+0.33*day}}
-function makePlaza(){const g=new THREE.Group();const wood=new THREE.MeshStandardMaterial({color:'#6a4a30',roughness:0.8}),cloth=new THREE.MeshStandardMaterial({color:'#2a2a30',roughness:1}),canvas=new THREE.MeshStandardMaterial({color:'#c84a5a',roughness:0.9,side:THREE.DoubleSide});
- WORLD.stalls=[];for(let i=0;i<8;i++){const t=new THREE.Group();const top=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.06,0.8),cloth);top.position.y=0.9;t.add(top);for(const x of[-0.7,0.7])for(const z of[-0.32,0.32]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.9,0.06),wood);l.position.set(x,0.45,z);t.add(l)}
-  const awn=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.1),i%2?canvas:new THREE.MeshStandardMaterial({color:'#e8e2d0',side:THREE.DoubleSide}));awn.position.set(0,2.2,0.1);awn.rotation.x=-1.25;t.add(awn);for(const x of[-0.85,0.85]){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,2.3),wood);p.position.set(x,1.15,-0.35);t.add(p)}
-  t.traverse(o=>{o.castShadow=o.receiveShadow=true});const a=i/8*Math.PI*2;t.position.set(Math.cos(a)*6,0,Math.sin(a)*6);t.rotation.y=-a-Math.PI/2;t.userData.slot=i;g.add(t);WORLD.stalls.push(t)}
- const sign=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.7,0.08),new THREE.MeshStandardMaterial({map:textTex('광물 시장 · 가판대'),roughness:0.7}));sign.position.set(0,2.6,0);g.add(sign);const post=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,2.6),wood);post.position.y=1.3;g.add(post);return g}
+function makePlaza(){// entrance building of the mineral market hall (the stalls themselves are inside)
+ const g=new THREE.Group();WORLD.stalls=[];const wall=new THREE.MeshStandardMaterial({color:'#c9b89a',roughness:0.9}),wood=new THREE.MeshStandardMaterial({color:'#6a4a30',roughness:0.8}),roof=new THREE.MeshStandardMaterial({color:'#7a3a2a',roughness:0.8}),glow=new THREE.MeshStandardMaterial({color:'#fff2d0',emissive:'#ffdca0',emissiveIntensity:1.1});
+ const add=(geo,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;g.add(me);return me};
+ add(new THREE.BoxGeometry(9,4.2,6),wall,0,2.1,-3.2);const r=add(new THREE.CylinderGeometry(0.01,6.9,2.2,4,1),roof,0,5.3,-3.2);r.rotation.y=Math.PI/4;r.scale.set(1,1,0.7);
+ add(new THREE.BoxGeometry(2.6,2.9,0.1),glow,0,1.45,-0.15);for(const x of[-1.45,1.45])add(new THREE.BoxGeometry(0.3,3.2,0.3),wood,x,1.6,0);add(new THREE.BoxGeometry(3.3,0.35,0.35),wood,0,3.25,0);
+ const sg=add(new THREE.BoxGeometry(4.2,0.9,0.08),new THREE.MeshStandardMaterial({map:textTex('광물시장'),roughness:0.7}),0,3.95,0.05);
+ for(const x of[-3.4,3.4]){const w=add(new THREE.BoxGeometry(1.4,1.2,0.06),glow,x,2.2,-0.18);w.material=glow}
+ const lamp=new THREE.PointLight('#ffd8a0',10,12,1.6);lamp.position.set(0,3,1.2);g.add(lamp);g.userData.gate=new THREE.Vector3(0,0,0.6);return g}
+function nearMarketGate(){if(!WORLD.plaza)return false;const w=WORLD.plaza.localToWorld(new THREE.Vector3(0,0,0.8));return w.distanceTo(PL.obj.position)<3.2}
 function textTex(t){const c=document.createElement('canvas');c.width=512;c.height=150;const x=c.getContext('2d');x.fillStyle='#e8e2d4';x.fillRect(0,0,512,150);x.fillStyle='#2a2420';x.font='700 54px "IBM Plex Sans KR",sans-serif';x.textAlign='center';x.fillText(t,256,95);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return tx}
 function placePlaza(){const p=SAVE.spawn;let x=p[0]+14,z=p[2]+10;// find dry, gentle ground near spawn
  for(let i=0;i<300;i++){const a=i*0.61,r=8+i*0.35;const tx=p[0]+Math.cos(a)*r,tz=p[2]+Math.sin(a)*r;let ok=true;for(const[dx,dz]of[[0,0],[7,0],[-7,0],[0,7],[0,-7],[5,5],[-5,-5],[10,3]]){const h=heightAt(tx+dx,tz+dz);if(h<0.8||Math.abs(h-heightAt(tx,tz))>1.6){ok=false;break}}if(ok){x=tx;z=tz;break}}
@@ -2630,6 +2635,7 @@ function setMode(m){const prev=MODE;MODE=m;document.body.dataset.mode=m;const fi
  $('#view').style.display=(m==='view'||m==='gal')?'block':'none';if(m==='view'){$('#vlabel').style.display='';$('#ruler').style.display=''}$('#prompt').style.display='none';
  if(m==='world'){WORLD.scene.add(PL.obj);PL.obj.visible=true;if(INP.pitch<0.1)INP.pitch=0.3;renderPass.scene=WORLD.scene;renderPass.camera=camera;camera.near=0.05;camera.far=900;camera.updateProjectionMatrix()}
  $('#xhair').style.display=m==='mine'?'block':'none';if(m==='mine'){MINE.scene.add(PL.obj);INP.pitch=0;renderPass.scene=MINE.scene;renderPass.camera=camera}
+ {const u=document.getElementById('mkth');if(u)u.style.display=m==='mkt'?'flex':'none'}if(m==='mkt'){renderPass.scene=MH.scene;renderPass.camera=camera;camera.near=0.02;camera.far=90;camera.updateProjectionMatrix()}
  if(m==='gal'){renderPass.scene=GAL.scene;renderPass.camera=camera;camera.near=0.02;camera.far=80;camera.updateProjectionMatrix()}
  if(m==='view'){renderPass.scene=VW.scene;renderPass.camera=VW.cam}buildBar()}
 // ---------- toolbar ----------
@@ -2656,10 +2662,10 @@ function revealCard(g){const m=MINERALS[g.sp];const e=document.createElement('di
 function nearestOutcrop(){const p=PL.obj.position;const[cx,cz]=PL.chunk();const ch=chunks.get(chunkKey(cx,cz));if(!ch||!ch.outcrops)return null;let best=null,bd=3.8;ch.outcrops.forEach((o,i)=>{const d=Math.hypot(cx*CH+o.x-p.x,cz*CH+o.z-p.z)-o.s*1.6;if(d<bd){bd=d;best={ch,o,i}}});return best}
 function nearAdit(){const p=PL.obj.position;for(const a of WORLD.adits.children){if(a.position.distanceTo(p)<3.2)return a}return null}
 function nearStall(){if(!WORLD.stalls)return null;const p=PL.obj.position;for(const s of WORLD.stalls){const w=s.getWorldPosition(new THREE.Vector3());if(w.distanceTo(p)<2.2)return s}return null}
-function worldInteract(){const st=nearStruct();if(st){if(st.type==='tray')openTray(st);else if(st.type==='furnace')furnaceUI();else if(st.type==='anvil')openPanel('forge');else if(st.type==='crate'){if(st.k)collectCrate(st.k)}else if(['sensor','siren','camera','bunk','office','sign'].includes(st.type)){const[cx,cz]=(st.k||'0,0').split(',').map(Number);MAPSEL={cx,cz};openPanel('map')}return}
+function worldInteract(){{const mt=nearMeteor();if(mt){pickMeteor(mt);return}}const st=nearStruct();if(st){if(st.type==='tray')openTray(st);else if(st.type==='furnace')furnaceUI();else if(st.type==='anvil')openPanel('forge');else if(st.type==='crate'){if(st.k)collectCrate(st.k)}else if(['sensor','siren','camera','bunk','office','sign'].includes(st.type)){const[cx,cz]=(st.k||'0,0').split(',').map(Number);MAPSEL={cx,cz};openPanel('map')}return}
  if(PL.carry&&WORLD.shed&&WORLD.shed.position.distanceTo(PL.obj.position)<4){const g=PL.carry;setCarry(null);SAVE.inv.push(g);toast(`대형 표본을 창고에 넣었습니다: ${displayName(g)}`,1);saveGame();return}
  const dr=nearDropped();if(dr){pickDropped(dr);return}
- const a=nearAdit();if(a){aditInteract(a);return}const s=nearStall();if(s){if(s.userData.listing){const l=s.userData.listing;VW.ret='world';openViewer(l.gen,'inspect',{readonly:true});toast(`${l.sellerName}님의 표본 · ${fmtMoney(l.price)} — 시장(K) → 가판대에서 구매`)}else openPanel('mkt');return}
+ const a=nearAdit();if(a){aditInteract(a);return}if(nearMarketGate()){enterMarket();return}
  const n=nearestFloat(2.4);if(n){pickFloat(n);return}}
 let hammerHits=0;
 function worldUse(){const t=PL.tool;const p=PL.obj.position;const[cx,cz]=PL.chunk();if(PL.carry&&t!=='hand'){toast('대형 표본을 들고 있어 도구를 쓸 수 없습니다 (Q: 내려놓기)');return}if(t==='axe')return;
@@ -2701,9 +2707,12 @@ function aditMesh(ill,name){if(name&&!ill)ill=name;const isIll=ill===true;// adi
  const lan=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.14,0.09),new THREE.MeshStandardMaterial({color:'#3a3a3a',emissive:'#ffb860',emissiveIntensity:1.5}));lan.position.set(0.62,1.75,0.2);g.add(lan);
  return g}
 function nearestNugget(){const p=PL.obj.position;const[cx,cz]=PL.chunk();let best=null;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx+dx,cz+dz));if(!ch||!ch.nuggets)continue;for(const n of ch.nuggets){if(floatTaken(ch,n.i,'n'))continue;const d=Math.hypot(ch.cx*CH+n.x-p.x,ch.cz*CH+n.z-p.z);if(!best||d<best.d)best={ch,n,d}}}return best&&best.d<14?best:null}
-function digNugget(nn){const{ch,n}=nn;SAVE.picked[chunkKey(ch.cx,ch.cz)+'n'+n.i]=Date.now();const r=mulberry(n.seed);const info=ch.info;const desert=info.p.k==='desert';
- const m=desert&&r()<0.5?(r()<0.15?MBY.Pallasite:MBY['Meteoritic Iron']):r()<0.82?MBY.Gold:r()<0.5?MBY.Silver:MBY.Copper;const g=genSpecimen({r,prov:info.p,env:'Z',method:'pan',T:20,P:0.1,el:info.el,force:m,loc:chunkKey(ch.cx,ch.cz)});g.habit='nug';g.worn=1;g.mx=-1;g.size=+clamp(lognorm(r,9,0.6),2,90).toFixed(1);g.method='surface';
- receiveSpecimen(g);PL.act=0.01;sfx('dig');spawnDust(PL.obj.position.clone(),'#6a5a48');toast(`${n.depth.toFixed(2)} m 깊이에서 파냈습니다: ${displayName(g)} ${fmtSize(g.size)}`,1);revealCard(g)}
+function digNugget(nn){const{ch,n}=nn;SAVE.picked[chunkKey(ch.cx,ch.cz)+'n'+n.i]=Date.now();const r=mulberry(n.seed);const info=ch.info;const desert=info.p.k==='desert';const auZone=goldSource(ch.cx,ch.cz)>0.4;
+ const x=r();let m=null;if(desert&&x<0.25)m=r()<0.15?MBY.Pallasite:MBY['Meteoritic Iron'];else if(auZone&&x<0.22)m=MBY.Gold;else if(x<0.3)m=r()<0.5?MBY.Copper:MBY.Silver;
+ PL.act=0.01;sfx('dig');spawnDust(PL.obj.position.clone(),'#6a5a48');
+ if(!m){const junk=pick(r,[['녹슨 대못',800],['병뚜껑',100],['낡은 동전',3500],['탄피',600],['알루미늄 캔 조각',50],['쇠 파이프 조각',400],['오래된 열쇠',1500],['납 낚시추',300]]);addMoney(junk[1]);toast(`${n.depth.toFixed(2)} m 아래에서 나온 건… ${junk[0]}. (고철 ${fmtMoney(junk[1])})`,1);return}
+ const g=genSpecimen({r,prov:info.p,env:'Z',method:'pan',T:20,P:0.1,el:info.el,force:m,loc:chunkKey(ch.cx,ch.cz)});g.habit='nug';g.worn=1;g.mx=-1;g.size=+clamp(lognorm(r,m===MBY.Gold?4.5:8,0.55),1.5,60).toFixed(1);g.method='surface';
+ receiveSpecimen(g);toast(`${n.depth.toFixed(2)} m 깊이에서 파냈습니다: ${displayName(g)} ${fmtSize(g.size)}`,1);revealCard(g)}
 let beepT=0;function detectorUpdate(dt){if(PL.tool!=='detector'||MODE!=='world')return;const nn=nearestNugget();if(!nn)return;beepT-=dt;const rate=clamp(nn.d/10,0.06,1.2);if(beepT<=0){beepT=rate;sfx('beep')}}
 // ---------- dust particles ----------
 const DUST=[];function spawnDust(p,col){const n=26;const g=new THREE.BufferGeometry();const pos=new Float32Array(n*3);const vel=[];for(let i=0;i<n;i++){pos[i*3]=p.x;pos[i*3+1]=p.y;pos[i*3+2]=p.z;vel.push(new THREE.Vector3((Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2))}g.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -2716,37 +2725,6 @@ function updateUVGlow(dt){glowT-=dt;const on=PL.tool==='uv'&&WORLD.uvOn&&WORLD.n
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:_glowTex,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));s.position.set(wx,f.y+0.05,wz);s.scale.setScalar(0.35);WORLD.glow.add(s)}}}
 // ---------- PANNING minigame ----------
 const PAN={on:false};
-function openPan(){const p=PL.obj.position;const spot=Math.floor(p.x/3)+','+Math.floor(p.z/3);const used=SAVE.panSpots[spot]||0;const[cx,cz]=PL.chunk();const info=chunks.get(chunkKey(cx,cz))?.info||chunkInfo(cx,cz);
- const r=mulberry(hashStr(spot+WSEED)+used*101);const parts=[];const N=420;
- // gravel composition: mostly light quartz/feldspar sand, some magnetite black sand, rare heavies from the catchment
- const heavyEnvs=[...new Set([...info.p.envs,'Z'])];const heavies=[];for(let i=0;i<5;i++){const env=pick(r,heavyEnvs);const c=mineralCandidates({r,prov:info.p,env,method:'pan',T:info.T,P:info.P,el:info.el});if(c.length)heavies.push(wpick(r,c,q=>q[1])[0])}
- const richness=Math.max(0.15,1-used*0.22)*(SAVE.tools.sluice?1.5:1)*(info.p.k==='alluvial'?1.4:1);
- for(let i=0;i<N;i++){let kind,sg,col,sz;const x=r();if(x<0.6){kind='q';sg=2.65;col=pick(r,['#c8bca8','#d8cfbf','#a89a84','#e0d8c8'])}else if(x<0.8){kind='f';sg=2.6;col=pick(r,['#c8a088','#d8b8a0'])}else if(x<0.95){kind='mag';sg=5.1;col='#1a1a1c'}else{kind='h';const m=pick(r,heavies)||MBY.Garnet||MBY['Almandine'];sg=m.sg;col=m.colors[0].hex;parts.push({kind,m,sg,col,x:0,y:0,sz:1.2+r()*2.4,lost:false});continue}
-  parts.push({kind,sg,col,x:0,y:0,sz:0.8+r()*2,lost:false})}
- parts.forEach(p=>{p.x=(r()-.5)*0.9;p.y=r()});// y = height in pan layer (0 bottom)
- const gold=r()<0.18*richness&&['alluvial','epithermal','vein','granite','schist'].includes(info.p.k);if(gold)for(let k=0;k<1+Math.floor(r()*4);k++)parts.push({kind:'h',m:MBY.Gold,sg:19.3,col:'#e8b830',x:(r()-.5)*0.9,y:r(),sz:0.7+r()*1.8});
- Object.assign(PAN,{on:true,parts,spot,info,strat:0,water:1,stage:0,lostHeavy:0,r});SAVE.panSpots[spot]=used+1;
- const el=$('#pan');el.style.display='block';el.innerHTML=`<div class="row" style="justify-content:space-between"><b>사금 패닝</b><button class="sm" id="pcx">그만두기</button></div><canvas id="panc" width="400" height="220" style="width:100%;border-radius:10px;margin:6px 0;background:#2a2622"></canvas>
- <div style="font-size:12.5px;color:var(--mut)" id="pmsg">1) '흔들기'를 눌러(또는 길게) 무거운 광물을 바닥으로 가라앉히세요. 2) '기울여 씻기'로 위층의 가벼운 모래를 흘려보내세요. 너무 세게 기울이면 무거운 알갱이도 잃습니다.</div>
- <div class="row" style="margin-top:8px"><button class="pri" id="pshake">흔들기</button><label style="flex:1">기울기 <input type="range" id="ptilt" min="0" max="1" step="0.01" value="0.3" style="width:100%"></label><button id="pwash">기울여 씻기</button><button id="pdone">수확</button></div>`;
- const sh=el.querySelector('#pshake');let hold=null;const doShake=()=>{panShake();};sh.onpointerdown=()=>{doShake();hold=setInterval(doShake,90)};sh.onpointerup=sh.onpointerleave=()=>clearInterval(hold);
- el.querySelector('#pwash').onclick=()=>panWash(+el.querySelector('#ptilt').value);el.querySelector('#pdone').onclick=panHarvest;el.querySelector('#pcx').onclick=closePan;sfx('splash');drawPan()}
-function closePan(){PAN.on=false;$('#pan').style.display='none'}
-function panShake(){PAN.strat=Math.min(1,PAN.strat+0.04);for(const p of PAN.parts){if(p.lost)continue;// stratification: grains settle into layers by density (heavy minerals sink, light quartz sand rises)
- const tgt=clamp(1-(p.sg-2.45)/3.6,0.02,0.97)+(p.sz-1.5)*0.03;p.y=clamp(p.y+(tgt-p.y)*0.12+(Math.random()-.5)*0.06*(1-PAN.strat*0.7),0,1);p.x=clamp(p.x+(Math.random()-.5)*0.04,-0.48,0.48)}sfx('splash');drawPan()}
-function panWash(tilt){const thr=1-tilt*0.9;let lostL=0,lostH=0;for(const p of PAN.parts){if(p.lost)continue;// grains above threshold height wash over the lip; heavies resist (SG)
- const resist=(p.sg-2.4)*0.06;if(p.y>thr+resist*(1-tilt*0.5)){p.lost=true;if(p.kind==='h')lostH++;else lostL++}}
- for(const p of PAN.parts)if(!p.lost)p.y=clamp(p.y+0.04*(Math.random()),0,1);PAN.lostHeavy+=lostH;sfx('splash');$('#pmsg').textContent=`가벼운 입자 ${lostL}개를 흘려보냈습니다.${lostH?` ⚠ 무거운 알갱이 ${lostH}개 유실!`:''} 남은 입자 ${PAN.parts.filter(p=>!p.lost).length}개`;drawPan()}
-function drawPan(){const c=$('#panc');if(!c)return;const x=c.getContext('2d');const W=c.width,H=c.height;x.clearRect(0,0,W,H);const gr=x.createRadialGradient(W/2,H*0.55,10,W/2,H*0.55,W*0.48);gr.addColorStop(0,'#3a3a3a');gr.addColorStop(1,'#1a1a1a');x.fillStyle=gr;x.beginPath();x.ellipse(W/2,H*0.55,W*0.47,H*0.44,0,0,7);x.fill();
- x.fillStyle='rgba(80,120,140,.35)';x.beginPath();x.ellipse(W/2,H*0.55,W*0.44,H*0.4,0,0,7);x.fill();
- const vis=PAN.parts.filter(p=>!p.lost).sort((a,b)=>b.y-a.y);for(const p of vis){// top layer (high y) drawn last; position → radial
-  const rr=(0.15+p.y*0.8);const px=W/2+p.x*W*0.86*rr,py=H*0.55+(p.y-0.5)*H*0.25+Math.sin(p.x*20)*6;x.fillStyle=p.col;x.beginPath();x.arc(px,py,p.sz*(p.m===MBY.Gold?1.3:1),0,7);x.fill();if(p.m===MBY.Gold){x.fillStyle='rgba(255,240,160,.8)';x.fillRect(px-0.5,py-0.5,1.2,1.2)}}}
-function panHarvest(){const left=PAN.parts.filter(p=>!p.lost);const light=left.filter(p=>p.kind==='q'||p.kind==='f').length;if(light>60){$('#pmsg').textContent=`아직 가벼운 모래가 ${light}개나 남아 있어 선별이 어렵습니다. 더 씻어내세요.`;return}
- const heav=left.filter(p=>p.kind==='h');const mag=left.filter(p=>p.kind==='mag').length;const out=[];const info=PAN.info;const r=PAN.r;
- const byM=new Map();for(const p of heav){const a=byM.get(p.m)||[];a.push(p);byM.set(p.m,a)}
- for(const[m,list]of byM){for(const p of list.slice(0,4)){const g=genSpecimen({r,prov:info.p,env:'Z',method:'pan',T:20,P:0.1,el:info.el,force:m,loc:PAN.spot});if(!g)continue;g.size=+clamp(p.sz*(m===MBY.Gold?0.9:1.4)*(0.6+r()*0.8),0.4,14).toFixed(1);out.push(g)}}
- if(mag>20){SAVE.ores.push({ore:'Magnetite',kg:+(mag*0.002).toFixed(3),grade:0.9})}
- for(const g of out)SAVE.inv.push(g);matAdd('sand',1);closePan();if(out.length){toast(`패닝 수확: ${out.map(g=>displayName(g)+' '+fmtSize(g.size)).join(', ')}`,1);sfx('cash')}else toast('흑사(자철석)만 남았습니다. 다른 곳(사주 안쪽, 큰 돌 하류)을 시도해 보세요.');saveGame()}
 // ---------- MINE ----------
 function enterMine(key,ill){const lands=NET.on?NET.lands:SAVE.lands;const[cx,cz]=key.split(',').map(Number);if(jailed()){toast('수감 중입니다');return}if(ill?!(myIllegal(landOf(cx,cz))&&!isBanned(landOf(cx,cz))):!canMine(cx,cz)){toast('채굴 권한이 없습니다.');return}const SK=ill?key+'#ill':key;MINE.land=key;MINE.ill=!!ill;
  if(MINE.key!==SK){if(MINE.mine&&MINE.mine.group){MINE.scene.remove(MINE.mine.group)}const info=chunkInfo(cx,cz);const m=new Mine(key,info);m.load(SAVE.mines[SK]);MINE.mine=m;MINE.key=SK;m.buildAll(MINE.scene)}
@@ -2810,7 +2788,7 @@ function updatePlayer(dt){const[mx,mz]=moveVec();const run=KEY.ShiftLeft||KEY.Sh
  const fw=new THREE.Vector3(-Math.sin(INP.yaw),0,-Math.cos(INP.yaw)),rt=new THREE.Vector3(-fw.z,0,fw.x);const want=fw.multiplyScalar(-mz).add(rt.multiplyScalar(mx)).multiplyScalar(spd);
  PL.vel.x=lerp(PL.vel.x,want.x,Math.min(1,dt*10));PL.vel.z=lerp(PL.vel.z,want.z,Math.min(1,dt*10));PL.vel.y-=22*dt;
  if(KEY.Space&&PL.onGround){PL.vel.y=6.2;PL.onGround=false}
- if(MODE==='world'||MODE==='gal'){const _ox=p.x,_oz=p.z;p.x+=PL.vel.x*dt;p.z+=PL.vel.z*dt;p.y+=PL.vel.y*dt;let g=MODE==='gal'?0:heightFast(p.x,p.z);PL.swim=false;
+ if(MODE==='world'||MODE==='gal'||MODE==='mkt'){const _ox=p.x,_oz=p.z;p.x+=PL.vel.x*dt;p.z+=PL.vel.z*dt;p.y+=PL.vel.y*dt;let g=MODE!=='world'?0:heightFast(p.x,p.z);if(MODE==='mkt')hallCollide(p);PL.swim=false;
   if(MODE==='world'){// solid props: tree trunks, boulders, outcrops
    const[cx0,cz0]=PL.chunk();for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx0+dx,cz0+dz));if(!ch||!ch.col)continue;for(const c of ch.col){const ddx=p.x-c.x,ddz=p.z-c.z,d=Math.hypot(ddx,ddz),R=c.r+0.3;if(d<R&&d>1e-4){p.x=c.x+ddx/d*R;p.z=c.z+ddz/d*R}}}
    if(jailed()){const jp=jailPos();p.x=clamp(p.x,jp.x-1.6,jp.x+1.6);p.z=clamp(p.z,jp.z-1.6,jp.z+1.6)}else if(bannedAt(p.x,p.z)){if(bannedAt(_ox,_oz))ejectFromBan();else{p.x=_ox;p.z=_oz}}
@@ -2825,8 +2803,8 @@ function updateCamera(dt){const p=PL.obj.position;const tgt=p.clone().add(new TH
  if(MODE==='mine'){// first-person in tight tunnels
   const look=new THREE.Vector3(-Math.sin(INP.yaw)*Math.cos(INP.pitch),-Math.sin(INP.pitch),-Math.cos(INP.yaw)*Math.cos(INP.pitch));camera.position.copy(p).add(new THREE.Vector3(0,1.6,0));if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake*0.25;camera.position.y+=(Math.random()-.5)*shake*0.25}camera.lookAt(camera.position.clone().add(look));PL.obj.visible=false;return}
  PL.obj.visible=true;
- if(MODE==='gal')dist=Math.min(dist,6);
- camera.position.copy(tgt).addScaledVector(off,dist);
+ if(MODE==='gal'||MODE==='mkt')dist=Math.min(dist,6);
+ camera.position.copy(tgt).addScaledVector(off,dist);if(MODE==='mkt'&&MH.scene){camera.position.x=clamp(camera.position.x,-MH.W/2+0.6,MH.W/2-0.6);camera.position.z=clamp(camera.position.z,-MH.D/2+0.6,MH.D/2-0.6);camera.position.y=Math.min(camera.position.y,6.2)}
  if(MODE==='world'){// keep the camera out of tree crowns and terrain
   const[cx0,cz0]=PL.chunk();const inTree=()=>{for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx0+dx,cz0+dz));if(!ch||!ch.col)continue;for(const c of ch.col){if(!c.tree)continue;const s2=c.tree.s;const h=heightFast(c.x,c.z);const cy=camera.position.y-h;if(cy>1.6*s2&&cy<10*s2&&Math.hypot(camera.position.x-c.x,camera.position.z-c.z)<2.2*s2)return true}}return false};
   for(let k=0;k<6&&inTree();k++){dist*=0.75;camera.position.copy(tgt).addScaledVector(off,dist)}
@@ -2839,7 +2817,7 @@ onKey=e=>{if(!STARTED)return;const c=e.code;
  if(MODE==='view')return;
  const map={KeyI:'inv',KeyL:'lab',KeyK:'mkt',KeyM:'map',KeyB:'shop'};if(map[c]){PANEL===map[c]?closePanel():openPanel(map[c]);return}if(c==='KeyG'){if(MODE==='gal')exitGallery();else if(MODE==='world')enterGallery();return}
  if(/^Digit[1-8]$/.test(c)){const L=TOOLDEF.filter(([k])=>SAVE.tools[k]||k==='cart');const t=L[+c.slice(5)-1];if(t)selectTool(t[0]);return}
- if(c==='KeyE'){if(MODE==='world')worldInteract();else if(MODE==='mine')mineInteract();return}
+ if(c==='KeyE'){if(MODE==='world')worldInteract();else if(MODE==='mine')mineInteract();else if(MODE==='mkt')mktInteract();return}
  if(c==='KeyQ'&&PL.carry&&(MODE==='world'||MODE==='mine')){const g=PL.carry;setCarry(null);dropSpecimen(g);toast('표본을 내려놓았습니다 (E로 다시 들기)');return}
  if(c==='KeyQ'&&MODE==='mine'&&PL.tool==='build'){const ks=['support','rail','lantern','cart'];MINE.buildKind=ks[(ks.indexOf(MINE.buildKind)+1)%ks.length];return}
  if(MODE==='gal'&&GAL.sel){if(c==='KeyT'){GAL.tcMode='translate';GAL.tc.setMode('translate')}if(c==='KeyR'){GAL.tcMode='rotate';GAL.tc.setMode('rotate')}}};
@@ -2874,17 +2852,17 @@ function findSpawn(){let best=null;for(let i=0;i<220;i++){const a=i*0.37,rr=8+i*
 let last=performance.now(),mktT=0,saveT=0,chT=0,stallT=0;
 function frame(){requestAnimationFrame(frame);const now=performance.now();let dt=Math.min(0.05,(now-last)/1000);last=now;GU.uTime.value+=dt;
  if(!STARTED){renderer.render(WORLD.scene,camera);return}
- if(MODE==='world'||MODE==='mine'||MODE==='gal'){updatePlayer(dt);updateCamera(dt)}
- if(SAVE)landUpdate(dt);
+ if(MODE==='world'||MODE==='mine'||MODE==='gal'||MODE==='mkt'){updatePlayer(dt);updateCamera(dt)}
+ if(SAVE){landUpdate(dt);econUpdate(dt)}
  {const pe=document.getElementById('pan');const pv=!!pe&&pe.style.display==='block';if(pv!==_panV){_panV=pv;document.body.classList.toggle('pan',pv)}}
  if(MODE==='world'){updateSky(dt);chT+=dt;if(chT>0.25){chT=0;updateChunks(PL.obj.position.x,PL.obj.position.z,WORLD.scene)}processQueue(WORLD.scene,6);updateGrass(PL.obj.position.x,PL.obj.position.z);updateClutter(PL.obj.position.x,PL.obj.position.z);updateWaterHeight(PL.obj.position.x,PL.obj.position.z);WORLD.clouds.position.x=PL.obj.position.x;WORLD.clouds.position.z=PL.obj.position.z;WORLD.water.position.set(Math.round(PL.obj.position.x/50)*50,SEA,Math.round(PL.obj.position.z/50)*50);
   const sh=WORLD.sun.shadow.camera;WORLD.sun.shadow.needsUpdate=true;
   if(WORLD.night){const eye=PL.obj.position.clone().add(new THREE.Vector3(0,1.7,0));const d=new THREE.Vector3();camera.getWorldDirection(d);WORLD.head.position.copy(eye);WORLD.head.target.position.copy(eye).addScaledVector(d,10)}
   updateUVGlow(dt);detectorUpdate(dt);chopUpdate(dt);updFalling(dt);
-  let pr='';const _st=nearStruct();if(_st)pr='E: '+STRUCT[_st.type].ko;else if(PL.carry&&WORLD.shed&&WORLD.shed.position.distanceTo(PL.obj.position)<4)pr='E: 대형 표본 창고에 넣기';else if(nearDropped())pr='E: 표본 들기';else if(PL.tool==='axe'&&nearestTree())pr='좌클릭(길게): 벌목';else if(nearAdit())pr='E: 갱도 들어가기';else if(nearStall())pr='E: 가판대 표본 보기';else{const n=nearestFloat(2.4);if(n)pr='E: 표본 줍기';else if(PL.tool==='pan'){const wd=waterDepth(PL.obj.position.x,PL.obj.position.z);pr=wd>0.08&&wd<1.4?'좌클릭: 패닝 시작':'물가로 가세요'}else if(PL.tool==='hammer'&&nearestOutcrop())pr='좌클릭: 노두 두드리기'}setPrompt(pr);
+  let pr='';const _st=nearStruct();if(nearMeteor())pr='E: 운석 줍기';else if(_st)pr='E: '+STRUCT[_st.type].ko;else if(PL.carry&&WORLD.shed&&WORLD.shed.position.distanceTo(PL.obj.position)<4)pr='E: 대형 표본 창고에 넣기';else if(nearDropped())pr='E: 표본 들기';else if(PL.tool==='axe'&&nearestTree())pr='좌클릭(길게): 벌목';else if(nearAdit())pr='E: 갱도 들어가기';else if(nearMarketGate())pr='E: 광물시장 들어가기';else{const n=nearestFloat(2.4);if(n)pr='E: 표본 줍기';else if(PL.tool==='pan'){const wd=waterDepth(PL.obj.position.x,PL.obj.position.z);pr=wd>0.08&&wd<1.4?'좌클릭: 패닝 시작':'물가로 가세요'}else if(PL.tool==='hammer'&&nearestOutcrop())pr='좌클릭: 노두 두드리기'}setPrompt(pr);
   miniT+=dt;if(miniT>0.4){miniT=0;drawMini();updHUD()}stallT+=dt;if(stallT>5){stallT=0;if(NET.on&&WORLD._lc!==MKT.listings.length+':'+(MKT.listings[0]||{}).id){WORLD._lc=MKT.listings.length+':'+(MKT.listings[0]||{}).id;refreshStalls()}buildAdits()}}
  if(MODE==='mine'){mineUpdate(dt);miniT+=dt;if(miniT>0.4){miniT=0;updHUD()}}
- if(MODE==='gal')galUpdate(dt);
+ if(MODE==='gal')galUpdate(dt);if(MODE==='mkt')mktHallUpdate(dt);
  if(MODE==='view'){VW.ctl.update();updateRuler();if(VW.spec&&VW.autoRot)VW.spec.rotation.y+=dt*0.2}
  updDust(dt);netUpdate(dt);furnaceUpdate(dt);
  mktT+=dt;if(mktT>20){mktT=0;mktTick()}saveT+=dt;if(saveT>8){saveT=0;(window.requestIdleCallback||setTimeout)(()=>{saveGame();cloudSave()},{timeout:2000})}
@@ -3277,6 +3255,305 @@ function landNetMsg(m){switch(m.t){
 // ---------- per-frame / periodic hooks ----------
 let _landT=0;function landUpdate(dt){jailTick();crewTick(dt);investigationTick(dt);discoverTick(dt);_landT+=dt;if(_landT>6){_landT=0;if(MODE==='world')buildLandExtras()}}
 function sfxSiren(){if(!AC||OPT.vol<=0)return;const t=AC.currentTime;const o=AC.createOscillator();o.type='sawtooth';const g=AC.createGain();g.gain.value=OPT.vol*0.12;o.connect(g);g.connect(AC.destination);for(let i=0;i<6;i++){o.frequency.setValueAtTime(620,t+i*0.5);o.frequency.linearRampToValueAtTime(1100,t+i*0.5+0.25);o.frequency.linearRampToValueAtTime(620,t+i*0.5+0.5)}o.start(t);o.stop(t+3)}
+
+// ================= ECONOMY & CONTENT: news events, contracts & reputation, NPC auction, mining stocks, bank,
+// collection log & achievements, gallery admissions, weekly mineral show, meteor showers =================
+// Everything time-based is derived from (world seed, wall clock) so online players share the same news / stocks / boards.
+const EH=3600e3,EDAY=24*EH,EWEEK=7*EDAY;
+const wseed=()=>hashStr(SAVE.seed||'x');
+const erng=(tag,k)=>mulberry((wseed()^hashStr(tag))+k*7919);
+function noise1(t,s){const i=Math.floor(t),f=t-i,u=f*f*(3-2*f);return(hash2(i,s,991)*(1-u)+hash2(i+1,s,991)*u)*2-1}
+// ---------- mineral groups used by news, stocks and contracts ----------
+const GROUPS={
+ gold:{ko:'금',f:m=>m.en==='Gold'||/Au/.test(m.formula),metal:'Au'},
+ silver:{ko:'은',f:m=>m.en==='Silver'||/Ag/.test(m.formula),metal:'Ag'},
+ copper:{ko:'구리 광물',f:m=>/Cu/.test(m.formula),metal:'Cu'},
+ iron:{ko:'철 광물',f:m=>/Fe/.test(m.formula)&&(m.cls||'').includes('산화'),metal:'Fe'},
+ ree:{ko:'희토류 광물',f:m=>/(Ce|La|Nd|Y)[^a-z]/.test(m.formula+' ')},
+ li:{ko:'리튬 광물',f:m=>/Li/.test(m.formula)},
+ gem:{ko:'보석 원석',f:m=>m.trans==='tr'&&m.price>=40},
+ fluor:{ko:'형광 광물',f:m=>m.fl.fl&&m.fl.fl!=='-/-'},
+ carb:{ko:'탄산염 광물',f:m=>(m.cls||'').includes('탄산')},
+ zeo:{ko:'비석류',f:m=>(m.ko||'').includes('비석')||['Stilbite','Heulandite','Natrolite','Chabazite','Mesolite','Scolecite','Analcime'].includes(m.en)},
+ meteor:{ko:'운석',f:m=>(m.cls||'').includes('운석')},
+ quartz:{ko:'석영류',f:m=>/SiO₂/.test(m.formula)}};
+const NEWS_T=[
+ ['gold',1.35,'중앙은행들의 금 매입 확대 소식에 금 시세 급등'],['gold',0.8,'대형 금광 발견 보도로 금 시세 하락'],
+ ['copper',1.3,'전기차 배터리 수요 폭증, 구리 광물 품귀'],['copper',0.82,'남미 광산 파업 종료로 구리 공급 정상화'],
+ ['ree',1.5,'희토류 수출 제한 발표 — 희토류 광물 가격 폭등'],['ree',0.85,'새 희토류 정련 기술 상용화로 가격 진정'],
+ ['li',1.4,'리튬 배터리 공장 증설 러시'],['gem',1.25,'국제 보석 박람회 개막, 원석 수요 증가'],['gem',0.85,'합성 보석 대량 유통 우려'],
+ ['fluor',1.35,'형광 광물 전시회 흥행 — 수집가들 UV 표본에 몰려'],['carb',1.2,'유명 박물관 방해석 컬렉션 특별전'],['zeo',1.3,'인도산 비석 표본 수출 금지'],
+ ['meteor',1.6,'대형 운석 낙하 뉴스로 운석 수집 열풍'],['quartz',1.15,'수정 힐링 유행으로 석영 수요 증가'],['quartz',0.88,'수정 재고 과잉'],
+ ['silver',1.3,'태양광 패널 수요로 은 가격 상승'],['iron',1.15,'인프라 투자 확대로 철광석 수요 증가']];
+function activeNews(t=Date.now()){const blk=Math.floor(t/(4*EH));const out=[];for(let b=blk-1;b<=blk;b++){const r=erng('news',b);for(let i=0;i<2;i++){const n=NEWS_T[Math.floor(r()*NEWS_T.length)];const start=b*4*EH+Math.floor(r()*2*EH),dur=(5+r()*5)*EH;if(t>=start&&t<start+dur&&!out.some(o=>o.g===n[0]))out.push({g:n[0],mult:n[1],text:n[2],start,end:start+dur})}}return out}
+let _newsC={t:0,list:[]};function newsNow(){const t=Date.now();if(t-_newsC.t>30000){_newsC={t,list:activeNews(t)}}return _newsC.list}
+function evMult(m){let k=1;for(const n of newsNow())if(GROUPS[n.g]&&GROUPS[n.g].f(m))k*=n.mult;return k}
+function evMetal(sym){let k=1;for(const n of newsNow())if(GROUPS[n.g]&&GROUPS[n.g].metal===sym)k*=n.mult;return k}
+let _lastNewsKey='';function newsTick(){const L=newsNow();const key=L.map(n=>n.start).join();if(key!==_lastNewsKey){if(_lastNewsKey&&L.length){const n=L[L.length-1];toast(`📰 ${n.text} (${GROUPS[n.g].ko} ×${n.mult})`,1)}_lastNewsKey=key}}
+// ---------- reputation ----------
+const REP_T=[[0,'견습 탐사자'],[60,'탐사가'],[180,'전문 수집가'],[450,'큐레이터'],[1000,'광물계의 전설']];
+function repTier(){const r=SAVE.rep||0;let t=0;for(let i=0;i<REP_T.length;i++)if(r>=REP_T[i][0])t=i;return t}
+const repBonus=()=>1+0.025*repTier();
+// ---------- contracts board (daily) ----------
+function contractsFor(day){const r=erng('ctr',day);const out=[];const pool=MINERALS.filter(m=>m.rar<=3&&m.price<400);
+ for(let i=0;i<6;i++){const kind=pick(r,['sp','sp','prop','ingot','ore','clean','sp']);let c={id:day+'_'+i,kind};
+  if(kind==='sp'){const m=pick(r,pool);const mm=[15,20,30,40,60][Math.floor(r()*5)];c={...c,sp:m.id,min:mm,text:`${m.ko} 표본 (${mm/10} cm 이상, 동정 완료)`,mult:1.5+r()*0.8,rep:6+Math.floor(r()*8)}}
+  else if(kind==='prop'){const p=pick(r,['fl','twin','cluster','gem','geode','assoc']);c={...c,p,text:{fl:'자외선에 형광을 내는 표본',twin:'쌍정 표본',cluster:'결정 5개 이상 모암 표본',gem:'연마된 보석',geode:'개봉한 정동',assoc:'2종 이상 공생 표본'}[p],mult:1.6+r()*0.7,rep:10+Math.floor(r()*10)}}
+  else if(kind==='ingot'){const mt=pick(r,['Cu','Fe','Pb','Zn','Sn','Ag']);const kg=mt==='Ag'?1+Math.floor(r()*3):5+Math.floor(r()*25);c={...c,mt,g:kg*1000,text:`${METAL[mt].ko} 주괴 ${kg} kg`,pay:Math.round(kg*1000*METAL[mt].p*(1.8+r()*0.8)),rep:8+Math.floor(r()*6)}}
+  else if(kind==='ore'){const kg=300+Math.floor(r()*900);c={...c,kg,text:`금속 광석 ${kg} kg (종류 무관)`,pay:Math.round(kg*(900+r()*900)),rep:5+Math.floor(r()*5)}}
+  else if(kind==='clean'){const g=pick(r,['quartz','carb','gem','copper']);c={...c,g,text:`깨끗이 세척한 ${GROUPS[g].ko} (흙·쇳물 없음)`,mult:1.7+r()*0.5,rep:8+Math.floor(r()*6)}}
+  out.push(c)}return out}
+function contractFits(c,g){const m=MINERALS[g.sp];if(SAVE.gallery.items.some(i=>i.gid===g.id))return false;
+ if(c.kind==='sp')return g.sp===c.sp&&g.ident&&g.size>=c.min;
+ if(c.kind==='prop')return({fl:g.fl&&g.ident,twin:g.twin,cluster:g.mx>=0&&(g.n||1)>=5,gem:g.cut||g.cab,geode:g.geode&&g.geode.open,assoc:(g.assoc||[]).length>=1})[c.p];
+ if(c.kind==='clean')return g.ident&&GROUPS[c.g].f(m)&&dirtSum(g)<0.05&&!(g.etch>0.05);return false}
+function fulfil(c){const day=Math.floor(Date.now()/EDAY);SAVE.ctrDone=SAVE.ctrDone||{};for(const d in SAVE.ctrDone)if(+d<day)delete SAVE.ctrDone[d];const done=SAVE.ctrDone[day]=SAVE.ctrDone[day]||[];if(done.includes(c.id))return;
+ const finish=(pay)=>{done.push(c.id);addMoney(pay);SAVE.rep=(SAVE.rep||0)+c.rep;SAVE.stat=SAVE.stat||{};SAVE.stat.ctr=(SAVE.stat.ctr||0)+1;sfxSafe('cash');toast(`의뢰 완료! ${fmtMoney(pay)} · 평판 +${c.rep}`,1);saveGame();renderPanel()};
+ if(c.kind==='ingot'){if(!ingotUse({[c.mt]:c.g}))return;finish(c.pay);return}
+ if(c.kind==='ore'){const tot=SAVE.ores.reduce((a,o)=>a+o.kg,0);if(tot<c.kg){toast(`광석이 부족합니다 (보유 ${tot} kg)`);return}let need=c.kg;SAVE.ores=SAVE.ores.filter(o=>{if(need<=0)return true;if(o.kg<=need){need-=o.kg;return false}o.kg-=need;need=0;return true});finish(c.pay);return}
+ const L=SAVE.inv.filter(g=>contractFits(c,g));if(!L.length){toast('조건에 맞는 표본이 창고에 없습니다');return}
+ modal(`<h3 style="margin-top:0">납품할 표본 선택</h3><p style="font-size:12.5px;color:var(--mut)">${esc(c.text)} · 표본 가치의 ${c.mult.toFixed(1)}배 지급</p>${L.slice(0,40).map(g=>`<div class="card" data-d="${g.id}"><div class="sw" style="${swatch(g)}"></div><div><b>${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)}</small></div><div class="price">${fmtMoney(Math.round(specimenValue(g,MKT.idx)*c.mult))}</div></div>`).join('')}<button id="dc" style="margin-top:6px">취소</button>`,
+  b=>{b.querySelector('#dc').onclick=closeModal;b.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{const g=SAVE.inv.find(q=>q.id===x.dataset.d);if(!g)return;const pay=Math.round(specimenValue(g,MKT.idx)*c.mult);SAVE.inv=SAVE.inv.filter(q=>q!==g);closeModal();finish(pay)})})}
+// ---------- NPC auction ----------
+const BIDDERS=['스위스 개인 수집가','도쿄 광물상','뉴욕 자연사 박물관','익명 전화 응찰자','투손 쇼 딜러','파리 경매 대리인','홍콩 투자자','지역 동호회장','대학 광물 연구실','미네랄 갤러리 대표'];
+function startAuction(g){if(SAVE.auction){toast('이미 진행 중인 경매가 있습니다');return}if(SAVE.gallery.items.some(i=>i.gid===g.id)){toast('전시 중인 표본은 경매에 낼 수 없습니다');return}
+ const v=specimenValue({...g,ident:true},MKT.idx);const r=mulberry(Date.now()%1e9);const m=MINERALS[g.sp];const rare=1+(m.rar||1)*0.08+(g.jack?0.5:0)+(g.twin?0.1:0);
+ const n=3+Math.floor(r()*4+(m.rar||1));const bidders=Array.from({length:n},()=>{const unk=!g.ident;const mx=v*Math.exp((r()-0.45)*(unk?1.1:0.55))*rare*(unk?0.75:1);return{name:pick(r,BIDDERS),max:Math.round(mx)}});
+ SAVE.inv=SAVE.inv.filter(x=>x!==g);SAVE.auction={g,start:Date.now(),price:Math.round(v*0.35),lead:null,log:[`경매 시작가 ${fmtMoney(Math.round(v*0.35))}`],bidders,next:Date.now()+2500,last:Date.now()};saveGame();toast('경매가 시작되었습니다! 경제 패널에서 실시간으로 볼 수 있습니다.',1)}
+function auctionTick(){const A=SAVE.auction;if(!A)return;let changed=false;const now=Date.now();
+ while(A&&now>=A.next){const c=A.bidders.filter(b=>b.max>A.price*1.04&&b!==A.lead);if(!c.length){if(now-A.last>7000){finishAuction();return}A.next=now+1500;break}
+  const b=c[Math.floor(Math.random()*c.length)];A.price=Math.min(b.max,Math.round(A.price*(1.04+Math.random()*0.08)));A.lead=b;A.last=A.next;A.log.unshift(`${b.name}: ${fmtMoney(A.price)}`);if(A.log.length>14)A.log.pop();A.next+=1800+Math.random()*2600;changed=true}
+ if(changed&&PANEL==='econ'&&ETAB==='auc')renderPanel()}
+function finishAuction(){const A=SAVE.auction;SAVE.auction=null;if(!A.lead){SAVE.inv.push(A.g);toast('유찰되었습니다. 표본이 창고로 돌아왔습니다.',1)}else{const net=Math.round(A.price*0.9);addMoney(net);SAVE.stat=SAVE.stat||{};SAVE.stat.aucMax=Math.max(SAVE.stat.aucMax||0,A.price);tradeImpact(MINERALS[A.g.sp].en,A.price,-1);sfxSafe('cash');toast(`🔨 낙찰! ${A.lead.name}님이 ${fmtMoney(A.price)}에 낙찰 (수수료 10% 제외 ${fmtMoney(net)} 입금)`,1)}saveGame();if(PANEL==='econ')renderPanel()}
+// ---------- mining stocks ----------
+const STOCKS=[{co:'한빛광업',sec:'gold',base:42000},{co:'대륙자원',sec:'copper',base:18500},{co:'청석광산',sec:'gem',base:9100},{co:'금강광업',sec:'iron',base:7600},{co:'동방광물',sec:'ree',base:23400},{co:'태백자원',sec:'li',base:31200},{co:'서해광업',sec:'silver',base:12800},{co:'은하광산',sec:'quartz',base:5400}];
+function stockPrice(s,t=Date.now()){const i=STOCKS.indexOf(s);let ev=1;for(const n of activeNews(t))if(n.g===s.sec)ev*=1+(n.mult-1)*0.8;
+ const x=0.28*noise1(t/(9*EH),i*3+1)+0.06*noise1(t/(70*60e3),i*3+2)+0.015*noise1(t/(6*60e3),i*3+3);return Math.max(100,Math.round(s.base*Math.exp(x)*ev/10)*10)}
+function trade(s,qty){SAVE.stocks=SAVE.stocks||{};const h=SAVE.stocks[s.co]=SAVE.stocks[s.co]||{n:0,cost:0};const p=stockPrice(s);
+ if(qty>0){const cost=Math.round(p*qty*1.003);if(!spend(cost))return;h.cost+=cost;h.n+=qty}else{const q=Math.min(h.n,-qty);if(!q)return;const avg=h.cost/h.n;h.cost-=avg*q;h.n-=q;addMoney(Math.round(p*q*0.997))}sfxSafe('cash');saveGame();renderPanel()}
+function dividendTick(){const day=Math.floor(Date.now()/EDAY);if(SAVE.divDay===undefined){SAVE.divDay=day;return}if(day<=SAVE.divDay)return;let tot=0;for(const s of STOCKS){const h=(SAVE.stocks||{})[s.co];if(h&&h.n)tot+=Math.round(stockPrice(s)*h.n*0.012*Math.min(5,day-SAVE.divDay))}SAVE.divDay=day;if(tot){addMoney(tot);toast(`💰 보유 주식 배당금 ${fmtMoney(tot)} 입금`,1);saveGame()}}
+// ---------- achievements ----------
+function bankRefund(){if(SAVE.bank){const v=Math.round((SAVE.bank.dep||0)-(SAVE.bank.loan||0));delete SAVE.bank;if(v){SAVE.money+=v;toast(`은행 기능이 없어져 예금·대출을 정산했습니다 (${v>=0?'+':''}${fmtMoney(v)})`,1)}}delete SAVE.dex}
+const ACH=[
+ ['rich1','자산 1억 원',s=>s.money>=1e8,0],['rich10','자산 10억 원',s=>s.money>=1e9,0],['land1','첫 토지',s=>s.lands>=1,300000],['land5','광구 5곳 보유',s=>s.lands>=5,5000000],
+ ['crew','광부 고용',s=>s.crew>0,1000000],['ctr10','의뢰 10건 완료',s=>s.ctr>=10,2000000],['ctr50','의뢰 50건 완료',s=>s.ctr>=50,10000000],['auc10m','경매 1천만 원 낙찰',s=>s.auc>=1e7,1000000],
+ ['gem','첫 보석 연마',s=>s.gem,500000],['geode','정동 개봉',s=>s.geode,300000],['fluo5','형광 광물 5종 보유',s=>s.fluo>=5,800000],['meteor','운석 발견',s=>s.meteor,2000000],['show1','품평회 우승',s=>s.show1,0],['rep4','칭호: 큐레이터',s=>s.rep>=450,3000000]];
+function achStats(){const st=SAVE.stat||{};const own=new Set(SAVE.inv.filter(g=>g.ident).map(g=>g.sp));return{money:SAVE.money,lands:Object.values(NET.on?NET.lands:SAVE.lands).filter(l=>l.owner===ME()).length,crew:Object.keys(SAVE.crew||{}).length,ctr:st.ctr||0,auc:st.aucMax||0,
+ gem:SAVE.inv.some(g=>g.cut||g.cab),geode:SAVE.inv.some(g=>g.geode&&g.geode.open),fluo:[...own].filter(i=>{const m=MINERALS[i];return m&&m.fl.fl&&m.fl.fl!=='-/-'}).length,meteor:!!st.meteor,show1:!!st.show1,rep:SAVE.rep||0}}
+function achCheck(){SAVE.ach=SAVE.ach||[];const s=achStats();for(const[id,ko,f,rw]of ACH){if(SAVE.ach.includes(id)||!f(s))continue;SAVE.ach.push(id);if(rw)addMoney(rw);toast(`🏆 업적 달성: ${ko}${rw?` · 보상 ${fmtMoney(rw)}`:''}`,1);sfxSafe('cash')}}
+// ---------- weekly mineral show ----------
+const SHOW_T=[['green','녹색 광물',g=>colorWord(MINERALS[g.sp].colors[g.col]?.hex||'#fff').includes('녹')],['twin','쌍정 표본',g=>!!g.twin],['fluo','형광 광물',g=>!!g.fl],['big','대형 결정 (10 cm+)',g=>g.size>=100],['gem','보석 원석·연마석',g=>g.cut||g.cab||(MINERALS[g.sp].trans==='tr'&&MINERALS[g.sp].price>=40)],['matrix','모암 위 결정 군집',g=>g.mx>=0&&(g.n||1)>=3],['blue','청색 광물',g=>colorWord(MINERALS[g.sp].colors[g.col]?.hex||'#fff').includes('청')],['rare','희귀종 (산출 희소)',g=>(MINERALS[g.sp].rar||1)>=4]];
+function showWeek(){const w=Math.floor(Date.now()/EWEEK);const r=erng('show',w);return{w,t:SHOW_T[Math.floor(r()*SHOW_T.length)],end:(w+1)*EWEEK,rivals:Array.from({length:7},(_,i)=>({name:pick(r,BIDDERS),score:Math.round(55+r()*40)}))}}
+function showScore(g,S){const fit=S.t[2](g)?1:0;const v=specimenValue({...g,ident:true},MKT.idx);const r=mulberry(hashStr(g.id)+S.w);return Math.round(Math.min(60,Math.log10(Math.max(1000,v))*9-18)+fit*30+(g.q||0.5)*10-(g.dmg||0)*30-dirtSum(g)*15+(r()-0.5)*12)}
+function enterShow(g){const S=showWeek();SAVE.show=SAVE.show||{};if(SAVE.show.w===S.w){toast('이번 주에는 이미 출품했습니다');return}const sc=showScore(g,S);const rank=1+S.rivals.filter(x=>x.score>sc).length;const prize=[0,25e6,10e6,4e6][rank]||0;
+ SAVE.show={w:S.w,g:g.id,name:displayName(g),sc,rank};if(prize)addMoney(prize);SAVE.rep=(SAVE.rep||0)+(rank<=3?30-rank*6:4);if(rank===1){SAVE.stat=SAVE.stat||{};SAVE.stat.show1=1;SAVE.trophies=(SAVE.trophies||[]).concat(`${S.t[1]} 품평회 우승 (${new Date().toLocaleDateString()})`)}
+ achCheck();saveGame();modal(`<h3 style="margin-top:0">🏅 품평회 결과 — ${esc(S.t[1])}</h3><p>${esc(displayName(g))}: <b>${sc}점</b> · <b>${rank}위</b> / ${S.rivals.length+1}명</p>${prize?`<p>상금 <b class="price">${fmtMoney(prize)}</b></p>`:'<p>입상하지 못했습니다. 다음 주를 노려보세요!</p>'}<p style="font-size:12px;color:var(--mut)">출품한 표본은 그대로 돌려받습니다.</p><button class="pri" id="sok">확인</button>`,b=>b.querySelector('#sok').onclick=()=>{closeModal();renderPanel()})}
+// ---------- meteor showers (some nights, 21–03 h game time) ----------
+const METEORS=[];let _metT=0;
+function meteorNight(){const day=Math.floor(Date.now()/(EH*0.67));return erng('met',day)()<0.35}
+function meteorTick(dt){if(MODE!=='world'||!WORLD.scene)return;const h=SAVE.tod;const on=(h>21||h<3)&&meteorNight();
+ for(const m of METEORS){if(m.fall){m.fall.t+=dt;const k=Math.min(1,m.fall.t/1.4);m.streak.position.lerpVectors(m.fall.a,m.fall.b,k);m.streak.material.opacity=1-k*0.3;if(k>=1){WORLD.scene.remove(m.streak);m.fall=null;spawnDust(m.pos.clone(),'#ffcc88');sfxSafe('rumble');m.mesh.visible=true}}}
+ if(!on)return;if(!SAVE._metAnn||Date.now()-SAVE._metAnn>EH){SAVE._metAnn=Date.now();toast('🌠 유성우가 내립니다! 떨어진 곳을 찾아가 운석을 주워보세요 (E).',1)}
+ _metT+=dt;if(_metT<25||METEORS.filter(m=>!m.taken).length>=5)return;_metT=0;if(Math.random()>0.55)return;
+ const p=PL.obj.position;const a=Math.random()*6.28,d=25+Math.random()*60;const x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;const y=heightFast(x,z);if(y<0.3)return;
+ const mesh=new THREE.Mesh(icoBlob(mulberry(Date.now()%1e6),2,0.35,2,3),new THREE.MeshStandardMaterial({color:'#3a3632',roughness:0.55,metalness:0.6,emissive:'#ff6a20',emissiveIntensity:0.6}));mesh.scale.setScalar(0.12);mesh.position.set(x,y+0.05,z);mesh.visible=false;mesh.castShadow=true;WORLD.scene.add(mesh);
+ const glow=new THREE.PointLight('#ff9a50',6,6,2);glow.position.set(0,1.5,0);mesh.add(glow);
+ const st=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.6,26,6,1,true),new THREE.MeshBasicMaterial({color:'#ffe0b0',transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false}));const from=new THREE.Vector3(x+60,y+160,z-40),to=new THREE.Vector3(x,y,z);st.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),from.clone().sub(to).normalize());st.position.copy(from);WORLD.scene.add(st);
+ METEORS.push({mesh,streak:st,pos:to,fall:{t:0,a:from,b:to}});toast('🌠 근처에 운석이 떨어졌습니다!',1)}
+function nearMeteor(){const p=PL.obj.position;return METEORS.find(m=>!m.taken&&!m.fall&&m.mesh.visible&&m.pos.distanceTo(p)<2.6)}
+function pickMeteor(M){M.taken=true;WORLD.scene.remove(M.mesh);const r=mulberry(Date.now()%1e9);const m=r()<0.18?MBY.Pallasite:MBY['Meteoritic Iron'];const info=chunkInfo(...PL.chunk());
+ const g=genSpecimen({r,prov:info.p,env:'Z',method:'surface',T:20,P:0.1,el:info.el,force:m});g.habit='nug';g.mx=-1;g.size=+(20+r()*r()*140).toFixed(1);g.meteor=1;delete g.dirt;SAVE.stat=SAVE.stat||{};SAVE.stat.meteor=1;receiveSpecimen(g);sfxSafe('pick');toast(`🌠 운석을 주웠습니다! (${fmtSize(g.size)})`,1);revealCard&&revealCard(g);achCheck()}
+// ---------- panel ----------
+let ETAB='news';
+function renderEcon(B,T){T.textContent='경제 · 활동';const tabs=[['news','뉴스'],['ctr','의뢰'],['auc','경매'],['stk','주식'],['show','품평회'],['ach','업적']];
+ let h=`<div class="tabs">${tabs.map(([k,n])=>`<button class="sm ${ETAB===k?'on':''}" data-et="${k}">${n}</button>`).join('')}</div><div style="font-size:12.5px;margin:4px 0 8px;color:var(--mut)">평판 ${SAVE.rep||0} · <b style="color:var(--ink)">${REP_T[repTier()][1]}</b> (딜러 판매가 +${((repBonus()-1)*100).toFixed(1)}%)</div>`;
+ if(ETAB==='news'){const L=newsNow();h+=`<h3>지금 시장을 움직이는 뉴스</h3>`+(L.length?L.map(n=>`<div class="card" style="grid-template-columns:1fr auto"><div><b>📰 ${esc(n.text)}</b><small>${GROUPS[n.g].ko} · ${new Date(n.end).toLocaleTimeString()}까지</small></div><div class="price" style="color:${n.mult>1?'var(--ok)':'var(--acc)'}">×${n.mult}</div></div>`).join(''):'<p style="color:var(--mut)">조용한 시장입니다.</p>')+`<p style="font-size:12px;color:var(--mut)">뉴스는 4시간마다 바뀌며, 해당 광물의 판매가·관련 금속 주괴 시세·광산주 주가에 반영됩니다. 온라인에서는 모든 플레이어가 같은 뉴스를 봅니다.</p>`}
+ if(ETAB==='ctr'){const day=Math.floor(Date.now()/EDAY);const done=(SAVE.ctrDone||{})[day]||[];h+=`<h3>오늘의 의뢰 <small style="color:var(--mut)">(매일 갱신 · ${new Date((day+1)*EDAY).toLocaleTimeString()} 교체)</small></h3>`+contractsFor(day).map(c=>{const ok=done.includes(c.id);const rew=c.pay?fmtMoney(c.pay):`가치 ×${c.mult.toFixed(1)}`;return`<div class="card" style="grid-template-columns:1fr auto;${ok?'opacity:.5':''}"><div><b>${esc(c.text)}</b><small>보상 ${rew} · 평판 +${c.rep}</small></div><div>${ok?'✓ 완료':`<button class="sm pri" data-ct="${c.id}">납품</button>`}</div></div>`}).join('')}
+ if(ETAB==='auc'){const A=SAVE.auction;if(A){const m=MINERALS[A.g.sp];h+=`<div class="p" style="padding:10px"><b>🔨 경매 진행 중: ${esc(displayName(A.g))}</b><div style="font-size:22px;margin:6px 0" class="price">${fmtMoney(A.price)}</div><div style="font-size:12.5px">${A.lead?`최고 응찰: ${esc(A.lead.name)}`:'응찰 대기 중…'} · 응찰자 ${A.bidders.length}명</div><div style="font-size:12px;line-height:1.6;margin-top:6px;color:var(--mut)">${A.log.map(esc).join('<br>')}</div></div>`}
+  else{h+=`<p style="font-size:12.5px;color:var(--mut)">표본을 경매에 붙이면 NPC 수집가·박물관·딜러들이 실시간으로 응찰합니다. 희귀하거나 특별한 표본일수록 경쟁이 붙어 딜러가보다 훨씬 비싸게 팔릴 수 있지만, 유찰되거나 낮게 끝날 수도 있습니다. 미동정 표본은 도박에 가깝습니다. 수수료 10%.</p>`+SAVE.inv.filter(g=>!SAVE.gallery.items.some(i=>i.gid===g.id)).sort((a,b)=>specimenValue(b,MKT.idx)-specimenValue(a,MKT.idx)).slice(0,30).map(g=>`<div class="card"><div class="sw" style="${swatch(g)}"></div><div><b>${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)}${g.ident?'':' · 미동정'}</small></div><div><button class="sm" data-au="${g.id}">출품</button></div></div>`).join('')}}
+ if(ETAB==='stk'){let tv=0,tc=0;h+=`<p style="font-size:12.5px;color:var(--mut)">광산 회사 주식. 주가는 뉴스와 원자재 흐름을 따라 움직이고, 보유하면 매일 약 1.2%의 배당이 들어옵니다. 매매 수수료 0.3%.</p>`;
+  for(const s of STOCKS){const p=stockPrice(s);const hld=(SAVE.stocks||{})[s.co]||{n:0,cost:0};const p1=stockPrice(s,Date.now()-EH);const ch=(p/p1-1)*100;tv+=p*hld.n;tc+=hld.cost;
+   h+=`<div class="card" style="grid-template-columns:1fr auto"><div><b>${s.co}</b> <small style="color:var(--mut)">${GROUPS[s.sec].ko}</small><canvas data-spark="${STOCKS.indexOf(s)}" width="160" height="28" style="display:block;width:160px;height:28px;margin:3px 0"></canvas><small>보유 ${hld.n}주${hld.n?` · 평가 ${fmtMoney(p*hld.n)} (${((p*hld.n/hld.cost-1)*100).toFixed(1)}%)`:''}</small></div><div style="text-align:right"><div class="price">${fmtMoney(p)}</div><small style="color:${ch>=0?'var(--ok)':'var(--acc)'}">${ch>=0?'▲':'▼'}${Math.abs(ch).toFixed(2)}% (1h)</small><div class="row" style="justify-content:flex-end;margin-top:4px"><button class="sm" data-sb="${STOCKS.indexOf(s)}:1">+1</button><button class="sm" data-sb="${STOCKS.indexOf(s)}:10">+10</button><button class="sm" data-sb="${STOCKS.indexOf(s)}:-10">−10</button><button class="sm" data-sb="${STOCKS.indexOf(s)}:-9999">전량</button></div></div></div>`}
+  h+=`<p>평가액 합계 <b class="price">${fmtMoney(tv)}</b>${tc?` · 수익률 ${((tv/tc-1)*100).toFixed(1)}%`:''}</p>`}
+ if(ETAB==='show'){const S=showWeek();const my=SAVE.show&&SAVE.show.w===S.w?SAVE.show:null;h+=`<h3>이번 주 품평회: ${esc(S.t[1])}</h3><p style="font-size:12.5px;color:var(--mut)">마감 ${new Date(S.end).toLocaleString()} · 주제 적합도, 표본 가치, 품질·보존 상태로 심사합니다. 1위 ${fmtMoney(25e6)} · 2위 ${fmtMoney(10e6)} · 3위 ${fmtMoney(4e6)}. 출품한 표본은 돌려받습니다.</p>`;
+  if(my)h+=`<p>출품작: <b>${esc(my.name)}</b> · ${my.sc}점 · <b>${my.rank}위</b></p>`;h+=`<h3>참가자</h3>`+S.rivals.map(x=>`<div style="font-size:12.5px">${esc(x.name)} · ${x.score}점</div>`).join('');
+  if(!my)h+=`<h3>출품할 표본</h3>`+SAVE.inv.filter(g=>S.t[2](g)).slice(0,30).map(g=>`<div class="card"><div class="sw" style="${swatch(g)}"></div><div><b>${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)}</small></div><div><button class="sm pri" data-sh="${g.id}">출품</button></div></div>`).join('')+(SAVE.inv.some(g=>S.t[2](g))?'':'<p style="color:var(--mut)">주제에 맞는 표본이 없습니다.</p>')}
+ if(ETAB==='ach'){
+  h+=`<h3>업적</h3>`+ACH.map(([id,ko,f,rw])=>{const ok=(SAVE.ach||[]).includes(id);return`<div style="font-size:12.5px;${ok?'':'color:var(--mut)'}">${ok?'🏆':'▫️'} ${ko}${rw?` · ${fmtMoney(rw)}`:''}</div>`}).join('')+((SAVE.trophies||[]).length?`<h3>트로피</h3>`+SAVE.trophies.map(t=>`<div style="font-size:12.5px">🏅 ${esc(t)}</div>`).join(''):'')}
+ B.innerHTML=h;
+ B.querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{ETAB=b.dataset.et;renderPanel()});
+ B.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{const day=Math.floor(Date.now()/EDAY);const c=contractsFor(day).find(x=>x.id===b.dataset.ct);if(c)fulfil(c)});
+ B.querySelectorAll('[data-au]').forEach(b=>b.onclick=()=>{const g=SAVE.inv.find(x=>x.id===b.dataset.au);if(g){startAuction(g);renderPanel()}});
+ B.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{const[i,q]=b.dataset.sb.split(':').map(Number);trade(STOCKS[i],q)});
+ B.querySelectorAll('[data-spark]').forEach(cv=>{const s=STOCKS[+cv.dataset.spark];const x=cv.getContext('2d');const N=48;const ps=Array.from({length:N},(_,i)=>stockPrice(s,Date.now()-(N-1-i)*30*60e3));const mn=Math.min(...ps),mx=Math.max(...ps);x.strokeStyle=ps[N-1]>=ps[0]?'#4cc38a':'#e0567a';x.lineWidth=1.5;x.beginPath();ps.forEach((p,i)=>{const X=i/(N-1)*160,Y=26-(p-mn)/Math.max(1,mx-mn)*24;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()});
+ B.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const g=SAVE.inv.find(x=>x.id===b.dataset.sh);if(g)enterShow(g)});
+}
+// ---------- periodic ----------
+let _econT=0,_econSlow=0;function econUpdate(dt){auctionTick();meteorTick(dt);_econT+=dt;if(_econT<5)return;_econT=0;newsTick();customerTick(5);_econSlow++;if(_econSlow===1)bankRefund();if(_econSlow%6===0){achCheck();dividendTick()}}
+
+// ================= PLACER GOLD PANNING (dig → classify → break clay → stratify → wash → black sand → pick) =================
+// Realism: gold only in drainages fed by gold-bearing bedrock; it concentrates where the current slows (inner bends,
+// behind boulders) and right on bedrock. Most pans give a few tiny "colours" worth a few thousand won; nuggets are rare.
+const AU_PROV=['epithermal','vein','porphyry','granite','schist','greenstone','gossan','alluvial'];
+function goldSource(cx,cz){// 0..1: gold-bearing country rock in the catchment (neighbouring chunks)
+ let s=0;for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const p=PROV[provinceIdx(cx+dx,cz+dz)];if(!AU_PROV.includes(p.k))continue;const w=1/(1+Math.hypot(dx,dz));s+=(p.k==='alluvial'?0.5:1)*w*(p.envs.includes('H')||p.envs.includes('E')||p.envs.includes('X')?1.2:0.8)}return clamp(s/3.2,0,1)}
+function placerGrade(x,z){// trap sites: noise "paystreaks" + boulders just upstream
+ const n=fbm3(x/38+7.1,z/38-3.3,WSEED%53*0.1,3),f=fbm3(x/9,z/9,5.5,2);let g=Math.exp(n*2.2+f*0.8);
+ const[cx,cz]=[Math.floor(x/CH),Math.floor(z/CH)];const ch=chunks.get(chunkKey(cx,cz));if(ch&&ch.col)for(const c of ch.col){if(c.tree)continue;const d=Math.hypot(c.x-x,c.z-z);if(d<5)g*=1.25+0.35*(1-d/5)}
+ return clamp(g,0.05,6)}
+const LAYERS=[{k:'top',ko:'표층 모래',dig:0,mult:0.12,clay:0,peb:0.04},{k:'gravel',ko:'자갈층 (깊이 ~50 cm)',dig:3,mult:0.65,clay:0.02,peb:0.12},{k:'bed',ko:'기반암 틈 긁기 (깊이 ~1 m)',dig:7,mult:1.9,clay:0.06,peb:0.08}];
+function panSpot(){const p=PL.obj.position;const key=Math.floor(p.x/3)+','+Math.floor(p.z/3);SAVE.panSpots=SAVE.panSpots||{};let s=SAVE.panSpots[key];if(typeof s!=='object'||s===null)s=SAVE.panSpots[key]={used:+s||0,dug:0};return{key,s}}
+function openPan(){const{key,s}=panSpot();const[cx,cz]=PL.chunk();const info=chunks.get(chunkKey(cx,cz))?.info||chunkInfo(cx,cz);Object.assign(PAN,{on:true,stage:'dig',spot:key,S:s,info,parts:null});panUI()}
+function closePan(){PAN.on=false;$('#pan').style.display='none'}
+function spotHint(){const p=PL.obj.position;const g=placerGrade(p.x,p.z);const src=goldSource(...PL.chunk());const w=g*src;
+ return w>2.2?'물살이 확 느려지는 자리입니다. 무거운 광물이 모였을 법해요.':w>1?'자갈이 굵고 흑사가 비칩니다. 나쁘지 않은 자리.':w>0.35?'평범한 강바닥입니다.':src<0.15?'상류에 금이 나올 만한 암석이 보이지 않습니다.':'물살이 빨라 가벼운 모래만 쌓이는 자리 같습니다.'}
+function panUI(){const el=$('#pan');el.style.display='block';const S=PAN.S;
+ if(PAN.stage==='dig'){el.innerHTML=`<div class="row" style="justify-content:space-between"><b>사금 채취 · 1) 퍼담기</b><button class="sm" id="pcx">그만두기</button></div>
+  <p style="font-size:12.5px;line-height:1.6">${spotHint()}<br><span style="color:var(--mut)">금은 무거워서 자갈층 아래, 기반암 바로 위 틈에 모입니다. 깊이 팔수록 힘들지만 품위가 높습니다. 같은 자리를 계속 뜨면 점점 빈약해집니다 (이 자리 ${S.used}회).</span></p>
+  ${LAYERS.map((L,i)=>{const ok=S.dug>=L.dig;return`<div class="row" style="justify-content:space-between;margin:4px 0"><span style="font-size:13px">${L.ko}</span>${ok?`<button class="sm pri" data-ly="${i}">한 접시 퍼담기</button>`:`<button class="sm" data-dg="${i}">파 내려가기 (${S.dug}/${L.dig})</button>`}</div>`}).join('')}`;
+  el.querySelector('#pcx').onclick=closePan;el.querySelectorAll('[data-dg]').forEach(b=>b.onclick=()=>{S.dug++;PL.act=0.01;sfx('dig');matAdd('stone',Math.random()<0.3?1:0);panUI()});el.querySelectorAll('[data-ly]').forEach(b=>b.onclick=()=>scoopPan(LAYERS[+b.dataset.ly]));return}
+ el.innerHTML=`<div class="row" style="justify-content:space-between"><b id="pst"></b><button class="sm" id="pcx">그만두기</button></div><canvas id="panc" width="400" height="220" style="width:100%;border-radius:10px;margin:6px 0;background:#2a2622"></canvas><div style="font-size:12.5px;color:var(--mut)" id="pmsg"></div><div class="row" id="pbtns" style="margin-top:8px;flex-wrap:wrap;gap:6px"></div>`;
+ el.querySelector('#pcx').onclick=closePan;panButtons()}
+function panButtons(){const B=$('#pbtns');if(!B)return;const st=PAN.stage;const left=PAN.parts.filter(p=>!p.lost);const peb=left.filter(p=>p.kind==='peb').length,clay=left.filter(p=>p.kind==='clay').length,light=left.filter(p=>p.kind==='q').length,mag=left.filter(p=>p.kind==='mag').length;
+ $('#pst').textContent={wash:'사금 채취 · 2) 선별',fine:'사금 채취 · 3) 흑사 마무리'}[st]||'사금 채취';
+ let h='';if(st==='wash'){if(peb)h+=`<button id="pcls">체로 굵은 자갈 거르기 (${peb})</button>`;if(clay)h+=`<button id="pclay">점토 덩어리 주무르기 (${clay})</button>`;
+  h+=`<button class="pri" id="pshake">흔들기</button><label style="flex:1;min-width:140px">기울기 <input type="range" id="ptilt" min="0" max="1" step="0.01" value="${PAN.tilt??0.3}" style="width:100%"></label><button id="pwash">기울여 씻기</button>`;if(light<45)h+=`<button class="pri" id="pfine">흑사 단계로 →</button>`}
+ else if(st==='fine'){if(mag)h+=`<button id="pmag">자석으로 흑사 걷어내기 (${mag})</button>`;h+=`<button id="pswirl">물 돌려 펼치기</button><button class="pri" id="pdone">핀셋·스포이트로 수거</button>`}
+ B.innerHTML=h;const q=s=>B.querySelector(s);
+ if(q('#pshake')){const sh=q('#pshake');let hold=null;sh.onpointerdown=()=>{panShake();hold=setInterval(panShake,90)};sh.onpointerup=sh.onpointerleave=sh.onpointercancel=()=>clearInterval(hold)}
+ if(q('#ptilt'))q('#ptilt').oninput=e=>PAN.tilt=+e.target.value;if(q('#pwash'))q('#pwash').onclick=()=>panWash(PAN.tilt??0.3);
+ if(q('#pcls'))q('#pcls').onclick=()=>{for(const p of PAN.parts)if(p.kind==='peb'&&!p.lost){p.lost=true;if(p.au)p.au.forEach(f=>f.lost=true)}msg('굵은 자갈을 체로 걸러냈습니다. 이제 흔들기가 잘 먹힙니다.');sfx('splash');drawPan();panButtons()};
+ if(q('#pclay')){const c=q('#pclay');let hold=null;const knead=()=>{let n=0;for(const p of PAN.parts)if(p.kind==='clay'&&!p.lost){p.hp-=1;if(p.hp<=0){p.lost=true;for(const f of p.trap){f.trapped=false;f.y=0.5}n++}break}if(n)msg('점토가 풀리면서 갇혀 있던 알갱이가 빠져나왔습니다.');drawPan();if(!PAN.parts.some(p=>p.kind==='clay'&&!p.lost)){clearInterval(hold);panButtons()}};c.onpointerdown=()=>{knead();hold=setInterval(knead,140)};c.onpointerup=c.onpointerleave=c.onpointercancel=()=>clearInterval(hold)}
+ if(q('#pfine'))q('#pfine').onclick=()=>{PAN.stage='fine';msg('흑사(자철석 등 무거운 검은 모래)만 남았습니다. 자석으로 걷어내고, 물을 살짝 돌려 금빛 알갱이를 찾으세요.');drawPan();panButtons()};
+ if(q('#pmag'))q('#pmag').onclick=()=>{let n=0;for(const p of PAN.parts)if(p.kind==='mag'&&!p.lost){p.lost=true;n++}msg(`자석으로 흑사 ${n}알을 걷어냈습니다.`);PAN.magOut=(PAN.magOut||0)+n;drawPan();panButtons()};
+ if(q('#pswirl'))q('#pswirl').onclick=()=>{for(const p of PAN.parts)if(!p.lost&&!p.trapped){p.x=clamp(p.x+(Math.random()-.5)*0.25,-0.48,0.48);if(p.kind==='q'&&Math.random()<0.5)p.lost=true}PAN.swirled=1;sfx('splash');msg('물을 돌려 남은 모래를 얇게 펼쳤습니다. 반짝이는 것이 보이나요?');drawPan()};
+ if(q('#pdone'))q('#pdone').onclick=panHarvest}
+const msg=t=>{const m=$('#pmsg');if(m)m.textContent=t};
+function scoopPan(L){const S=PAN.S;const info=PAN.info;const r=mulberry(hashStr(PAN.spot+WSEED)+S.used*101+(L.k==='bed'?7:L.k==='gravel'?3:1));const p=PL.obj.position;
+ const src=goldSource(...PL.chunk());const grade=placerGrade(p.x,p.z);const dep=Math.pow(0.78,S.used);S.used++;
+ // expected gold mass in this pan (mg), then split into flakes with a heavy-tailed size distribution
+ const E=9*src*grade*L.mult*dep*(0.4+r()*1.2);const flakes=[];let m=0;
+ while(m<E&&flakes.length<60){const fm=Math.min(3000,0.04*Math.exp(-Math.log(1-r()*0.9999)*1.15));if(m+fm>E*1.6&&flakes.length)break;flakes.push(fm);m+=fm}
+ if(r()<E/2500)flakes.push(100+r()*r()*2500);// rare nugget (≥0.1 g)
+ const parts=[];const N=420;const hv=[];const envs=[...new Set([...info.p.envs,'Z'])];for(let i=0;i<4;i++){const c=mineralCandidates({r,prov:info.p,env:pick(r,envs),method:'pan',T:info.T,P:info.P,el:info.el});if(c.length){const mm=wpick(r,c,q=>q[1])[0];if(mm.en!=='Gold')hv.push(mm)}}
+ for(let i=0;i<N;i++){const x=r();if(x<L.peb){parts.push({kind:'peb',sg:2.65,col:pick(r,['#8a8070','#9a9082','#6e665a']),sz:4+r()*3,au:[]});continue}
+  if(x<0.83){parts.push({kind:'q',sg:2.65,col:pick(r,['#c8bca8','#d8cfbf','#a89a84','#e0d8c8','#c8a088']),sz:0.8+r()*1.8});continue}
+  if(x<0.97){parts.push({kind:'mag',sg:5.1,col:pick(r,['#1a1a1c','#24221f']),sz:0.7+r()*1.1});continue}
+  const mm=pick(r,hv)||MBY.Almandine||MBY.Garnet;parts.push({kind:'h',m:mm,sg:mm.sg,col:mm.colors[0].hex,sz:0.8+r()*r()*3})}
+ const nClay=L.clay>0?Math.round(L.clay*100*(0.5+r())):0;for(let i=0;i<nClay;i++)parts.push({kind:'clay',sg:2.0,col:'#7a5a40',sz:5+r()*3,hp:3+Math.floor(r()*4),trap:[]});
+ for(const fm of flakes){// flat flakes settle slower than their density suggests; nuggets behave like lead shot
+  const f={kind:'au',mg:fm,sg:fm>=100?17:7+Math.min(8,Math.log10(fm+1)*4),col:'#e8b830',sz:fm>=100?2.6+Math.cbrt(fm/100):0.55+Math.cbrt(fm)*0.35};parts.push(f);const cl=parts.filter(p=>p.kind==='clay');if(cl.length&&r()<0.45){f.trapped=true;pick(r,cl).trap.push(f)}}
+ parts.forEach(p=>{p.x=(r()-.5)*0.9;p.y=r();p.lost=false});
+ Object.assign(PAN,{stage:'wash',parts,strat:0,tilt:0.3,layer:L.k,E,magOut:0,swirled:0});panUI();msg(`${L.ko}에서 한 접시 퍼담았습니다. 굵은 자갈과 점토를 먼저 처리하고, 충분히 흔든 뒤 조금씩 기울여 씻으세요.`);sfx('splash');drawPan()}
+function panShake(){const peb=PAN.parts.some(p=>p.kind==='peb'&&!p.lost);const k=peb?0.4:1;PAN.strat=Math.min(1,PAN.strat+0.035*k);
+ for(const p of PAN.parts){if(p.lost||p.trapped||p.kind==='clay')continue;const tgt=clamp(1-(p.sg-2.45)/3.4,0.02,0.97)+(p.sz-1.5)*0.025;p.y=clamp(p.y+(tgt-p.y)*0.11*k+(Math.random()-.5)*0.06*(1-PAN.strat*0.75),0,1);p.x=clamp(p.x+(Math.random()-.5)*0.04,-0.48,0.48)}sfx('splash');drawPan()}
+function panWash(tilt){const thr=1-tilt*0.9;let lostL=0,lostAu=0,lostH=0;const sl=SAVE.tools.sluice?0.03:0;
+ for(const p of PAN.parts){if(p.lost||p.trapped)continue;const resist=(p.sg-2.4)*0.055+sl;if(p.y>thr+resist*(1-tilt*0.55)){p.lost=true;if(p.kind==='au'){lostAu++;if(p.mg>=100)lostAu+=5}else if(p.kind==='h')lostH++;else if(p.kind==='clay')for(const f of p.trap)f.lost=true;else lostL++}}
+ for(const p of PAN.parts)if(!p.lost&&!p.trapped)p.y=clamp(p.y+0.05*Math.random()*(1-PAN.strat*0.5),0,1);PAN.lostAu=(PAN.lostAu||0)+lostAu;sfx('splash');
+ msg(`가벼운 모래 ${lostL}알을 흘려보냈습니다.${lostH?` 무거운 광물 ${lostH}알 유실.`:''}${lostAu?' ✨ 반짝이는 무언가가 같이 쓸려 나간 것 같습니다…':''} 남은 모래 ${PAN.parts.filter(p=>!p.lost&&p.kind==='q').length}알`);drawPan();panButtons()}
+function drawPan(){const c=$('#panc');if(!c||!PAN.parts)return;const x=c.getContext('2d');const W=c.width,H=c.height;x.clearRect(0,0,W,H);const gr=x.createRadialGradient(W/2,H*0.55,10,W/2,H*0.55,W*0.48);gr.addColorStop(0,'#2e3a30');gr.addColorStop(1,'#141a16');x.fillStyle=gr;x.beginPath();x.ellipse(W/2,H*0.55,W*0.47,H*0.44,0,0,7);x.fill();
+ for(const k of[0.33,0.38,0.42]){x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2;x.beginPath();x.ellipse(W/2,H*0.55,W*k,H*k*0.93,0,Math.PI*0.95,Math.PI*1.75);x.stroke()}
+ x.fillStyle='rgba(80,120,140,.3)';x.beginPath();x.ellipse(W/2,H*0.55,W*0.44,H*0.4,0,0,7);x.fill();
+ const vis=PAN.parts.filter(p=>!p.lost&&!p.trapped).sort((a,b)=>b.y-a.y);const fine=PAN.stage==='fine';
+ for(const p of vis){const rr=(0.15+p.y*0.8);const px=W/2+p.x*W*0.86*rr,py=H*0.55+(p.y-0.5)*H*0.25+Math.sin(p.x*20)*6;
+  if(p.kind==='au'){if(!fine&&p.y>0.25&&Math.random()<0.7)continue;x.fillStyle='#d8a828';x.beginPath();x.ellipse(px,py,p.sz*1.1,p.sz*0.7,p.x*3,0,7);x.fill();x.fillStyle='rgba(255,245,180,.95)';x.fillRect(px-0.6,py-0.6,1.3,1.3);continue}
+  x.fillStyle=p.col;x.beginPath();if(p.kind==='clay'){x.ellipse(px,py,p.sz*1.2,p.sz*0.8,0,0,7)}else x.arc(px,py,p.sz,0,7);x.fill()}}
+function panHarvest(){const left=PAN.parts.filter(p=>!p.lost&&!p.trapped);const au=left.filter(p=>p.kind==='au');const dust=au.filter(f=>f.mg<100).reduce((a,f)=>a+f.mg,0);const nug=au.filter(f=>f.mg>=100);const info=PAN.info;const r=mulberry(Date.now()%1e9);const out=[];
+ // tiny colours missed by the tweezers unless the concentrate was spread out
+ const rec=PAN.swirled?0.95:0.75;const got=+(dust*rec).toFixed(2);if(got>0){SAVE.goldDust=+((SAVE.goldDust||0)+got).toFixed(2)}
+ for(const f of nug){const g=genSpecimen({r,prov:info.p,env:'Z',method:'pan',T:20,P:0.1,el:info.el,force:MBY.Gold,loc:PAN.spot});if(!g)continue;g.habit='nug';g.worn=1;g.mx=-1;g.size=+clamp(10*Math.cbrt(f.mg/1000/19.3)*1.7,1.5,30).toFixed(1);delete g.dirt;out.push(g)}
+ // gem / heavy-mineral grains: only the odd grain is big enough to keep as a specimen
+ const hv=left.filter(p=>p.kind==='h'&&p.sz>=2.6);for(const p of hv.slice(0,2)){if(r()>0.3)continue;const g=genSpecimen({r,prov:info.p,env:'Z',method:'pan',T:20,P:0.1,el:info.el,force:p.m,loc:PAN.spot});if(!g)continue;g.size=+clamp(p.sz*(0.8+r()*0.8),1.5,9).toFixed(1);out.push(g)}
+ const mag=left.filter(p=>p.kind==='mag').length+(PAN.magOut||0);if(mag>20){SAVE.ores.push({ore:'Magnetite',kg:+(mag*0.002).toFixed(3),grade:0.9})}
+ for(const g of out)SAVE.inv.push(g);matAdd('sand',1);
+ const colours=au.length;const val=Math.round(got/1000*METAL.Au.p*evMetal('Au'));
+ msg('');PAN.stage='dig';panUI();
+ toast(colours?`✨ 금 알갱이 ${colours}개${got?` · 사금 ${got.toFixed(1)} mg (≈${fmtMoney(val)})`:''}${out.length?' · '+out.map(g=>displayName(g)+' '+fmtSize(g.size)).join(', '):''}`:(out.length?`수확: ${out.map(g=>displayName(g)+' '+fmtSize(g.size)).join(', ')}`:'금빛은 보이지 않습니다. 흑사만 남았네요.'),1);if(nug.length)sfx('cash');saveGame()}
+function sellGoldDust(){const mg=SAVE.goldDust||0;if(mg<1){toast('팔 사금이 없습니다');return}const v=Math.round(mg/1000*METAL.Au.p*evMetal('Au')*0.92);addMoney(v);SAVE.goldDust=0;toast(`사금 ${mg.toFixed(1)} mg을 금은방에 팔았습니다: ${fmtMoney(v)} (수수료 8%)`,1);saveGame()}
+
+// ================= MINERAL MARKET HALL (a separate space where players run their own stalls) =================
+const MH={scene:null,W:46,D:32,slots:[],stalls:[],queue:[],items:[],col:[],sig:''};
+const NPC_VENDORS=['돌쇠 광물상','미네랄 하우스','수정골 상회','지구의 선물','동굴 표본점','원석 공방'];
+function hallTex(draw,S=512,rep=1){const c=document.createElement('canvas');c.width=c.height=S;draw(c.getContext('2d'),S);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+function initMarketHall(){if(MH.scene)return;const s=new THREE.Scene();MH.scene=s;s.background=new THREE.Color('#14110e');s.fog=new THREE.Fog('#14110e',28,75);s.environment=VW.env;s.environmentIntensity=0.55;
+ const W=MH.W,D=MH.D;
+ const floorT=hallTex((x,S)=>{x.fillStyle='#8a7a66';x.fillRect(0,0,S,S);const n=8;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=110+Math.random()*40|0;x.fillStyle=`rgb(${v+30},${v+18},${v})`;x.fillRect(i*S/n+2,j*S/n+2,S/n-4,S/n-4)}},512,10);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:floorT,roughness:0.75}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;s.add(floor);
+ const wallM=new THREE.MeshStandardMaterial({color:'#b9ab95',roughness:0.95}),beamM=new THREE.MeshStandardMaterial({color:'#5a3e28',roughness:0.8}),ironM=new THREE.MeshStandardMaterial({color:'#2e3034',metalness:0.7,roughness:0.45});
+ for(const[w,d,x,z]of[[W,0.4,0,-D/2],[W,0.4,0,D/2],[0.4,D,-W/2,0],[0.4,D,W/2,0]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,7,d),wallM);m.position.set(x,3.5,z);m.receiveShadow=true;s.add(m)}
+ for(let i=-4;i<=4;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.5,D),beamM);b.position.set(i*5,6.8,0);s.add(b);for(const z of[-D/2+1,D/2-1]){if(i===0&&z>0)continue;const c=new THREE.Mesh(new THREE.BoxGeometry(0.4,7,0.4),beamM);c.position.set(i*5,3.5,z);c.castShadow=true;s.add(c)}}
+ const sky=new THREE.Mesh(new THREE.PlaneGeometry(W-2,4),new THREE.MeshBasicMaterial({color:'#fff4dc'}));sky.rotation.x=Math.PI/2;sky.position.y=7.05;s.add(sky);
+ s.add(new THREE.HemisphereLight('#fff0dc','#3a2e24',0.9));const sun=new THREE.DirectionalLight('#fff2dc',1.6);sun.position.set(6,14,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-25,right:25,top:18,bottom:-18,far:40});s.add(sun);
+ for(let i=-2;i<=2;i++)for(const z of[-4.5,4.5]){const l=new THREE.PointLight('#ffd6a0',22,16,1.6);l.position.set(i*9,5.5,z);s.add(l);const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.18,10,8),new THREE.MeshStandardMaterial({color:'#fff',emissive:'#ffcf8a',emissiveIntensity:3}));bulb.position.copy(l.position);s.add(bulb);const wire=new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.01,1.4),ironM);wire.position.set(i*9,6.3,z);s.add(wire)}
+ // entrance / exit
+ const door=new THREE.Mesh(new THREE.BoxGeometry(4,3.4,0.2),new THREE.MeshStandardMaterial({color:'#fff6e0',emissive:'#fff0d0',emissiveIntensity:0.9}));door.position.set(0,1.7,D/2-0.25);s.add(door);
+ const ds=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.6,0.08),new THREE.MeshStandardMaterial({map:textTex('출구'),roughness:0.7}));ds.position.set(0,3.8,D/2-0.4);ds.rotation.y=Math.PI;s.add(ds);
+ const banner=new THREE.Mesh(new THREE.BoxGeometry(8,1.1,0.1),new THREE.MeshStandardMaterial({map:textTex('광물시장'),roughness:0.7}));banner.position.set(0,5.2,-D/2+0.3);s.add(banner);
+ // stall slots: 3 aisles of 6, facing the aisles
+ MH.slots=[];for(const[z,face]of[[2.5,1],[10.5,-1],[-2.5,-1],[-10.5,1]])for(const i of[2,1,3,0,4])MH.slots.push({x:-16+i*8,z,face});
+ MH.root=new THREE.Group();s.add(MH.root)}
+function stallMesh(st){const g=new THREE.Group();const hue=(hashStr(st.id)%360)/360;const cloth=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(hue,0.45,0.32),roughness:0.95}),wood=new THREE.MeshStandardMaterial({color:'#7a5534',roughness:0.8}),awn=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(hue,0.55,0.55),roughness:0.9,side:THREE.DoubleSide});
+ const add=(geo,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;g.add(me);return me};
+ add(new THREE.BoxGeometry(3.2,0.08,1.2),wood,0,0.86,0);add(new THREE.BoxGeometry(3.24,0.8,1.24),cloth,0,0.44,0.0);
+ for(const x of[-1.55,1.55]){add(new THREE.BoxGeometry(0.1,2.7,0.1),wood,x,1.35,-0.65)}add(new THREE.BoxGeometry(3.3,1.4,0.06),cloth,0,1.6,-0.68);
+ const a=add(new THREE.PlaneGeometry(3.5,1.3),awn,0,2.75,-0.1);a.rotation.x=-1.15;
+ const sg=add(new THREE.BoxGeometry(2.6,0.5,0.06),new THREE.MeshStandardMaterial({map:textTex(st.title.slice(0,12)),roughness:0.7}),0,3.0,-0.62);
+ for(let i=0;i<6;i++){const x=-1.05+(i%3)*1.05,z=i<3?0.25:-0.3;add(new THREE.BoxGeometry(0.42,i<3?0.04:0.16,0.34),new THREE.MeshStandardMaterial({color:"#2a2622",roughness:0.6}),x,0.92+(i<3?0:0.05),z)}
+ return g}
+function priceTag(price,mine){const c=document.createElement('canvas');c.width=256;c.height=72;const x=c.getContext('2d');x.fillStyle=mine?'rgba(224,86,122,.95)':'rgba(250,246,236,.96)';x.fillRect(0,0,256,72);x.fillStyle=mine?'#fff':'#2a2420';x.font='700 34px "IBM Plex Sans KR",sans-serif';x.textAlign='center';x.fillText(fmtMoney(price),128,48);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:true}));sp.scale.set(0.42,0.12,1);return sp}
+// ---------- stall data ----------
+function myStallTitle(){return SAVE.stallName||(SAVE.name+'의 가판대')}
+function npcStalls(){refreshDealer();const out=[];const D=MKT.dealer;for(let v=0;v<Math.ceil(D.length/3);v++)out.push({id:'npc'+v,title:NPC_VENDORS[v%NPC_VENDORS.length],npc:true,items:D.slice(v*3,v*3+3).map((d,i)=>({gen:d.g,price:d.price,npc:v*3+i}))});return out}
+function hallStalls(){const me=NET.on?NET.id:'me';const list=[];
+ if(NET.on){const by=new Map();for(const l of MKT.listings){if(!by.has(l.seller))by.set(l.seller,{id:l.seller,title:l.stall||(l.sellerName+'의 가판대'),items:[]});by.get(l.seller).items.push({gen:l.gen,price:l.price,lid:l.id})}
+  if(!by.has(me))by.set(me,{id:me,title:myStallTitle(),items:[]});const mine=by.get(me);mine.title=myStallTitle();mine.mine=true;list.push(mine);for(const[k,v]of by)if(k!==me)list.push(v)}
+ else list.push({id:'me',title:myStallTitle(),mine:true,items:(SAVE.myStall||[]).map((it,i)=>({gen:it.gen,price:it.price,own:i}))});
+ return list.concat(npcStalls()).slice(0,MH.slots.length)}
+function rebuildHall(force){if(!MH.scene)return;const st=hallStalls();const sig=st.map(s=>s.id+':'+s.title+':'+s.items.map(i=>(i.lid||i.gen.id)+'@'+i.price).join(',')).join('|');if(!force&&sig===MH.sig)return;MH.sig=sig;
+ for(const c of [...MH.root.children]){MH.root.remove(c);disposeObj(c)}MH.items=[];MH.queue=[];MH.col=[];MH.stalls=st;
+ st.forEach((s,i)=>{const sl=MH.slots[i];const g=stallMesh(s);g.position.set(sl.x,0,sl.z);g.rotation.y=sl.face>0?0:Math.PI;g.userData.stall=s;MH.root.add(g);s.g=g;s.slot=sl;MH.col.push({x:sl.x,z:sl.z+(sl.face>0?-0.2:0.2),hw:1.75,hd:0.95});
+  if(s.items.length>6){const more=labelSprite(`외 ${s.items.length-6}점`,'관리 화면에서 확인');more.position.set(1.9,1.4,0.4);g.add(more)}
+  s.items.slice(0,6).forEach((it,k)=>MH.queue.push({s,it,k}))})}
+function hallQueueTick(){const t0=performance.now();while(MH.queue.length&&performance.now()-t0<6){const{s,it,k}=MH.queue.shift();const o=buildSpecimen(it.gen,'lo');const L=it.gen.size/1000;const sc=L<0.2?clamp(0.2/L,1,20):L>0.32?0.32/L:1;o.scale.multiplyScalar(sc);
+  const x=-1.05+(k%3)*1.05,z=k<3?0.25:-0.3,y=0.95+(k<3?0:0.1);o.position.set(0,0,0);o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const c=bb.getCenter(new THREE.Vector3());o.position.set(x-c.x,y-bb.min.y,z-c.z);s.g.add(o);const tag=priceTag(it.price,s.mine);tag.position.set(x,y+0.05,z+0.27);s.g.add(tag);MH.items.push({o,s,it})}}
+// ---------- enter / exit ----------
+function enterMarket(){if(jailed()){toast('수감 중입니다');return}if(PL.carry){toast('대형 표본을 든 채로는 들어갈 수 없습니다');return}initMarketHall();MH.ret=PL.obj.position.clone();MH.sig='';setMode('mkt');rebuildHall(true);MH.scene.add(PL.obj);PL.obj.position.set(0,0,MH.D/2-4.5);PL.vel.set(0,0,0);INP.yaw=0;INP.pitch=0.3;INP.dist=Math.min(INP.dist,4.5);PL.obj.rotation.y=Math.PI;mkUI();toast('광물시장에 들어왔습니다. 표본 앞에서 E로 보기·구매, 내 가판대 앞에서 E로 진열합니다.',1)}
+function exitMarket(){const u=$('#mkth');if(u)u.remove();if(MH.ret)PL.obj.position.copy(MH.ret);setMode('world');saveGame()}
+function mkUI(){let u=$('#mkth');if(!u){u=document.createElement('div');u.id='mkth';u.className='p';u.style.cssText='position:fixed;left:10px;top:10px;padding:6px;display:flex;gap:6px;z-index:4';document.body.appendChild(u)}
+ u.innerHTML=`<button class="sm" id="mkx">← 나가기</button><button class="sm pri" id="mkmy">내 가판대 관리</button>`;u.querySelector('#mkx').onclick=exitMarket;u.querySelector('#mkmy').onclick=()=>openPanel('stall')}
+// ---------- interaction ----------
+function nearHallItem(){const p=PL.obj.position;let best=null,bd=2.3;for(const e of MH.items){const w=e.o.getWorldPosition(new THREE.Vector3());const d=Math.hypot(w.x-p.x,w.z-p.z);if(d<bd){bd=d;best=e}}return best}
+function nearMyStall(){const p=PL.obj.position;const s=MH.stalls.find(s=>s.mine);return s&&Math.hypot(s.slot.x-p.x,s.slot.z-p.z)<3.2?s:null}
+function mktInteract(){const p=PL.obj.position;if(p.z>MH.D/2-3&&Math.abs(p.x)<2.5){exitMarket();return}const e=nearHallItem();if(e){hallItemDialog(e);return}if(nearMyStall()){openPanel('stall');return}}
+function hallItemDialog(e){const{s,it}=e;const g=it.gen;
+ modal(`<h3 style="margin-top:0">${esc(displayName(g))}</h3><p style="font-size:12.5px;color:var(--mut)">${esc(s.title)} · ${fmtSize(g.size)}${g.ident?'':' · 미동정'}</p><p>판매가 <b class="price">${fmtMoney(it.price)}</b>${g.ident?` <small style="color:var(--mut)">(추정 시세 ${fmtMoney(specimenValue(g,MKT.idx))})</small>`:''}</p><div class="row"><button id="hv">3D로 자세히 보기</button>${s.mine?`<button id="hr">회수</button>`:`<button class="pri" id="hb">구매</button>`}<button id="hc">닫기</button></div>`,
+  b=>{b.querySelector('#hc').onclick=closeModal;b.querySelector('#hv').onclick=()=>{closeModal();VW.ret='mkt';openViewer(g,'inspect',{readonly:true})};
+   const hr=b.querySelector('#hr');if(hr)hr.onclick=()=>{closeModal();stallRemove(it)};const hb=b.querySelector('#hb');if(hb)hb.onclick=()=>{closeModal();hallBuy(s,it)}})}
+function hallBuy(s,it){if(s.npc){const d=MKT.dealer[it.npc];if(!d||d.g!==it.gen){toast('이미 팔린 표본입니다');rebuildHall(true);return}if(!spend(d.price))return;d.g.t=Date.now();SAVE.inv.push(d.g);MKT.dealer.splice(it.npc,1);tradeImpact(MINERALS[d.g.sp].en,d.price,1);sfxSafe('cash');toast('구매 완료! 창고로 보냈습니다.',1);saveGame();rebuildHall(true);return}
+ if(NET.on){if(SAVE.money<it.price){toast('잔액이 부족합니다');return}NET.send({t:'buy',id:it.lid});return}}
+function stallAdd(g,price){if(SAVE.gallery.items.some(i=>i.gid===g.id)){toast('전시 중인 표본은 올릴 수 없습니다');return}SAVE.inv=SAVE.inv.filter(x=>x!==g);
+ if(NET.on){NET.send({t:'list',gen:g,price,stall:myStallTitle()});SAVE.listed=SAVE.listed||{};SAVE.listed[g.id]={gen:g,price,t:Date.now()}}else{SAVE.myStall=SAVE.myStall||[];SAVE.myStall.push({gen:g,price,t:Date.now()})}
+ toast('가판대에 올렸습니다',1);saveGame();setTimeout(()=>rebuildHall(),NET.on?600:0)}
+function stallRemove(it){if(NET.on){NET.send({t:'unlist',id:it.lid})}else{const i=it.own;const e=(SAVE.myStall||[])[i];if(e){SAVE.myStall.splice(i,1);SAVE.inv.push(e.gen)}toast('표본을 회수했습니다');saveGame()}setTimeout(()=>rebuildHall(),NET.on?600:0);if(PANEL==='stall')setTimeout(renderPanel,NET.on?700:0)}
+// stall manager panel
+function renderStall(B,T){T.textContent='내 가판대';const mine=hallStalls().find(s=>s.mine)||{items:[]};
+ let h=`<label>가판대 이름 <input id="snm" maxlength="16" value="${esc(SAVE.stallName||'')}" placeholder="${esc(SAVE.name)}의 가판대" style="width:100%"></label><button class="sm" id="snms" style="margin-top:4px">이름 저장</button>
+ <p style="font-size:12.5px;color:var(--mut)">${NET.on?'올린 표본은 다른 플레이어가 광물시장에서 직접 보고 살 수 있습니다. 판매 대금은 접속하지 않아도 들어옵니다.':'오프라인에서는 지나가는 NPC 손님이 가격이 괜찮으면 사 갑니다 (시세보다 비싸면 잘 안 팔립니다 · 수수료 5%).'}</p>
+ <h3>진열 중 (${mine.items.length})</h3>`+(mine.items.length?mine.items.map((it,i)=>`<div class="card"><div class="sw" style="${swatch(it.gen)}"></div><div><b>${esc(displayName(it.gen))}</b><small>${fmtSize(it.gen.size)} · ${fmtMoney(it.price)}</small></div><div><button class="sm" data-rm="${i}">회수</button></div></div>`).join(''):'<p style="color:var(--mut)">비어 있습니다.</p>')+
+ `<h3>창고에서 올리기</h3>`+SAVE.inv.filter(g=>!SAVE.gallery.items.some(i=>i.gid===g.id)).slice(0,60).map(g=>`<div class="card"><div class="sw" style="${swatch(g)}"></div><div><b>${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)} · 추정 ${fmtMoney(specimenValue(g,MKT.idx))}</small></div><div><button class="sm pri" data-ad="${g.id}">올리기</button></div></div>`).join('');
+ B.innerHTML=h;B.querySelector('#snms').onclick=()=>{SAVE.stallName=B.querySelector('#snm').value.trim().slice(0,16);saveGame();toast('가판대 이름을 저장했습니다',1);rebuildHall(true)};
+ B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>stallRemove(mine.items[+b.dataset.rm]));
+ B.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{const g=SAVE.inv.find(x=>x.id===b.dataset.ad);if(!g)return;const v=specimenValue(g,MKT.idx);
+  modal(`<h3 style="margin-top:0">가격 정하기</h3><p>${esc(displayName(g))} · 추정 시세 ${fmtMoney(v)}</p><input id="pp" type="number" value="${Math.round(v*1.2/100)*100}" style="width:100%"><div class="row" style="margin-top:8px"><button class="pri" id="pok">진열</button><button id="pc">취소</button></div>`,M=>{M.querySelector('#pc').onclick=closeModal;M.querySelector('#pok').onclick=()=>{const p=Math.max(1000,Math.round(+M.querySelector('#pp').value||0));closeModal();stallAdd(g,p);setTimeout(renderPanel,NET.on?700:0)}})})}
+// offline: passing NPC customers buy reasonably priced items
+let _custT=0;function customerTick(dt){if(NET.on||!(SAVE.myStall||[]).length)return;_custT+=dt;if(_custT<45)return;_custT=0;
+ for(let i=SAVE.myStall.length-1;i>=0;i--){const e=SAVE.myStall[i];const v=specimenValue({...e.gen,ident:true},MKT.idx)*(e.gen.ident?1:0.6);const ratio=e.price/Math.max(1,v);const p=clamp((1.7-ratio)/1.7,0,1)*0.08;
+  if(Math.random()<p){SAVE.myStall.splice(i,1);const net=Math.round(e.price*0.95);addMoney(net);tradeImpact(MINERALS[e.gen.sp].en,e.price,1);toast(`🛒 손님이 내 가판대에서 ${displayName(e.gen)}을(를) ${fmtMoney(e.price)}에 사 갔습니다 (수수료 제외 ${fmtMoney(net)})`,1);sfxSafe('cash');saveGame();if(MODE==='mkt')rebuildHall();break}}}
+// per-frame in the hall
+let _hallT=0;function mktHallUpdate(dt){hallQueueTick();_hallT+=dt;if(_hallT>3){_hallT=0;rebuildHall()}
+ const p=PL.obj.position;let pr='';if(p.z>MH.D/2-3&&Math.abs(p.x)<2.5)pr='E: 광물시장 나가기';else{const e=nearHallItem();if(e)pr=e.s.mine?`E: 내 표본 (${fmtMoney(e.it.price)})`:`E: 보기·구매 ${fmtMoney(e.it.price)}`;else if(nearMyStall())pr='E: 내 가판대 관리'}setPrompt(pr)}
+function hallCollide(p){const W=MH.W,D=MH.D;p.x=clamp(p.x,-W/2+0.6,W/2-0.6);p.z=clamp(p.z,-D/2+0.6,D/2-0.6);for(const c of MH.col){const e=0.35;if(Math.abs(p.x-c.x)<c.hw+e&&Math.abs(p.z-c.z)<c.hd+e){const ox=c.hw+e-Math.abs(p.x-c.x),oz=c.hd+e-Math.abs(p.z-c.z);if(ox<oz)p.x+=Math.sign(p.x-c.x||1)*ox;else p.z+=Math.sign(p.z-c.z||1)*oz}}}
 
 
 </script>
