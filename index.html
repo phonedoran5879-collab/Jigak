@@ -2473,7 +2473,7 @@ function renderMarket(B,T){T.textContent='광물 시장';refreshDealer();let h=`
  B.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{const l=MKT.listings.find(x=>x.id===b.dataset.lb);if(!l||SAVE.money<l.price)return toast('잔액 부족');NET.send({t:'buy',id:l.id})});
  B.querySelectorAll('[data-lu]').forEach(b=>b.onclick=()=>NET.send({t:'unlist',id:b.dataset.lu}))}
 function idxRow(x){const p=(x.v-1)*100;return `<div class="row" style="justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${esc(x.m.ko)}</span>${sparkSVG(x.h)}<span class="price ${p>=0?'up':'dn'}" style="width:80px">${(x.v*100).toFixed(1)} ${p>=0?'▲':'▼'}${Math.abs(p).toFixed(1)}%</span></div>`}
-function listDialog(g){modal(`<h3 style="margin-top:0">가판대 등록</h3><p>${esc(displayName(g))} · 추정가 ${fmtMoney(specimenValue(g,MKT.idx))}</p><input id="lp" type="number" value="${specimenValue(g,MKT.idx)}" style="width:100%"><div class="row" style="margin-top:10px"><button class="pri" id="lok">등록</button><button id="lc">취소</button></div>`,b=>{b.querySelector('#lok').onclick=()=>{const p=Math.max(1000,+b.querySelector('#lp').value||0);NET.send({t:'list',gen:g,price:p});SAVE.inv=SAVE.inv.filter(x=>x!==g);closeModal();toast('가판대에 올렸습니다');saveGame();renderPanel()};b.querySelector('#lc').onclick=closeModal})}
+function listDialog(g){modal(`<h3 style="margin-top:0">가판대 등록</h3><p>${esc(displayName(g))} · 추정가 ${fmtMoney(specimenValue(g,MKT.idx))}</p><input id="lp" type="number" value="${specimenValue(g,MKT.idx)}" style="width:100%"><div class="row" style="margin-top:10px"><button class="pri" id="lok">등록</button><button id="lc">취소</button></div>`,b=>{b.querySelector('#lok').onclick=()=>{const p=Math.max(1000,+b.querySelector('#lp').value||0);NET.send({t:'list',gen:g,price:p});SAVE.listed=SAVE.listed||{};SAVE.listed[g.id]={gen:g,price:p,t:Date.now()};SAVE.inv=SAVE.inv.filter(x=>x!==g);closeModal();toast('가판대에 올렸습니다');saveGame();renderPanel()};b.querySelector('#lc').onclick=closeModal})}
 function modal(html,bind){$('#mbox').innerHTML=html;$('#modal').style.display='flex';bind&&bind($('#mbox'))}
 function closeModal(){$('#modal').style.display='none'}
 // ---------- shop ----------
@@ -2530,22 +2530,22 @@ const NET={on:false,ws:null,id:null,players:[],others:new Map(),lands:{},send(o)
 function netAvailable(){const m=document.querySelector('meta[name="geo-server"]');return m&&m.content==='1'}
 function netConnect(){if(!netAvailable())return;const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';let ws;try{ws=new WebSocket(url)}catch(e){return}NET.ws=ws;
  ws.onopen=()=>{NET.send({t:'hello',name:SAVE.name,pid:SAVE.pid,seed:SAVE.seed,money:SAVE.money,gallery:galleryPayload()});};
- ws.onclose=()=>{if(NET.on)toast('서버 연결이 끊겼습니다. 5초 후 재접속…');NET.on=false;for(const[k,o]of NET.others){o.obj.parent&&o.obj.parent.remove(o.obj)}NET.others.clear();setTimeout(netConnect,5000)};
+ ws.onclose=()=>{saveGame();if(NET.on)toast('서버 연결이 끊겼습니다. 5초 후 재접속…');NET.on=false;for(const[k,o]of NET.others){o.obj.parent&&o.obj.parent.remove(o.obj)}NET.others.clear();setTimeout(netConnect,5000)};
  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}netMsg(m)}}
 function galleryPayload(){return{furn:SAVE.gallery.furn,items:SAVE.gallery.items.map(i=>({...i,gen:SAVE.inv.find(g=>g.id===i.gid)})).filter(i=>i.gen)}}
 function netMsg(m){if(landNetMsg(m))return;switch(m.t){
- case 'welcome':NET.on=true;NET.id=m.id;if(m.seed&&m.seed!==SAVE.seed){SAVE.seed=m.seed;WSEED=hashStr(m.seed);provCache.clear();for(const[k,ch]of chunks)disposeChunk(ch,WORLD.scene);chunks.clear();genQueue=[];HC.clear();SAVE.spawn=findSpawn();PL.obj.position.set(SAVE.spawn[0],SAVE.spawn[1]+0.5,SAVE.spawn[2]);SAVE.picked={};placePlaza();grassCenter.set(1e9,0,0)}
-  Object.assign(MKT.idx,m.prices||{});for(const k in m.hist||{})MKT.hist[k]=m.hist[k];Object.assign(MKT.ore,m.ore||{});NET.lands=m.lands||{};MKT.listings=m.listings||[];NET.players=(m.players||[]).filter(p=>p.id!==NET.id);toast(`온라인 서버 접속 · 월드 시드 "${SAVE.seed}" · 접속자 ${NET.players.length+1}명`,1);$('#chat').style.display='block';break;
+ case 'welcome':NET.on=true;NET.id=m.id;NET.epoch=m.epoch;if(m.seed&&m.seed!==SAVE.seed){SAVE.seed=m.seed;WSEED=hashStr(m.seed);provCache.clear();for(const[k,ch]of chunks)disposeChunk(ch,WORLD.scene);chunks.clear();genQueue=[];HC.clear();SAVE.spawn=findSpawn();PL.obj.position.set(SAVE.spawn[0],SAVE.spawn[1]+0.5,SAVE.spawn[2]);SAVE.picked={};placePlaza();grassCenter.set(1e9,0,0)}
+  Object.assign(MKT.idx,m.prices||{});for(const k in m.hist||{})MKT.hist[k]=m.hist[k];Object.assign(MKT.ore,m.ore||{});NET.lands=m.lands||{};MKT.listings=m.listings||[];NET.players=(m.players||[]).filter(p=>p.id!==NET.id);toast(`온라인 서버 접속 · 월드 시드 "${SAVE.seed}" · 접속자 ${NET.players.length+1}명`,1);netRestore(m);$('#chat').style.display='block';break;
  case 'players':NET.players=m.list.filter(p=>p.id!==NET.id);break;
  case 'pos':{if(m.id===NET.id)break;let o=NET.others.get(m.id);if(!o){o={obj:makeCharacter({vest:'#2a7ac8',hat:'#3a3a3a'}),tag:nameTag(m.name||'?'),last:m};o.obj.add(o.tag);NET.others.set(m.id,o)}o.target=m;o.name=m.name;const sc=m.scene==='world'?WORLD.scene:null;if(sc&&o.obj.parent!==sc){sc.add(o.obj)}if(!sc&&o.obj.parent)o.obj.parent.remove(o.obj);break}
  case 'leave':{const o=NET.others.get(m.id);if(o){o.obj.parent&&o.obj.parent.remove(o.obj);NET.others.delete(m.id)}break}
  case 'chat':toast(`💬 ${m.name}: ${m.text}`);break;
  case 'prices':Object.assign(MKT.idx,m.prices);for(const k in m.prices){const h=MKT.hist[k]=MKT.hist[k]||[];h.push(m.prices[k]);if(h.length>60)h.shift()}Object.assign(MKT.ore,m.ore||{});if(PANEL==='mkt'&&MTAB==='idx'){}break;
- case 'listings':MKT.listings=m.list;if(PANEL==='mkt')renderPanel();break;
+ case 'listings':MKT.listings=m.list;mirrorListings();if(PANEL==='mkt')renderPanel();break;
  case 'bought':{SAVE.money-=m.price;const g=m.gen;g.id=uid();g.method=g.method||'market';g.t=Date.now();SAVE.inv.push(g);updHUD();toast(`가판대 구매 완료: ${displayName(g)} (${fmtMoney(m.price)})`,1);saveGame();break}
  case 'sold':addMoney(m.price);toast(`내 가판대 표본이 ${m.buyer}님에게 ${fmtMoney(m.price)}에 팔렸습니다!`,1);saveGame();break;
- case 'unlisted':{if(m.gen){SAVE.inv.push(m.gen);toast('가판대에서 표본을 회수했습니다');saveGame()}break}
- case 'lands':NET.lands=m.lands;if(PANEL==='map'||PANEL==='lands')renderPanel();buildAdits();break;
+ case 'unlisted':{if(m.gen){if(SAVE.listed)delete SAVE.listed[m.gen.id];SAVE.inv.push(m.gen);toast('가판대에서 표본을 회수했습니다');saveGame()}break}
+ case 'lands':NET.lands=m.lands;mirrorLands();if(PANEL==='map'||PANEL==='lands')renderPanel();buildAdits();break;
  case 'landfail':addMoney(m.refund||0);toast(m.msg||'토지 거래 실패');break;
  case 'paid':if(m.amount)addMoney(m.amount);toast(m.msg||('입금 '+fmtMoney(m.amount)),1);saveGame();break;
  case 'charge':SAVE.money-=m.amount;updHUD();toast(m.msg||('출금 '+fmtMoney(m.amount)));break;
@@ -2555,6 +2555,17 @@ function netMsg(m){if(landNetMsg(m))return;switch(m.t){
 function nameTag(name){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,8,256,48);x.fillStyle='#fff';x.font='600 30px "IBM Plex Sans KR",sans-serif';x.textAlign='center';x.fillText(name.slice(0,12),128,43);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(1.2,0.3,1);s.position.y=2.15;s.renderOrder=10;return s}
 let _netT=0;function netUpdate(dt){if(!NET.on)return;_netT+=dt;if(_netT>0.1){_netT=0;const p=PL.obj.position;NET.send({t:'pos',x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),ry:+PL.obj.rotation.y.toFixed(2),scene:MODE==='world'?'world':MODE,sp:+PL.speed.toFixed(1)})}
  for(const[k,o]of NET.others){if(!o.target)continue;const t=o.target;o.obj.position.lerp(new THREE.Vector3(t.x,t.y,t.z),Math.min(1,dt*10));o.obj.rotation.y=lerp(o.obj.rotation.y,t.ry,Math.min(1,dt*10));animateCharacter(o.obj,t.sp||0,dt,0)}}
+
+// ---------- keep my online progress even if the server's disk is wiped (Render redeploy / sleep) ----------
+function mirrorLands(){if(!NET.id)return;SAVE.myLands=SAVE.myLands||{};const keep={};for(const k in NET.lands){const L=NET.lands[k];if(L.owner===NET.id)keep[k]=JSON.parse(JSON.stringify(L))}
+ // land gone or owned by someone else while the server's data is intact → sold/transferred legitimately
+ SAVE.myLands=keep;SAVE.netEpoch=NET.epoch;saveGame()}
+function mirrorListings(){if(!NET.id||!SAVE.listed)return;const live=new Set(MKT.listings.filter(l=>l.seller===NET.id).map(l=>l.gen&&l.gen.id));for(const id in SAVE.listed){if(!live.has(id)&&Date.now()-SAVE.listed[id].t>15000)delete SAVE.listed[id]}}
+function netRestore(m){const fresh=SAVE.netEpoch&&m.epoch&&SAVE.netEpoch!==m.epoch;const lands={};
+ for(const k in SAVE.myLands||{}){const L=(m.lands||{})[k];if(!L&&(fresh||!SAVE.netEpoch))lands[k]=SAVE.myLands[k]}
+ const n=Object.keys(lands).length;if(n||fresh)NET.send({t:'restore',lands,records:SAVE.records||[],jail:SAVE.jailUntil||0});
+ if(fresh&&SAVE.listed){const live=new Set((m.listings||[]).map(l=>l.gen&&l.gen.id));let back=0;for(const id in SAVE.listed){if(!live.has(id)){SAVE.inv.push(SAVE.listed[id].gen);back++}}SAVE.listed={};if(back)toast(`서버가 초기화되어 가판대에 올렸던 표본 ${back}점을 창고로 돌려받았습니다.`,1)}
+ if(n)toast(`서버 데이터가 초기화되어 내 땅 ${n}곳을 복구했습니다.`,1);SAVE.netEpoch=m.epoch;saveGame()}
 
 // ================= MAIN =================
 let renderer,composer,renderPass,bloomPass,camera,MODE='title',STARTED=false;
@@ -2846,7 +2857,7 @@ function applyLoaded(){location.reload()}
 let CLOUD=null;(async()=>{try{if(window.claude&&window.claude.use)CLOUD=await window.claude.use('db')}catch(e){CLOUD=null}})();
 function netBk(msg){return new Promise((res,rej)=>{if(!netAvailable())return rej(new Error('noserver'));const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');const to=setTimeout(()=>{ws.close();rej(new Error('timeout'))},25000);ws.onopen=()=>ws.send(JSON.stringify(msg));ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='bk'){clearTimeout(to);ws.close();m.ok?res(m.data):rej(new Error(m.msg||'notfound'))}};ws.onerror=()=>{clearTimeout(to);rej(new Error('ws'))}})}
 let cloudBusy=false,cloudLast=0;
-async function cloudSave(force){if(!SAVE||!SAVE.bcode||cloudBusy)return null;if(!force&&Date.now()-cloudLast<150000)return null;cloudBusy=true;try{saveGame();const code=await exportCode();
+async function cloudSave(force){if(!SAVE||!SAVE.bcode||cloudBusy)return null;if(!force&&Date.now()-cloudLast<60000)return null;cloudBusy=true;try{saveGame();const code=await exportCode();
   if(netAvailable()){await netBk({t:'bkput',code:SAVE.bcode,data:code});cloudLast=Date.now();return 'server'}
   if(CLOUD){const parts=[];for(let i=0;i<code.length;i+=180000)parts.push(code.slice(i,i+180000));for(let i=0;i<parts.length;i++)await CLOUD.doc(`saves/${SAVE.bcode}/p/${i}`).set({d:parts[i]});await CLOUD.doc('saves/'+SAVE.bcode).set({n:parts.length,t:Date.now(),name:SAVE.name});cloudLast=Date.now();return 'db'}
   return null}catch(e){console.warn('cloud save',e);return null}finally{cloudBusy=false}}
@@ -2876,10 +2887,11 @@ function frame(){requestAnimationFrame(frame);const now=performance.now();let dt
  if(MODE==='gal')galUpdate(dt);
  if(MODE==='view'){VW.ctl.update();updateRuler();if(VW.spec&&VW.autoRot)VW.spec.rotation.y+=dt*0.2}
  updDust(dt);netUpdate(dt);furnaceUpdate(dt);
- mktT+=dt;if(mktT>20){mktT=0;mktTick()}saveT+=dt;if(saveT>60){saveT=0;saveGame();cloudSave()}
+ mktT+=dt;if(mktT>20){mktT=0;mktTick()}saveT+=dt;if(saveT>8){saveT=0;(window.requestIdleCallback||setTimeout)(()=>{saveGame();cloudSave()},{timeout:2000})}
  bloomPass.enabled=OPT.bloom;composer.render(dt);dynRes(dt)}
 // ---------- boot ----------
 function goFullscreen(){const el=document.documentElement;try{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>toast('이 화면에서는 전체화면이 허용되지 않습니다'))}catch(e){toast('전체화면을 지원하지 않습니다')}}
+addEventListener('pagehide',()=>{try{saveGame()}catch(e){}});addEventListener('beforeunload',()=>{try{saveGame()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{saveGame();cloudSave(true)}catch(e){}}});
 function boot(){$('#fsbtn').onclick=goFullscreen;if(('ontouchstart' in window)&&Math.min(innerWidth,innerHeight)<820){VIEW_R=3;VEG_R=1;}$('#mtog').onclick=()=>$('#menu').classList.toggle('open');document.querySelectorAll('#menu [data-open]').forEach(b=>b.addEventListener('click',()=>$('#menu').classList.remove('open')));if(('ontouchstart' in window)&&Math.min(innerWidth,innerHeight)<820){OPT.q=1;OPT.bloom=false}initRenderer();initWorld();initMineScene();initViewScene(renderer);initGallery(renderer,camera);initPM2();propGeos();propMats();setupInput(renderer.domElement);
  const sv=loadSave();$('#tname').value=sv?sv.name:'탐사자';$('#tseed').value=sv?sv.seed:'지각-'+Math.floor(Math.random()*9999);if(sv){$('#tstart').textContent='이어하기';}
  if(netAvailable()){$('#tnet').innerHTML='<span style="color:var(--ok)">● 온라인 서버에서 실행 중 — 시작하면 다른 플레이어와 같은 세계에 접속합니다.</span>';$('#tseed').disabled=true;$('#tseed').title='온라인에서는 서버 시드를 사용'}else $('#tnet').innerHTML='오프라인 모드 · 진행은 이 브라우저에 저장되며, 백업 코드로 옮길 수 있습니다.';
