@@ -2340,7 +2340,7 @@ function initGallery(renderer,camera){const s=new THREE.Scene();GAL.scene=s;s.ba
    const sp=new THREE.SpotLight('#fff1dc',90,16,0.5,0.55,1.2);sp.position.set(x,GH-0.2,z);sp.target.position.set(x,0.8,z<0?-7:7);sp.castShadow=i%2===0;sp.shadow.mapSize.set(1024,1024);sp.shadow.bias=-0.0004;s.add(sp,sp.target)}}
  const d=new THREE.DirectionalLight('#ffffff',0.35);d.position.set(3,8,4);s.add(d);
  for(const x of[-5,5]){const b=new THREE.Group();const top=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.12,0.55),M.leather);top.position.y=0.46;b.add(top);for(const lx of[-0.95,0.95]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.44,0.5),M.brass);l.position.set(lx,0.22,0);b.add(l)}b.position.set(x,0,1.5);b.traverse(o=>{o.castShadow=o.receiveShadow=true});s.add(b)}
- GAL.tc=new THREE.TransformControls(camera,renderer.domElement);GAL.tc.setSize(0.8);GAL.tc.addEventListener('dragging-changed',e=>{GAL.dragging=e.value;if(!e.value)commitSel()});s.add(GAL.tc.getHelper?GAL.tc.getHelper():GAL.tc);
+ GAL.tc=new THREE.TransformControls(camera,renderer.domElement);GAL.tc.setSize(0.8);GAL.tc.addEventListener('dragging-changed',e=>{GAL.dragging=e.value;if(!e.value){if(GAL.sel)settleGal(GAL.sel,!!GAL.sel.userData.fid);commitSel()}});s.add(GAL.tc.getHelper?GAL.tc.getHelper():GAL.tc);
  GAL.labels=new THREE.Group();s.add(GAL.labels)}
 const FURN={plinth:{ko:'받침대+유리 진열장',price:180000},case:{ko:'긴 진열 케이스(LED)',price:420000},shelf:{ko:'벽면 황동 선반',price:90000},riser:{ko:'아크릴 받침',price:15000},cabinet:{ko:'서랍 표본장',price:650000},tower:{ko:'유리 타워 진열장',price:900000}};
 function furnMesh(t){const g=new THREE.Group();const M=galMats();
@@ -2356,7 +2356,7 @@ function enterGallery(owner,data){GAL.owner=owner||null;GAL.readonly=!!owner;GAL
  for(const f of GAL.data.furn||[]){const m=furnMesh(f.t);m.position.fromArray(f.p);m.rotation.y=f.ry||0;m.userData.fid=f.id;GAL.scene.add(m);GAL.furn.push(m)}
  for(const it of GAL.data.items||[]){GAL.queue.push(it)}
  if(MODE!=='gal')GAL.ret=PL.obj.position.clone();setMode('gal');PL.obj.position.set(0,0,GD/2-2);PL.vel.set(0,0,0);GAL.scene.add(PL.obj);INP.yaw=0;renderGalUI()}
-function exitGallery(){clearGallery();$('#vlabel').style.display='';$('#ruler').style.display='';if(GAL.ret)PL.obj.position.copy(GAL.ret);setMode('world');saveGame()}
+function exitGallery(){if(GAL.inspect)endInspect();if(GAL.placing)cancelPlace();clearGallery();$('#vlabel').style.display='';$('#ruler').style.display='';if(GAL.ret)PL.obj.position.copy(GAL.ret);setMode('world');saveGame()}
 function clearGallery(){for(const[k,o]of GAL.objs){GAL.scene.remove(o);disposeObj(o)}GAL.objs.clear();for(const f of GAL.furn)GAL.scene.remove(f);GAL.furn=[];GAL.queue=[];GAL.tc.detach();GAL.sel=null;GAL.labels.clear()}
 function galGen(it){return GAL.owner?it.gen:SAVE.inv.find(g=>g.id===it.gid)}
 function galUpdate(dt){// build queued specimens a few per frame
@@ -2366,25 +2366,54 @@ function galUpdate(dt){// build queued specimens a few per frame
 function labelSprite(a,b){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='rgba(240,238,232,.95)';x.fillRect(0,0,512,128);x.fillStyle='#1a1a1a';x.font='600 40px "IBM Plex Sans KR",sans-serif';x.fillText(a.slice(0,18),20,56);x.font='30px "IBM Plex Sans KR",sans-serif';x.fillStyle='#555';x.fillText(b,20,102);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false}));s.scale.set(0.12,0.03,1);return s}
 function galPick(e){const rect=renderer.domElement.getBoundingClientRect();_ndc.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);RC.setFromCamera(_ndc,camera);return RC}
-function galPointer(type,e){if(MODE!=='gal'||GAL.dragging)return false;
- if(GAL.placing&&(type==='move'||type==='click')){const rc=galPick(e);const targets=[GAL.floor,...GAL.furn];const h=rc.intersectObjects(targets,true).find(h=>h.object.userData.surf||h.object===GAL.floor);if(h){GAL.placing.obj.position.copy(h.point)}if(type==='click'&&h){const P=GAL.placing;GAL.placing=null;if(P.kind==='furn'){const f={id:uid(),t:P.t,p:P.obj.position.toArray(),ry:0};SAVE.gallery.furn.push(f);P.obj.userData.fid=f.id;GAL.furn.push(P.obj)}else{const it={gid:P.g.id,p:P.obj.position.toArray(),q:[0,0,0,1]};SAVE.gallery.items.push(it);P.obj.userData.item=it;GAL.objs.set(P.g.id,P.obj);const lab=labelSprite(P.g.name||displayName(P.g),fmtSize(P.g.size));lab.position.copy(P.obj.position).add(new THREE.Vector3(0,P.g.size/1000+0.05,0));lab.userData.for=P.g.id;GAL.labels.add(lab)}selectGal(P.obj);saveGame();renderGalUI()}return true}
+function galPointer(type,e){if(MODE!=='gal'||GAL.dragging||GAL.inspect)return false;
+ if(GAL.placing&&type==='click'){const rc=galPick(e);const targets=[GAL.floor,...GAL.furn];const h=rc.intersectObjects(targets,true).find(h=>h.object.userData.surf||h.object===GAL.floor);if(h){GAL.placing.obj.position.copy(h.point);settleGal(GAL.placing.obj,GAL.placing.kind==='furn')}if(type==='click'&&h&&GAL.placeNow){GAL.placeNow=false;const P=GAL.placing;GAL.placing=null;if(P.kind==='furn'){const f={id:uid(),t:P.t,p:P.obj.position.toArray(),ry:0};SAVE.gallery.furn.push(f);P.obj.userData.fid=f.id;GAL.furn.push(P.obj)}else{const it={gid:P.g.id,p:P.obj.position.toArray(),q:[0,0,0,1]};SAVE.gallery.items.push(it);P.obj.userData.item=it;GAL.objs.set(P.g.id,P.obj);const lab=labelSprite(P.g.name||displayName(P.g),fmtSize(P.g.size));lab.position.copy(P.obj.position).add(new THREE.Vector3(0,P.g.size/1000+0.05,0));lab.userData.for=P.g.id;GAL.labels.add(lab)}selectGal(P.obj);saveGame();renderGalUI()}return true}
  if(type==='click'){const rc=galPick(e);const objs=[...GAL.objs.values(),...GAL.furn];const h=rc.intersectObjects(objs,true)[0];if(h){let o=h.object;while(o.parent&&!o.userData.item&&!o.userData.furn)o=o.parent;selectGal(o)}else selectGal(null);return true}
  return false}
 function selectGal(o){GAL.sel=o;if(o&&!GAL.readonly){GAL.tc.attach(o);GAL.tc.setMode(GAL.tcMode||'translate')}else GAL.tc.detach();renderGalUI()}
 function commitSel(){const o=GAL.sel;if(!o)return;if(o.userData.item){o.userData.item.p=o.position.toArray();o.userData.item.q=o.quaternion.toArray();const l=GAL.labels.children.find(l=>l.userData.for===o.userData.item.gid);if(l)l.position.copy(o.position).add(new THREE.Vector3(0,0.06,0))}
  if(o.userData.fid){o.userData.bb=null;const f=SAVE.gallery.furn.find(f=>f.id===o.userData.fid);if(f){f.p=o.position.toArray();f.ry=o.rotation.y}}saveGame()}
-function startPlace(kind,arg){if(kind==='furn'){const f=FURN[arg];if(!spend(f.price))return;const m=furnMesh(arg);GAL.scene.add(m);GAL.placing={kind,t:arg,obj:m}}else{const g=SAVE.inv.find(x=>x.id===arg);if(!g)return;if(SAVE.gallery.items.some(i=>i.gid===g.id)){toast('이미 전시 중입니다');return}const o=buildSpecimen(g,'hi');GAL.scene.add(o);GAL.placing={kind,g,obj:o}}closePanel();toast('배치할 위치를 클릭하세요 (진열대·선반 위나 바닥)')}
+function startPlace(kind,arg){if(kind==='furn'){const f=FURN[arg];if(!spend(f.price))return;const m=furnMesh(arg);GAL.scene.add(m);GAL.placing={kind,t:arg,obj:m}}else{const g=SAVE.inv.find(x=>x.id===arg);if(!g)return;if(SAVE.gallery.items.some(i=>i.gid===g.id)){toast('이미 전시 중입니다');return}const o=buildSpecimen(g,'hi');GAL.scene.add(o);GAL.placing={kind,g,obj:o}}closePanel();renderGalUI();toast('놓을 곳을 클릭(탭)해 위치를 정한 뒤 "여기에 배치"를 누르세요')}
 function renderGalUI(){const T=$('#vtools');const top=$('#vtop');$('#view').style.display='block';$('#vlabel').style.display='none';$('#ruler').style.display='none';
  top.innerHTML=`<button id="gback">← 전시장 나가기</button>${GAL.readonly?`<span class="p" style="padding:6px 10px">${esc(GAL.owner)}님의 전시장 (구경 중)</span>`:`<button id="gadd">표본 배치</button><button id="gfurn">가구 배치</button>`}`;
  top.querySelector('#gback').onclick=exitGallery;
  if(!GAL.readonly){top.querySelector('#gadd').onclick=()=>openPanel('galadd');top.querySelector('#gfurn').onclick=()=>openPanel('galfurn')}
+ if(GAL.placing){T.style.display='block';T.innerHTML=`<b>배치 중: ${esc(GAL.placing.kind==='furn'?FURN[GAL.placing.t].ko:displayName(GAL.placing.g))}</b><p style="font-size:12.5px;color:var(--mut)">바닥이나 진열대·선반 위를 클릭(탭)하면 그 자리로 옮겨집니다. 진열장 안에서는 밖으로 삐져나오지 않게 자동으로 맞춰집니다.</p><div class="row"><button class="pri" id="gpok">여기에 배치</button><button id="gpno">취소</button></div>`;
+  T.querySelector('#gpok').onclick=()=>commitPlace();T.querySelector('#gpno').onclick=()=>cancelPlace();return}
+ if(GAL.inspect){const g=galGen(GAL.inspect.o.userData.item);T.style.display='block';T.innerHTML=`<b>${esc(g.name||displayName(g))}</b><div style="color:var(--mut);font-size:12.5px">${fmtSize(g.size)} · ${fmtMoney(specimenValue(g,MKT.idx))}</div><p style="font-size:12px;color:var(--mut)">드래그로 돌려 보고, 휠·두 손가락으로 확대합니다.</p><div class="row"><button class="pri" id="gix">← 돌아가기</button><button id="giv">연구실 뷰어로 열기</button></div>`;
+  T.querySelector('#gix').onclick=endInspect;T.querySelector('#giv').onclick=()=>{endInspect();VW.ret='gal';openViewer(g,'inspect',{readonly:true,onClose:()=>renderGalUI()})};return}
  const o=GAL.sel;if(!o){T.style.display='none';return}T.style.display='block';
  if(o.userData.item){const g=galGen(o.userData.item);T.innerHTML=`<b>${esc(g.name||displayName(g))}</b><div style="color:var(--mut);font-size:12.5px">${fmtSize(g.size)} · ${fmtMoney(specimenValue(g,MKT.idx))}</div>
-  <div class="row" style="margin-top:8px"><button class="sm" id="gview">자세히 보기</button>${GAL.readonly?'':`<button class="sm" id="gmv">이동</button><button class="sm" id="grt">회전</button><button class="sm" id="grm">회수</button>`}</div><p style="font-size:12px;color:var(--mut)">기즈모를 드래그해 위치·각도를 자유롭게 조절합니다.</p>`;
-  T.querySelector('#gview').onclick=()=>{VW.ret='gal';openViewer(g,'inspect',{readonly:GAL.readonly||true,onClose:()=>{renderGalUI()}})}}
- else{T.innerHTML=`<b>${FURN[o.userData.furn].ko}</b><div class="row" style="margin-top:8px">${GAL.readonly?'':`<button class="sm" id="gmv">이동</button><button class="sm" id="grt">회전</button><button class="sm" id="grm">철거(환불 50%)</button>`}</div>`}
+  <div class="row" style="margin-top:8px"><button class="sm pri" id="gview">자세히 보기</button>${GAL.readonly?'':`<button class="sm" id="gmv">이동</button><button class="sm" id="grt">회전</button><button class="sm" id="grm">회수</button>`}</div><p style="font-size:12px;color:var(--mut)">기즈모를 드래그해 위치·각도를 조절합니다. 놓으면 아래 진열면에 자동으로 안착합니다.</p><button class="sm" id="gclose" style="margin-top:4px">✕ 닫기</button>`;
+  T.querySelector('#gview').onclick=()=>startInspect(o)}
+ else{T.innerHTML=`<b>${FURN[o.userData.furn].ko}</b><div class="row" style="margin-top:8px">${GAL.readonly?'':`<button class="sm" id="gmv">이동</button><button class="sm" id="grt">회전</button><button class="sm" id="grm">철거(환불 50%)</button>`}</div><button class="sm" id="gclose" style="margin-top:6px">✕ 닫기</button>`}
+ {const gc=T.querySelector('#gclose');if(gc)gc.onclick=()=>selectGal(null)}
  if(!GAL.readonly){T.querySelector('#gmv').onclick=()=>{GAL.tcMode='translate';GAL.tc.setMode('translate')};T.querySelector('#grt').onclick=()=>{GAL.tcMode='rotate';GAL.tc.setMode('rotate')};
   T.querySelector('#grm').onclick=()=>{if(o.userData.item){SAVE.gallery.items=SAVE.gallery.items.filter(i=>i!==o.userData.item);GAL.objs.delete(o.userData.item.gid);const l=GAL.labels.children.find(l=>l.userData.for===o.userData.item.gid);if(l)GAL.labels.remove(l)}else{SAVE.gallery.furn=SAVE.gallery.furn.filter(f=>f.id!==o.userData.fid);GAL.furn=GAL.furn.filter(f=>f!==o);addMoney(FURN[o.userData.furn].price*0.5)}GAL.tc.detach();GAL.scene.remove(o);GAL.sel=null;saveGame();renderGalUI()}}}
+
+// ---------- placement helpers ----------
+function galSurfaces(){const L=[GAL.floor];for(const f of GAL.furn)f.traverse(o=>{if(o.isMesh&&o.userData.surf)L.push(o)});return L}
+function settleGal(o,isFurn){const hw=GW/2-0.3,hd=GD/2-0.3;o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const hx=(bb.max.x-bb.min.x)/2,hz=(bb.max.z-bb.min.z)/2;
+ if(isFurn){o.position.y=0;o.position.x=clamp(o.position.x,-hw+hx,hw-hx);o.position.z=clamp(o.position.z,-hd+hz,hd-hz);o.userData.bb=null;return}
+ // drop onto the highest display surface just below the specimen; keep its footprint inside that surface
+ const rc=new THREE.Raycaster(new THREE.Vector3(o.position.x,o.position.y+0.12,o.position.z),new THREE.Vector3(0,-1,0),0,6);const surfs=galSurfaces().filter(s=>!o.getObjectById(s.id));const h=rc.intersectObjects(surfs,false)[0];
+ if(!h){o.position.y=0;}else{const sb=new THREE.Box3().setFromObject(h.object);const mx=Math.max(0,(sb.max.x-sb.min.x)/2-hx),mz=Math.max(0,(sb.max.z-sb.min.z)/2-hz);const cx=(sb.min.x+sb.max.x)/2,cz=(sb.min.z+sb.max.z)/2;
+  if(h.object!==GAL.floor){o.position.x=clamp(o.position.x,cx-mx,cx+mx);o.position.z=clamp(o.position.z,cz-mz,cz+mz)}o.position.y=h.point.y;
+  o.updateMatrixWorld(true);const b2=new THREE.Box3().setFromObject(o);o.position.y+=h.point.y-b2.min.y}
+ o.position.x=clamp(o.position.x,-hw+hx,hw-hx);o.position.z=clamp(o.position.z,-hd+hz,hd-hz)}
+function commitPlace(){if(!GAL.placing)return;const P=GAL.placing;GAL.placing=null;settleGal(P.obj,P.kind==='furn');
+ if(P.kind==='furn'){const f={id:uid(),t:P.t,p:P.obj.position.toArray(),ry:P.obj.rotation.y};SAVE.gallery.furn.push(f);P.obj.userData.fid=f.id;GAL.furn.push(P.obj)}
+ else{const it={gid:P.g.id,p:P.obj.position.toArray(),q:P.obj.quaternion.toArray()};SAVE.gallery.items.push(it);P.obj.userData.item=it;GAL.objs.set(P.g.id,P.obj);const lab=labelSprite(P.g.name||displayName(P.g),fmtSize(P.g.size));lab.position.copy(P.obj.position).add(new THREE.Vector3(0,P.g.size/1000+0.05,0));lab.userData.for=P.g.id;GAL.labels.add(lab)}
+ saveGame();toast('배치했습니다',1);selectGal(null)}
+function cancelPlace(){const P=GAL.placing;if(!P)return;GAL.placing=null;GAL.scene.remove(P.obj);disposeObj(P.obj);if(P.kind==='furn')addMoney(FURN[P.t].price);toast('배치를 취소했습니다');renderGalUI()}
+// ---------- in-place close-up ----------
+function startInspect(o){if(!o||!o.userData.item)return;GAL.tc.detach();o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const c=bb.getCenter(new THREE.Vector3());const R=Math.max(0.01,bb.getSize(new THREE.Vector3()).length()/2);
+ if(!GAL.orbit){GAL.orbit=new THREE.OrbitControls(camera,renderer.domElement);GAL.orbit.enableDamping=true;GAL.orbit.dampingFactor=0.08;GAL.orbit.zoomSpeed=0.9}GAL.orbit.enabled=true;
+ GAL.inspect={o,c,R,cam:camera.position.clone(),near:camera.near};camera.near=Math.max(0.0005,R*0.05);camera.updateProjectionMatrix();
+ const dir=camera.position.clone().sub(c).normalize();if(dir.y<0.15){dir.y=0.35;dir.normalize()}camera.position.copy(c).addScaledVector(dir,R*3.2+0.05);GAL.orbit.target.copy(c);GAL.orbit.minDistance=R*1.1;GAL.orbit.maxDistance=Math.max(1,R*14);GAL.orbit.update();
+ if(!GAL.inspLight){GAL.inspLight=new THREE.PointLight('#fff4e6',0.6,3,2);GAL.scene.add(GAL.inspLight)}GAL.inspLight.visible=true;PL.obj.visible=false;GAL.labels.visible=false;renderGalUI()}
+function endInspect(){if(!GAL.inspect)return;GAL.orbit.enabled=false;camera.near=GAL.inspect.near;camera.updateProjectionMatrix();GAL.inspect=null;if(GAL.inspLight)GAL.inspLight.visible=false;PL.obj.visible=true;GAL.labels.visible=true;selectGal(null)}
+function galInspectTick(){if(!GAL.inspect)return;GAL.orbit.update();if(GAL.inspLight)GAL.inspLight.position.copy(camera.position)}
 
 // ================= ECONOMY =================
 const MKT={idx:{},hist:{},ore:{},dealer:[],reqs:[],listings:[],t:0};
@@ -2673,7 +2702,7 @@ function worldInteract(){{const mt=nearMeteor();if(mt){pickMeteor(mt);return}}co
 let hammerHits=0;
 function worldUse(){const t=PL.tool;const p=PL.obj.position;const[cx,cz]=PL.chunk();if(PL.carry&&t!=='hand'){toast('대형 표본을 들고 있어 도구를 쓸 수 없습니다 (Q: 내려놓기)');return}if(t==='axe')return;
  if(t==='hammer'){const o=nearestOutcrop();if(!o){const bl=nearestBoulder();if(bl){hammerBoulder(bl);return}const n=nearestFloat(2.4);if(n){pickFloat(n);return}toast('주변에 깨 볼 만한 바위가 없습니다.');return}
-  if(!canMine(cx,cz)){toast('노두 채석은 토지 소유자(또는 채굴권자)만 할 수 있습니다. 지도(M)에서 토지를 구입하세요.');return}
+  if(!canMine(cx,cz)){toast('노두 채석은 토지 소유자(또는 채굴권자)만 할 수 있습니다. 지도(M)에서 토지를 구입하세요.');return}if(!hammerReady())return;
   const key=chunkKey(cx,cz)+'o'+o.i;if(floatTaken(o.ch,o.i,'o')){toast('이 노두는 이미 많이 채석했습니다. 시간이 지나면 풍화로 새 면이 드러납니다.');return}
   PL.act=0.01;sfx('clink');hammerHits++;spawnDust(new THREE.Vector3(cx*CH+o.o.x,o.o.y+0.6,cz*CH+o.o.z),'#9a8e80');
   if(hammerHits>=3){hammerHits=0;const r=mulberry(o.ch.info.seed+o.i*77+Date.now()%1000);const info=o.ch.info;const g=genSpecimen({r,prov:info.p,env:pick(r,[...info.p.envs]),method:'surface',T:info.T,P:info.P,el:info.el,loc:chunkKey(cx,cz)});if(g){if(g.mx<0&&!g.worn){g.mx=RBY[pick(r,info.p.rocks)].id;g.n=1+Math.floor(r()*5);g.cs=0.3+r()*0.4}receiveSpecimen(g);matAdd('stone',2);toast(`노두에서 표본을 떼어냈습니다: ${displayName(g)} ${fmtSize(g.size)} (+석재 2)`,1);revealCard(g)}
@@ -2800,7 +2829,7 @@ function updatePlayer(dt){const[mx,mz]=moveVec();const run=KEY.ShiftLeft||KEY.Sh
   if(MODE==='gal'){p.x=clamp(p.x,-GW/2+0.4,GW/2-0.4);p.z=clamp(p.z,-GD/2+0.4,GD/2-0.4)}if(p.y<=g){p.y=g;PL.vel.y=0;PL.onGround=true}else PL.onGround=p.y-g<0.05}
  else if(MODE==='mine'){for(const ax of['x','z','y']){const o=p[ax];p[ax]+=PL.vel[ax]*dt;if(mineCollide(p)){p[ax]=o;if(ax==='y'){if(PL.vel.y<0)PL.onGround=true;PL.vel.y=0}else PL.vel[ax]=0}else if(ax==='y')PL.onGround=false}if(p.y<-5)p.set(20.5,MY-8,1.6)}
  const hs=Math.hypot(PL.vel.x,PL.vel.z);PL.speed=hs;if(MODE==='mine')PL.obj.rotation.y=INP.yaw+Math.PI;else if(hs>0.2)PL.obj.rotation.y=Math.atan2(PL.vel.x,PL.vel.z);
- if(PL.act>0){PL.act+=dt*2.6;if(PL.act>1)PL.act=0}animateCharacter(PL.obj,hs,dt,PL.act,PL.swim?'swim':PL.carry?'carry':null)}
+ if(PL.act>0){PL.act+=dt*(PL.tool==='hammer'?1.45:2.6);if(PL.act>1)PL.act=0}animateCharacter(PL.obj,hs,dt,PL.act,PL.swim?'swim':PL.carry?'carry':null)}
 function updateCamera(dt){const p=PL.obj.position;const tgt=p.clone().add(new THREE.Vector3(0,1.55,0));let dist=INP.dist;
  const off=new THREE.Vector3(Math.sin(INP.yaw)*Math.cos(INP.pitch),Math.sin(INP.pitch),Math.cos(INP.yaw)*Math.cos(INP.pitch));
  if(MODE==='mine'){// first-person in tight tunnels
@@ -2816,7 +2845,7 @@ function updateCamera(dt){const p=PL.obj.position;const tgt=p.clone().add(new TH
 // ---------- key handling ----------
 onKey=e=>{if(!STARTED)return;const c=e.code;
  if(c==='Enter'&&NET.on){const ci=$('#chatin');if(document.activeElement===ci){if(ci.value.trim())NET.send({t:'chat',text:ci.value.trim()});ci.value='';ci.blur()}else ci.focus();return}
- if(c==='Escape'){if($('#modal').style.display==='flex')return closeModal();if(PAN.on)return closePan();if(PANEL)return closePanel();if(MODE==='view')return closeViewer();if(GAL.placing){GAL.scene.remove(GAL.placing.obj);GAL.placing=null;return}}
+ if(c==='Escape'){if($('#modal').style.display==='flex')return closeModal();if(PAN.on)return closePan();if(PANEL)return closePanel();if(MODE==='view')return closeViewer();if(GAL.placing){cancelPlace();return}if(GAL.inspect){endInspect();return}if(MODE==='gal'&&GAL.sel){selectGal(null);return}}
  if(MODE==='view')return;
  const map={KeyI:'inv',KeyL:'lab',KeyK:'mkt',KeyM:'map',KeyB:'shop'};if(map[c]){PANEL===map[c]?closePanel():openPanel(map[c]);return}if(c==='KeyG'){if(MODE==='gal')exitGallery();else if(MODE==='world')enterGallery();return}
  if(/^Digit[1-8]$/.test(c)){const L=TOOLDEF.filter(([k])=>SAVE.tools[k]||k==='cart');const t=L[+c.slice(5)-1];if(t)selectTool(t[0]);return}
@@ -2855,7 +2884,7 @@ function findSpawn(){let best=null;for(let i=0;i<220;i++){const a=i*0.37,rr=8+i*
 let last=performance.now(),mktT=0,saveT=0,chT=0,stallT=0;
 function frame(){requestAnimationFrame(frame);const now=performance.now();let dt=Math.min(0.05,(now-last)/1000);last=now;GU.uTime.value+=dt;
  if(!STARTED){renderer.render(WORLD.scene,camera);return}
- if(MODE==='world'||MODE==='mine'||MODE==='gal'||MODE==='mkt'){updatePlayer(dt);updateCamera(dt)}
+ if((MODE==='world'||MODE==='mine'||MODE==='gal'||MODE==='mkt')&&!(MODE==='gal'&&GAL.inspect)){updatePlayer(dt);updateCamera(dt)}
  if(SAVE){landUpdate(dt);econUpdate(dt)}
  {const pe=document.getElementById('pan');const pv=!!pe&&pe.style.display==='block';if(pv!==_panV){_panV=pv;document.body.classList.toggle('pan',pv)}}
  if(MODE==='world'){updateSky(dt);chT+=dt;if(chT>0.25){chT=0;updateChunks(PL.obj.position.x,PL.obj.position.z,WORLD.scene)}processQueue(WORLD.scene,6);updateGrass(PL.obj.position.x,PL.obj.position.z);updateClutter(PL.obj.position.x,PL.obj.position.z);updateWaterHeight(PL.obj.position.x,PL.obj.position.z);WORLD.clouds.position.x=PL.obj.position.x;WORLD.clouds.position.z=PL.obj.position.z;WORLD.water.position.set(Math.round(PL.obj.position.x/50)*50,SEA,Math.round(PL.obj.position.z/50)*50);
@@ -2865,7 +2894,7 @@ function frame(){requestAnimationFrame(frame);const now=performance.now();let dt
   let pr='';const _st=nearStruct();if(nearMeteor())pr='E: 운석 줍기';else if(_st)pr='E: '+STRUCT[_st.type].ko;else if(PL.carry&&WORLD.shed&&WORLD.shed.position.distanceTo(PL.obj.position)<4)pr='E: 대형 표본 창고에 넣기';else if(nearDropped())pr='E: 표본 들기';else if(PL.tool==='axe'&&nearestTree())pr='좌클릭(길게): 벌목';else if(nearAdit())pr='E: 갱도 들어가기';else if(nearMarketGate())pr='E: 광물시장 들어가기';else{const n=nearestFloat(2.4);if(n)pr='E: 표본 줍기';else if(PL.tool==='pan'){const wd=waterDepth(PL.obj.position.x,PL.obj.position.z);pr=wd>0.08&&wd<1.4?'좌클릭: 패닝 시작':'물가로 가세요'}else if(PL.tool==='hammer'&&nearestOutcrop())pr='좌클릭: 노두 두드리기';else if(PL.tool==='hammer'&&nearestBoulder())pr='좌클릭: 바위 깨기'}setPrompt(pr);
   miniT+=dt;if(miniT>0.4){miniT=0;drawMini();updHUD()}stallT+=dt;if(stallT>5){stallT=0;if(NET.on&&WORLD._lc!==MKT.listings.length+':'+(MKT.listings[0]||{}).id){WORLD._lc=MKT.listings.length+':'+(MKT.listings[0]||{}).id;refreshStalls()}buildAdits()}}
  if(MODE==='mine'){mineUpdate(dt);miniT+=dt;if(miniT>0.4){miniT=0;updHUD()}}
- if(MODE==='gal')galUpdate(dt);if(MODE==='mkt')mktHallUpdate(dt);
+ if(MODE==='gal'){galUpdate(dt);galInspectTick()}if(MODE==='mkt')mktHallUpdate(dt);
  if(MODE==='view'){VW.ctl.update();updateRuler();if(VW.spec&&VW.autoRot)VW.spec.rotation.y+=dt*0.2}
  updDust(dt);netUpdate(dt);furnaceUpdate(dt);
  mktT+=dt;if(mktT>20){mktT=0;mktTick()}saveT+=dt;if(saveT>8){saveT=0;(window.requestIdleCallback||setTimeout)(()=>{saveGame();cloudSave()},{timeout:2000})}
@@ -3566,7 +3595,8 @@ function nearestBoulder(){const p=PL.obj.position;const[cx,cz]=PL.chunk();let be
 function boulderBroken(ch,B,silent){B.broken=true;const M=new THREE.Matrix4(),Q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),B.ry),S=new THREE.Vector3(B.s*0.62,B.s*(B.sv||1)*0.4,B.s*0.62);M.compose(new THREE.Vector3(B.x,B.y-B.s*0.15,B.z),Q,S);B.im.setMatrixAt(B.k,M);B.im.instanceMatrix.needsUpdate=true;
  const c=ch.col.find(c=>c.bl&&c.bl.B===B);if(c)c.r=B.s*0.5;if(silent)return;
  const mat=B.im.material;for(let i=0;i<5;i++){const f=new THREE.Mesh(icoBlob(mulberry(i*31+B.k),1,0.4,2,i),mat);const s=B.s*(0.12+Math.random()*0.18);f.scale.set(s,s*0.7,s);const a=Math.random()*6.28,d=B.s*(0.6+Math.random()*0.7);const x=ch.cx*CH+B.x+Math.cos(a)*d,z=ch.cz*CH+B.z+Math.sin(a)*d;f.position.set(x,heightFast(x,z)+s*0.3,z);f.rotation.set(Math.random()*3,Math.random()*3,0);f.castShadow=true;ch.props.add(f);f.position.x-=ch.cx*CH;f.position.z-=ch.cz*CH}}
-function hammerBoulder({ch,B}){const p=PL.obj.position;const L=landOf(ch.cx,ch.cz);if(L&&!canMine(ch.cx,ch.cz)&&!(L.npc&&false)){toast(`${L.ownerName||'다른 사람'} 소유의 땅이라 바위를 깰 수 없습니다.`);return}
+let _hamT=0;function hammerReady(){const n=performance.now();if(n-_hamT<780)return false;_hamT=n;return true}
+function hammerBoulder({ch,B}){if(!hammerReady())return;const p=PL.obj.position;const L=landOf(ch.cx,ch.cz);if(L&&!canMine(ch.cx,ch.cz)&&!(L.npc&&false)){toast(`${L.ownerName||'다른 사람'} 소유의 땅이라 바위를 깰 수 없습니다.`);return}
  const key=chunkKey(ch.cx,ch.cz)+'b'+B.i;if(!_bHit||_bHit.key!==key)_bHit={key,n:0};const comp=(COMP[B.rock.en]||[2,5])[0];const need=2+Math.ceil(B.s*2.4)+Math.max(0,comp);
  _bHit.n++;PL.act=0.01;sfx('clink');spawnDust(new THREE.Vector3(ch.cx*CH+B.x,B.y+B.s*0.6,ch.cz*CH+B.z),'#9a8e80');
  if(_bHit.n<need){if(_bHit.n===1)toast(`단단한 ${B.rock.ko}입니다. 몇 번 더 내려치세요 (${need}회 정도).`);return}
