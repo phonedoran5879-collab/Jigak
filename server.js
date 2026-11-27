@@ -30,7 +30,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
    for(const cr of S.credits[c.id]||[])send(ws,{t:'paid',amount:cr.amount,msg:cr.msg});delete S.credits[c.id];for(const pm of S.pending[c.id]||[])send(ws,pm);delete S.pending[c.id];if((S.jail[c.id]||0)>Date.now())send(ws,{t:'jail',until:S.jail[c.id],msg:'수감 기간이 남아 있습니다.'});all({t:'players',list:playersList()});return}
   if(!c.id)return;
   switch(m.t){
-   case 'pos':{all({t:'pos',id:c.id,name:c.name,x:m.x,y:m.y,z:m.z,ry:m.ry,scene:m.scene,sp:m.sp},ws);if(m.scene!=='world')break;const k=Math.floor(m.x/CHK)+','+Math.floor(m.z/CHK);const L=S.lands[k];if(L&&L.sec&&L.sec.camera&&L.owner!==c.id){L.visits=L.visits||[];const last=L.visits.filter(v=>v.id===c.id).pop();if(!last||Date.now()-last.t>120000){L.visits.push({id:c.id,name:c.name,t:Date.now()});if(L.visits.length>40)L.visits.shift();landsSoon()}}break}
+   case 'pos':{c.scene=String(m.scene||'');all({t:'pos',id:c.id,name:c.name,x:m.x,y:m.y,z:m.z,ry:m.ry,scene:m.scene,sp:m.sp},ws);if(m.scene!=='world')break;const k=Math.floor(m.x/CHK)+','+Math.floor(m.z/CHK);const L=S.lands[k];if(L&&L.sec&&L.sec.camera&&L.owner!==c.id){L.visits=L.visits||[];const last=L.visits.filter(v=>v.id===c.id).pop();if(!last||Date.now()-last.t>120000){L.visits.push({id:c.id,name:c.name,t:Date.now()});if(L.visits.length>40)L.visits.shift();landsSoon()}}break}
    case 'restore':{// server data was wiped (redeploy/sleep on an ephemeral disk): the player's device re-registers what it owned
     let n=0;for(const k in m.lands||{}){if(!/^-?\d+,-?\d+$/.test(k)||S.lands[k])continue;const L=m.lands[k]||{};const a=L.adit&&typeof L.adit==='object'?{x:+L.adit.x||0,z:+L.adit.z||0,ry:+L.adit.ry||0,name:clean(L.adit.name).slice(0,20)}:null;
      S.lands[k]={owner:c.id,ownerName:c.name,name:clean(L.name).slice(0,24),adit:a,perms:(L.perms||[]).map(clean).slice(0,20),bans:(L.bans||[]).map(clean).slice(0,50),banNames:L.banNames||{},illegal:{},sec:L.sec?{sensor:!!L.sec.sensor,siren:!!L.sec.siren,camera:!!L.sec.camera}:undefined,structs:Array.isArray(L.structs)?L.structs.slice(0,60):[]};n++}
@@ -63,6 +63,11 @@ wss.on('connection',ws=>{clients.set(ws,{});
    case 'grant':{const k=(m.cx|0)+','+(m.cz|0);const L=S.lands[k];if(L&&L.owner===c.id&&!L.perms.includes(m.to)){L.perms.push(clean(m.to));all({t:'lands',lands:S.lands});const tw=byId(m.to);if(tw)send(tw,{t:'paid',amount:0,msg:`${c.name}님이 [${k}] 광구 채굴권을 부여했습니다`})}break}
    case 'transfer':{const k=(m.cx|0)+','+(m.cz|0);const L=S.lands[k];if(!L||L.owner!==c.id)return;const tw=byId(m.to);if(!tw){send(ws,{t:'err',msg:'상대가 접속 중이 아닙니다'});return}const oid='O'+Date.now();offers.set(oid,{k,from:c.id,to:m.to,price:Math.max(0,+m.price||0)});send(tw,{t:'offer',id:oid,k,fromName:c.name,price:Math.max(0,+m.price||0)});send(ws,{t:'err',msg:'소유권 이전 제안을 보냈습니다'});break}
    case 'accept':{const o=offers.get(m.id);if(!o||o.to!==c.id)return;offers.delete(m.id);const L=S.lands[o.k];if(!L||L.owner!==o.from)return;L.owner=c.id;L.ownerName=c.name;L.perms=[];if(o.price>0){send(ws,{t:'charge',amount:o.price,msg:`[${o.k}] 토지 대금 ₩${o.price.toLocaleString()} 지불`});credit(o.from,o.price,`[${o.k}] 토지 매각 대금 입금`)}all({t:'lands',lands:S.lands});save();break}
+   case 'mineget':case 'minesave':case 'mineop':{// shared adit: everyone allowed into a claim digs the same tunnels
+    const k=String(m.k||'').slice(0,24);const L=k&&S.lands[k];if(!L||(L.owner!==c.id&&!(L.perms||[]).includes(c.id)))break;S.mines=S.mines||{};
+    if(m.t==='mineget'){send(ws,{t:'mine',k,data:S.mines[k]||null});break}
+    if(m.t==='minesave'){if(m.data&&JSON.stringify(m.data).length<600000)S.mines[k]=m.data;break}
+    const o=JSON.stringify({t:'mineop',k,from:c.id,c:Array.isArray(m.c)?m.c.slice(0,20000):[],p:m.p||null});const sc='mine:'+k;for(const[w2,c2]of clients)if(w2!==ws&&c2.scene===sc&&w2.readyState===1)w2.send(o);break}
    case 'galsave':S.galleries[c.id]={name:c.name,data:m.data};break;
    case 'galget':{const g=S.galleries[m.id];send(ws,{t:'gallery',name:g?g.name:'',data:g?g.data:null});break}
   }});
