@@ -32,6 +32,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
   switch(m.t){
    case 'pos':{all({t:'pos',id:c.id,name:c.name,x:m.x,y:m.y,z:m.z,ry:m.ry,scene:m.scene,sp:m.sp},ws);if(m.scene!=='world')break;const k=Math.floor(m.x/CHK)+','+Math.floor(m.z/CHK);const L=S.lands[k];if(L&&L.sec&&L.sec.camera&&L.owner!==c.id){L.visits=L.visits||[];const last=L.visits.filter(v=>v.id===c.id).pop();if(!last||Date.now()-last.t>120000){L.visits.push({id:c.id,name:c.name,t:Date.now()});if(L.visits.length>40)L.visits.shift();landsSoon()}}break}
    case 'landname':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id){L.name=clean(m.name).slice(0,24);landsOut();save()}break}
+   case 'aditname':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.adit&&(L.owner===c.id||(L.perms||[]).includes(c.id))){L.adit.name=clean(m.name).slice(0,20);landsOut();save()}break}
    case 'landsec':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id){const q=m.sec||{};L.sec={sensor:!!q.sensor,siren:!!q.siren,camera:!!q.camera};landsOut()}break}
    case 'lstructs':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id&&Array.isArray(m.list)){L.structs=m.list.slice(0,60).map(o=>({type:clean(o.type).slice(0,12),x:+o.x||0,z:+o.z||0,ry:+o.ry||0}));landsOut();save()}break}
    case 'illadit':{const k=(m.cx|0)+','+(m.cz|0);const L=S.lands[k];if(!L||L.owner===c.id||(L.bans||[]).includes(c.id))return;L.illegal=L.illegal||{};const a=m.adit||{};L.illegal[c.id]={name:c.name,adit:{x:+a.x||0,z:+a.z||0,ry:+a.ry||0},t:Date.now(),digs:0,found:false};landsOut();save();break}
