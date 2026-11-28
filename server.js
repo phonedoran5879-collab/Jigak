@@ -26,11 +26,11 @@ wss.on('connection',ws=>{clients.set(ws,{});
   if(m.t==='bkput'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8||typeof m.data!=='string'||m.data.length>6e6)return send(ws,{t:'bk',ok:false,msg:'invalid'});S.backups=S.backups||{};S.backups[code]={t:Date.now(),data:m.data};send(ws,{t:'bk',ok:true});save();return}
   if(m.t==='bkget'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const b=(S.backups||{})[code];send(ws,b?{t:'bk',ok:true,data:b.data}:{t:'bk',ok:false,msg:'해당 코드의 저장 기록이 없습니다'});return}
   if(m.t==='hello'){c.id=clean(m.pid)||('p'+Math.random().toString(36).slice(2));c.name=clean(m.name)||'탐사자';S.names[c.id]=c.name;if(m.gallery)S.galleries[c.id]={name:c.name,data:m.gallery};
-   send(ws,{t:'welcome',epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,listings:S.listings,players:playersList()});
+   send(ws,{t:'welcome',epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},listings:S.listings,players:playersList()});
    for(const cr of S.credits[c.id]||[])send(ws,{t:'paid',amount:cr.amount,msg:cr.msg});delete S.credits[c.id];for(const pm of S.pending[c.id]||[])send(ws,pm);delete S.pending[c.id];if((S.jail[c.id]||0)>Date.now())send(ws,{t:'jail',until:S.jail[c.id],msg:'수감 기간이 남아 있습니다.'});all({t:'players',list:playersList()});return}
   if(!c.id)return;
   switch(m.t){
-   case 'pos':{c.scene=String(m.scene||'');all({t:'pos',id:c.id,name:c.name,x:m.x,y:m.y,z:m.z,ry:m.ry,scene:m.scene,sp:m.sp},ws);if(m.scene!=='world')break;const k=Math.floor(m.x/CHK)+','+Math.floor(m.z/CHK);const L=S.lands[k];if(L&&L.sec&&L.sec.camera&&L.owner!==c.id){L.visits=L.visits||[];const last=L.visits.filter(v=>v.id===c.id).pop();if(!last||Date.now()-last.t>120000){L.visits.push({id:c.id,name:c.name,t:Date.now()});if(L.visits.length>40)L.visits.shift();landsSoon()}}break}
+   case 'pos':{c.scene=String(m.scene||'');all({t:'pos',id:c.id,name:c.name,x:m.x,y:m.y,z:m.z,ry:m.ry,scene:m.scene,sp:m.sp,rd:m.rd?1:0},ws);if(m.scene!=='world')break;const k=Math.floor(m.x/CHK)+','+Math.floor(m.z/CHK);const L=S.lands[k];if(L&&L.sec&&L.sec.camera&&L.owner!==c.id){L.visits=L.visits||[];const last=L.visits.filter(v=>v.id===c.id).pop();if(!last||Date.now()-last.t>120000){L.visits.push({id:c.id,name:c.name,t:Date.now()});if(L.visits.length>40)L.visits.shift();landsSoon()}}break}
    case 'restore':{// server data was wiped (redeploy/sleep on an ephemeral disk): the player's device re-registers what it owned
     let n=0;for(const k in m.lands||{}){if(!/^-?\d+,-?\d+$/.test(k)||S.lands[k])continue;const L=m.lands[k]||{};const a=L.adit&&typeof L.adit==='object'?{x:+L.adit.x||0,z:+L.adit.z||0,ry:+L.adit.ry||0,name:clean(L.adit.name).slice(0,20)}:null;
      S.lands[k]={owner:c.id,ownerName:c.name,name:clean(L.name).slice(0,24),adit:a,perms:(L.perms||[]).map(clean).slice(0,20),bans:(L.bans||[]).map(clean).slice(0,50),banNames:L.banNames||{},illegal:{},sec:L.sec?{sensor:!!L.sec.sensor,siren:!!L.sec.siren,camera:!!L.sec.camera}:undefined,structs:Array.isArray(L.structs)?L.structs.slice(0,60):[]};n++}
@@ -68,6 +68,10 @@ wss.on('connection',ws=>{clients.set(ws,{});
     if(m.t==='mineget'){send(ws,{t:'mine',k,data:S.mines[k]||null});break}
     if(m.t==='minesave'){if(m.data&&JSON.stringify(m.data).length<600000)S.mines[k]=m.data;break}
     const o=JSON.stringify({t:'mineop',k,from:c.id,c:Array.isArray(m.c)?m.c.slice(0,20000):[],p:m.p||null});const sc='mine:'+k;for(const[w2,c2]of clients)if(w2!==ws&&c2.scene===sc&&w2.readyState===1)w2.send(o);break}
+   case 'terra':{// shovel edits: per-chunk vertex offsets, merged and relayed to everyone
+    const k=String(m.k||'').slice(0,24);if(!/^-?\d+,-?\d+$/.test(k)||!Array.isArray(m.d))break;const L=S.lands[k];if(L&&L.owner!==c.id&&!(L.perms||[]).includes(c.id))break;S.terra=S.terra||{};const o=S.terra[k]||(S.terra[k]={});
+    for(const e of m.d.slice(0,600)){const i=e[0]|0,v=+e[1];if(i<0||i>=4096||!isFinite(v))continue;if(Math.abs(v)<0.005)delete o[i];else o[i]=Math.max(-5,Math.min(4,Math.round(v*100)/100))}if(!Object.keys(o).length)delete S.terra[k];
+    all({t:'terra',k,d:m.d.slice(0,600)},ws);break}
    case 'galsave':S.galleries[c.id]={name:c.name,data:m.data};break;
    case 'galget':{const g=S.galleries[m.id];send(ws,{t:'gallery',name:g?g.name:'',data:g?g.data:null});break}
   }});
