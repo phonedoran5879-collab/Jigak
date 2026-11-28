@@ -3925,20 +3925,28 @@ function makeMotoMesh(){const g=new THREE.Group();const M=(c,r=0.5,m=0)=>new THR
 function motoPlace(){if(!SAVE||!SAVE.moto||MODE!=='world'||!WORLD.scene)return;if(!MOTO.mesh){MOTO.mesh=makeMotoMesh();WORLD.scene.add(MOTO.mesh)}if(MOTO.mesh.parent!==WORLD.scene)WORLD.scene.add(MOTO.mesh);
  if(!MOTO.riding){const s=SAVE.moto;MOTO.mesh.position.set(s.x,heightFast(s.x,s.z),s.z);MOTO.mesh.rotation.set(0,s.ry,-0.12)}}// parked on its side-stand
 function nearMoto(){if(!SAVE.moto||MOTO.riding)return false;const p=PL.obj.position;return Math.hypot(SAVE.moto.x-p.x,SAVE.moto.z-p.z)<2}
-function motoMount(){if(PL.carry){toast('대형 표본을 든 채로는 탈 수 없습니다');return}MOTO.riding=true;MOTO.v=0;MOTO.h=SAVE.moto.ry;PL.obj.rotation.order='YXZ';PL.vel.set(0,0,0);motoSound(true);toast('🏍 출발! W/S 가속·제동, A/D 조향, Shift 부스트, E 하차',1)}
+function motoMount(){if(PL.carry){toast('대형 표본을 든 채로는 탈 수 없습니다');return}MOTO.riding=true;MOTO.v=0;MOTO.h=SAVE.moto.ry;PL.obj.rotation.order='YXZ';PL.vel.set(0,0,0);motoSound(true);toast('🏍 가고 싶은 방향으로 이동키(조이스틱)를 누르면 그쪽으로 핸들을 꺾어 달립니다 · 반대 방향 = 브레이크 · Shift 부스트 · E 하차',1)}
 function motoDismount(){if(!MOTO.riding)return;MOTO.riding=false;const p=PL.obj.position;SAVE.moto={x:MOTO.mesh.position.x,z:MOTO.mesh.position.z,ry:MOTO.h};
  const side=new THREE.Vector3(Math.cos(MOTO.h),0,-Math.sin(MOTO.h));p.x=SAVE.moto.x+side.x*0.9;p.z=SAVE.moto.z+side.z*0.9;p.y=heightFast(p.x,p.z);PL.obj.rotation.set(0,MOTO.h,0);MOTO.v=0;motoSound(false);saveGame()}
 function motoSound(on){if(!AC)return;if(on&&!MOTO.snd){const o=AC.createOscillator();o.type='sawtooth';const o2=AC.createOscillator();o2.type='square';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=600;const g=AC.createGain();g.gain.value=0;o.connect(f);o2.connect(f);f.connect(g);g.connect(AC.destination);o.start();o2.start();MOTO.snd={o,o2,f,g}}
  if(!on&&MOTO.snd){const s=MOTO.snd;s.g.gain.setTargetAtTime(0,AC.currentTime,0.08);setTimeout(()=>{try{s.o.stop();s.o2.stop()}catch(e){}},400);MOTO.snd=null}}
 function motoUpdate(dt){const p=PL.obj.position;if(MODE!=='world'){motoDismount();return}
- const[mx,mz]=moveVec();const thr=-mz,steer=mx;const boost=KEY.ShiftLeft||KEY.ShiftRight||INP.run||INP.jrun;const vmax=boost?27:19;
- if(thr>0.1)MOTO.v+=(MOTO.v<0?14:8.5*(boost?1.35:1))*thr*dt*(1-Math.max(0,MOTO.v)/(vmax+2));else if(thr<-0.1)MOTO.v-=(MOTO.v>0.5?16:4)*-thr*dt;
- MOTO.v-=Math.sign(MOTO.v)*Math.min(Math.abs(MOTO.v),(1.2+Math.abs(MOTO.v)*0.03)*dt);MOTO.v=clamp(MOTO.v,-4,vmax);
- // steering: tighter at low speed, gentler at speed
- const sv=Math.abs(MOTO.v);const turn=steer*Math.min(1,sv/2.5)*(2.1/(1+sv*0.07))*Math.sign(MOTO.v||1);MOTO.h-=turn*dt;
+ const[mx,mz]=moveVec();const boost=KEY.ShiftLeft||KEY.ShiftRight||INP.run;const vmax=boost?17:12;const sv0=Math.abs(MOTO.v);
+ // camera-relative input like walking: push where you want to go, the bike steers toward it (no tank controls)
+ const cf=new THREE.Vector3(-Math.sin(INP.yaw),0,-Math.cos(INP.yaw)),cr=new THREE.Vector3(-cf.z,0,cf.x);const want=cf.multiplyScalar(-mz).add(cr.multiplyScalar(mx));const mag=Math.min(1,want.length());
+ let thr=0,turn=0;const steer=0;
+ if(mag>0.15){const th=Math.atan2(want.x,want.z);let diff=Math.atan2(Math.sin(th-MOTO.h),Math.cos(th-MOTO.h));
+  if(Math.abs(diff)>2.3&&sv0<1.2&&KEY.KeyS&&!KEY.KeyW){thr=-0.6;diff=0}// S from standstill = gentle reverse
+  else if(Math.abs(diff)>2.0&&sv0>1)thr=-1;// asked to go the other way while moving: brake first
+  else thr=mag*(Math.abs(diff)<1.2?1:0.35);
+  const rate=(sv0<0.5?1.1:2.4/(1+sv0*0.09));const dh=clamp(diff,-rate*dt,rate*dt);if(thr>=0||sv0<1.2){MOTO.h+=dh;turn=-dh/dt}}
+ if(thr>0)MOTO.v+=4.6*(boost?1.3:1)*thr*dt*(1-Math.max(0,MOTO.v)/(vmax+1));else if(thr<0&&MOTO.v>0.2)MOTO.v=Math.max(0,MOTO.v-11*dt);else if(thr<0)MOTO.v=Math.max(-3,MOTO.v-2.5*dt);
+ // engine braking / rolling resistance; with no input a slow bike just stops (no rolling away backwards)
+ if(thr===0){MOTO.v-=Math.sign(MOTO.v)*Math.min(Math.abs(MOTO.v),(2.6+Math.abs(MOTO.v)*0.05)*dt);if(Math.abs(MOTO.v)<0.6)MOTO.v=0}
+ MOTO.v=clamp(MOTO.v,-3,vmax);const sv=Math.abs(MOTO.v);
  const fwd=new THREE.Vector3(Math.sin(MOTO.h),0,Math.cos(MOTO.h));const ox=p.x,oz=p.z;
  // slope: climbing steep ground costs speed; downhill adds a little
- const gy0=heightFast(p.x,p.z),gyF=heightFast(p.x+fwd.x*0.7,p.z+fwd.z*0.7),gyB=heightFast(p.x-fwd.x*0.7,p.z-fwd.z*0.7);const slope=(gyF-gyB)/1.4;MOTO.v-=slope*9.8*0.55*dt;if(slope>0.85&&MOTO.v>0)MOTO.v*=1-dt*3;
+ const gy0=heightFast(p.x,p.z),gyF=heightFast(p.x+fwd.x*0.7,p.z+fwd.z*0.7),gyB=heightFast(p.x-fwd.x*0.7,p.z-fwd.z*0.7);const slope=(gyF-gyB)/1.4;if(MOTO.v!==0){const nv=MOTO.v-slope*9.8*0.3*dt;MOTO.v=Math.sign(nv)===Math.sign(MOTO.v)?nv:0;if(slope>0.8&&MOTO.v>0)MOTO.v*=1-dt*3}
  p.x+=fwd.x*MOTO.v*dt;p.z+=fwd.z*MOTO.v*dt;
  // water: stop at the shore
  if(SEA-heightFast(p.x,p.z)>0.55){p.x=ox;p.z=oz;if(Math.abs(MOTO.v)>3){toast('물이 깊어 더 들어갈 수 없습니다');}MOTO.v=0}
@@ -3948,14 +3956,14 @@ function motoUpdate(dt){const p=PL.obj.position;if(MODE!=='world'){motoDismount(
  if(hit>2){MOTO.v*=-0.25;shake=Math.max(shake,Math.min(0.5,hit/30));sfx('dig');if(hit>14)toast('💥 쿵! 조심해서 운전하세요')}else if(hit)MOTO.v*=0.6;
  if(bannedAt(p.x,p.z)){p.x=ox;p.z=oz;MOTO.v=0}
  // ride the ground: pitch to the slope, lean into turns
- const g=heightFast(p.x,p.z);const pt=-Math.atan2(gyF-gyB,1.4);MOTO.pitch=lerp(MOTO.pitch,pt,Math.min(1,dt*8));MOTO.lean=lerp(MOTO.lean,clamp(-turn*sv*0.06,-0.6,0.6),Math.min(1,dt*5));
- const B=MOTO.mesh;B.position.set(p.x,g,p.z);B.rotation.set(MOTO.pitch,MOTO.h,MOTO.lean);MOTO.spin+=MOTO.v*dt/0.375;B.userData.wf.rotation.x=MOTO.spin;B.userData.wr.rotation.x=MOTO.spin;B.userData.wf.rotation.y=clamp(steer*0.35,-0.4,0.4)*(sv<8?1:0.4);
+ const g=heightFast(p.x,p.z);const pt=-Math.atan2(gyF-gyB,1.4);MOTO.pitch=lerp(MOTO.pitch,pt,Math.min(1,dt*8));MOTO.lean=lerp(MOTO.lean,clamp(turn*sv*0.05,-0.5,0.5),Math.min(1,dt*5));
+ const B=MOTO.mesh;B.position.set(p.x,g,p.z);B.rotation.set(MOTO.pitch,MOTO.h,MOTO.lean);MOTO.spin+=MOTO.v*dt/0.375;B.userData.wf.rotation.x=MOTO.spin;B.userData.wr.rotation.x=MOTO.spin;B.userData.wf.rotation.y=clamp(-turn*0.25,-0.45,0.45);
  // rider sits on the seat (local offset follows bike tilt)
  const seat=new THREE.Vector3(0,-0.06,-0.2).applyEuler(B.rotation);p.set(B.position.x+seat.x,g+seat.y,B.position.z+seat.z);PL.obj.rotation.set(MOTO.pitch,MOTO.h,MOTO.lean);PL.vel.set(fwd.x*MOTO.v,0,fwd.z*MOTO.v);PL.speed=Math.abs(MOTO.v);PL.onGround=true;PL.swim=false;
  animateCharacter(PL.obj,0,dt,0,'ride');
  // camera swings in behind the bike while moving
- if(sv>1.5){let d=(MOTO.h+Math.PI)-INP.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));INP.yaw+=d*Math.min(1,dt*2.2)}
- if(MOTO.snd&&AC){const s=MOTO.snd;const r=sv/27;s.o.frequency.setTargetAtTime(38+r*120+(thr>0.1?12:0),AC.currentTime,0.05);s.o2.frequency.setTargetAtTime(19+r*60,AC.currentTime,0.05);s.f.frequency.setTargetAtTime(350+r*1500+(thr>0.1?300:0),AC.currentTime,0.08);s.g.gain.setTargetAtTime(OPT.vol*(0.035+r*0.05+(thr>0.1?0.02:0)),AC.currentTime,0.1)}
+ if(sv>1.5&&!INP.drag&&!INP.touchLook){let d=(MOTO.h+Math.PI)-INP.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));INP.yaw+=d*Math.min(1,dt*1.6)}
+ if(MOTO.snd&&AC){const s=MOTO.snd;const r=sv/17;s.o.frequency.setTargetAtTime(38+r*120+(thr>0.1?12:0),AC.currentTime,0.05);s.o2.frequency.setTargetAtTime(19+r*60,AC.currentTime,0.05);s.f.frequency.setTargetAtTime(350+r*1500+(thr>0.1?300:0),AC.currentTime,0.08);s.g.gain.setTargetAtTime(OPT.vol*(0.035+r*0.05+(thr>0.1?0.02:0)),AC.currentTime,0.1)}
  setPrompt(`🏍 ${Math.round(sv*3.6)} km/h · E 하차`)}
 function motoBring(){const p=PL.obj.position;const ry=PL.obj.rotation.y;const s=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry));SAVE.moto={x:p.x+s.x*1.5,z:p.z+s.z*1.5,ry};motoPlace();saveGame()}
 
