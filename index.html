@@ -1525,6 +1525,7 @@ function specimenValue(g,market){const m=MINERALS[g.sp];const ce=m.colors[g.col]
  if(g.cut||g.cab)v=(g.preCutValue?g.preCutValue/KRW:v)*(0.7+1.1*Math.pow(clamp(g.polish||0.5,0,1),1.5))*Math.pow(clamp(g.massFrac||0.5,0.02,1),0.3);// preCutValue is already in won (was multiplied by KRW twice → ×수백 bug). A well-polished, good-yield cut adds at most ~+40–50 %
  const idx=market?market[m.en]||1:1;v*=idx;
  if(!g.ident)v*=0.35;
+ v*=(1-clamp(g.decay||0,0,0.9))*(typeof fakeValueMult==='function'?fakeValueMult(g):1);if(g.age)v*=g.age>2500?1.15:g.age>1000?1.08:1.03;if(g.restored)v*=0.92;
  if(typeof dirtFactor==='function')v*=dirtFactor(g);
  if(typeof evMult==='function'&&SAVE)v*=evMult(m);
  return Math.max(100,Math.round(v*KRW/10)*10)}
@@ -1624,7 +1625,7 @@ function* terrainGeoGen(cx,cz,seg){const x0=cx*CH,z0=cz*CH,st=CH/seg,n=seg+1;
   const nx=(hl-hr)/(2*st),nz=(hd-hu)/(2*st),l=Math.hypot(nx,1,nz);pos[v*3]=i*st;pos[v*3+1]=h;pos[v*3+2]=j*st;nor[v*3]=nx/l;nor[v*3+1]=1/l;nor[v*3+2]=nz/l;
   const slope=1-1/l;const wx=x0+i*st,wz=z0+j*st;const nn=fbm2(wx/25,wz/25,3);
   soilAt(wx,wz,tc);{const gr=1-Math.min(1,Math.abs(tc.g-COL.grass.g)*8+Math.abs(tc.r-COL.grass.r)*8);tc.lerp(COL.dry,clamp(0.5+nn,0,1)*0.45*gr);tc.lerp(COL.soil,clamp(nn*2,0,1)*0.35*gr)}
-  if(h<1.2)tc.lerp(h<0?COL.mud:COL.sand,clamp((1.2-h)/1.2,0,1));if(h>48)tc.lerp(COL.snow,clamp((h-48)/8,0,1));
+  if(typeof lfTint==='function')lfTint(wx,wz,tc,h);if(h<1.2)tc.lerp(h<0?COL.mud:COL.sand,clamp((1.2-h)/1.2,0,1));if(h>48)tc.lerp(COL.snow,clamp((h-48)/8,0,1));
   sd[v]=clamp((pk==='desert'||pk==='evaporite'?0.85:0)+(h<1.3?(1.3-h)/1.0:0),0,1);col[v*3]=tc.r;col[v*3+1]=tc.g;col[v*3+2]=tc.b;rk[v]=clamp((slope-0.22)*3.2+(pk==='alpine'||pk==='gossan'?0.25:0)+nn*0.3,0,1)}}
  for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d)}
  // skirts
@@ -1683,7 +1684,7 @@ function makeChunk(cx,cz,seg,scene,pre){const info=chunkInfo(cx,cz);const pi=pro
 function populateChunk(ch){if(ch.props)return;propGeos();propMats();const {cx,cz,info}=ch;const r=mulberry(info.seed+1);const k=info.p.k;const veg=VEG[k]??0.5;
  const props=new THREE.Group();ch.props=props;ch.grp.add(props);
  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Pp=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
- const place=(n,fn)=>{const arr=[];for(let i=0;i<n;i++){const lx=r()*CH,lz=r()*CH,h=heightAt(cx*CH+lx,cz*CH+lz);if(h<0.6)continue;const sl=Math.abs(heightAt(cx*CH+lx+1,cz*CH+lz)-h)+Math.abs(heightAt(cx*CH+lx,cz*CH+lz+1)-h);const o=fn(lx,h,lz,sl);if(o)arr.push(o)}return arr};
+ const place=(n,fn)=>{const arr=[];for(let i=0;i<n;i++){const lx=r()*CH,lz=r()*CH,h=heightAt(cx*CH+lx,cz*CH+lz);if(h<0.6)continue;if(typeof lfBare==='function'&&lfBare(cx*CH+lx,cz*CH+lz))continue;const sl=Math.abs(heightAt(cx*CH+lx+1,cz*CH+lz)-h)+Math.abs(heightAt(cx*CH+lx,cz*CH+lz+1)-h);const o=fn(lx,h,lz,sl);if(o)arr.push(o)}return arr};
  const IC=new THREE.Color();const inst=(geo,mat,list,shadow=true,tint)=>{if(!list.length)return null;const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((o,i)=>{Q.setFromAxisAngle(UP,o.ry);S.setScalar(o.s);if(o.sv)S.set(o.s,o.s*o.sv,o.s);Pp.set(o.x,o.y,o.z);M.compose(Pp,Q,S);im.setMatrixAt(i,M);if(tint){IC.setHSL(tint[0]+(hash2(i,o.x|0,3)-.5)*tint[1],tint[2],tint[3]+(hash2(o.z|0,i,4)-.5)*tint[4]);im.setColorAt(i,IC)}});im.castShadow=shadow;im.receiveShadow=true;im.computeBoundingSphere();props.add(im);return im};
  const conT=['schist','gneiss','alpine','granite','pegmatite'].includes(k);ch.col=[];ch.trees=[];
  const trees=place(Math.round(70*veg),(x,y,z,sl)=>sl>1.4||y>46?null:{x,y:y-0.25,z,ry:r()*6.28,s:0.75+r()*0.8,v:Math.floor(r()*3),con:conT?r()<0.85:r()<0.15});
@@ -2159,13 +2160,13 @@ function renderViewUI(){const g=VW.gen;const top=$('#vtop');const lab=VW.mode!==
  {const sh=innerHeight<=500&&VW.mode!=='inspect';if(sh)VW.cam.setViewOffset(innerWidth,innerHeight,innerWidth*0.2,innerHeight*0.12,innerWidth,innerHeight);else if(VW.cam.view)VW.cam.clearViewOffset()}$('#vlabel').innerHTML=specLabel(g);const T=$('#vtools');T.style.display=lab?'block':'none';if(lab)renderLabTools()}
 function closeViewer(){VW.ctl.enabled=false;VW.brushMesh.visible=false;VW.facetPlane.visible=false;GU.uUV.value=0;GU.uInc.value=0;if(VW.spec){VW.scene.remove(VW.spec);disposeObj(VW.spec);VW.spec=null}setMode(VW.ret||'world');if(VW.onClose)VW.onClose();VW.onClose=null;saveGame()}
 const STREAKC={'흰색':'#f4f4f2','무색':'#f4f4f2','흑색':'#202022','녹흑':'#2a3326','흑회':'#3a3a3e','적갈색':'#8a3a28','금황색':'#d8a830','은백색':'#c8c8c8','동적색':'#b86a3a','녹색':'#4a8a4a','청색':'#4a6ab8','주황':'#e0783a','황색':'#e0c040','갈색':'#7a5a3a','흑갈':'#3a2a1e','납회색':'#707478','회녹색':'#6a7a6a','청회':'#6a7488','적자':'#8a2a3a','황갈':'#a87a3a','연녹':'#a8c8a0','담청':'#a8c8e0','담황':'#e8dca0','갈적':'#8a3a2a','주홍색':'#d8402a','분홍':'#e8a8b8','백녹색':'#d8e8d0','청록':'#5ab0a8','백-청':'#c8d8f0','갈색-백':'#c8a880','강회':'#606064','청백':'#d0dcf0','담갈색':'#b89878','백색':'#f4f4f2','회색':'#8a8a8a','주석백':'#c0c0c0'};
-const INSTR=[['ultra','초음파 세척기',300000,'틈새 점토 제거(세척 탭)'],['loupe','10배 루페',0,'형태·광택·벽개·내포물 관찰'],['streak','조흔판',0,'조흔색 (경도 7 이하)'],['mohs','모스 경도 세트',0,'긁기 시험 1~10'],['magnet','네오디뮴 자석',0,'자성'],['acid','10% 묽은 염산',0,'탄산염 발포 반응'],['sg','정수압 저울',350000,'비중 = 공기중/(공기중−수중)'],['refr','굴절계',1200000,'굴절률·복굴절 (≤1.81)'],['polar','편광기',450000,'등방성/이방성'],['dichro','다이크로스코프',280000,'다색성'],['spectro','분광기',900000,'흡수 스펙트럼'],['chelsea','첼시 필터',90000,'Cr·Co 발색 판별'],['geiger','가이거 계수기',700000,'방사능'],['gonio','접촉 측각기',400000,'결정계 판별'],['thermal','열전도 테스터',650000,'다이아몬드 판별'],['flame','불꽃 반응(백금선)',120000,'Cu·Sr·Li·Na·K·Ba·Ca·B 원소 색'],['micro','실체 현미경(40×)',1500000,'내포물·벽개 흔적·누대·쌍정 줄무늬'],['water','용해도 시험',0,'물에 녹는 증발암 광물 확인'],['raman','라만 분광기',28000000,'결정 구조 지문 → 확정 동정 (1회 ₩80,000 소모품)'],['refsoft','감정 대조 소프트웨어',2000000,'시험 결과와 일치하는 도감 항목 자동 필터'],['saw','다이아몬드 톱',800000,'정동 절단'],['facet','패싯 머신',4500000,'보석 연마(패싯·카보숑)']];
+const INSTR=[['ultra','초음파 세척기',300000,'틈새 점토 제거(세척 탭)'],['loupe','10배 루페',0,'형태·광택·벽개·내포물 관찰'],['streak','조흔판',0,'조흔색 (경도 7 이하)'],['mohs','모스 경도 세트',0,'긁기 시험 1~10'],['magnet','네오디뮴 자석',0,'자성'],['acid','10% 묽은 염산',0,'탄산염 발포 반응'],['sg','정수압 저울',350000,'비중 = 공기중/(공기중−수중)'],['refr','굴절계',1200000,'굴절률·복굴절 (≤1.81)'],['polar','편광기',450000,'등방성/이방성'],['dichro','다이크로스코프',280000,'다색성'],['spectro','분광기',900000,'흡수 스펙트럼'],['chelsea','첼시 필터',90000,'Cr·Co 발색 판별'],['geiger','가이거 계수기',700000,'방사능'],['gonio','접촉 측각기',400000,'결정계 판별'],['thermal','열전도 테스터',650000,'다이아몬드 판별'],['flame','불꽃 반응(백금선)',120000,'Cu·Sr·Li·Na·K·Ba·Ca·B 원소 색'],['micro','실체 현미경(40×)',1500000,'내포물·벽개 흔적·누대·쌍정 줄무늬'],['water','용해도 시험',0,'물에 녹는 증발암 광물 확인'],['raman','라만 분광기',28000000,'결정 구조 지문 → 확정 동정 (1회 ₩80,000 소모품)'],['refsoft','감정 대조 소프트웨어',2000000,'시험 결과와 일치하는 도감 항목 자동 필터'],['saw','다이아몬드 톱',800000,'정동 절단'],['facet','패싯 머신',4500000,'보석 연마(패싯·카보숑)'],['pmicro','편광현미경 + 박편 제작기',2200000,'30 µm 박편 → 개방/직교 니콜, 재물대 회전, 석고판'],['geochron','연대측정 질량분석기',3500000,'U-Pb · K-Ar · Rb-Sr 동위원소 연대 (1회 ₩150,000)'],['conserv','보존처리 작업대',900000,'안정화·복원 비용 절반'],['gemlab','감별 키트',650000,'염색·접착·가열·코팅·모조품 감별']];
 function hasInstr(k){const it=INSTR.find(i=>i[0]===k);return !it[2]||SAVE.lab[k]}
 function renderLabTools(){const g=VW.gen;const m=MINERALS[g.sp];const T=$('#vtools');g.tests=g.tests||{};
  const tab=VW.tool||'test';
- let h=`<div class="tabs"><button data-t="test" class="${tab==='test'?'on':''}">감정 시험</button><button data-t="clean" class="${tab==='clean'?'on':''}">세척${dirtSum(g)>0.05?' •':''}</button><button data-t="trim" class="${tab==='trim'?'on':''}">트리밍</button><button data-t="sep" class="${tab==='sep'?'on':''}">분리</button><button data-t="facet" class="${tab==='facet'?'on':''}">세공</button><button data-t="etc" class="${tab==='etc'?'on':''}">기타</button></div>`;
+ let h=`<div class="tabs"><button data-t="test" class="${tab==='test'?'on':''}">감정 시험</button><button data-t="clean" class="${tab==='clean'?'on':''}">세척${dirtSum(g)>0.05?' •':''}</button><button data-t="trim" class="${tab==='trim'?'on':''}">트리밍</button><button data-t="sep" class="${tab==='sep'?'on':''}">분리</button><button data-t="facet" class="${tab==='facet'?'on':''}">세공</button><button data-t="res" class="${tab==='res'?'on':''}">연구${(unstableInfo(g)&&!g.stab)?' ⚠':''}</button><button data-t="etc" class="${tab==='etc'?'on':''}">기타</button></div>`;
  if(tab==='test'){
-  h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">`+INSTR.filter(i=>!['saw','facet','refsoft','ultra'].includes(i[0])).map(i=>`<button class="sm" data-x="${i[0]}" ${hasInstr(i[0])?'':'disabled title="상점에서 구매"'}>${i[1]}${hasInstr(i[0])?'':' 🔒'}</button>`).join('')+`</div>`;
+  h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">`+INSTR.filter(i=>!['saw','facet','refsoft','ultra','pmicro','geochron','conserv','gemlab'].includes(i[0])).map(i=>`<button class="sm" data-x="${i[0]}" ${hasInstr(i[0])?'':'disabled title="상점에서 구매"'}>${i[1]}${hasInstr(i[0])?'':' 🔒'}</button>`).join('')+`</div>`;
   if(VW.tool2==='mohs')h+=`<h3>경도 픽 선택</h3><div class="row">${[1,2,3,4,5,6,7,8,9,10].map(k=>`<button class="sm" data-mh="${k}">${k}</button>`).join('')}</div>`;
   h+=`<h3>시험 결과</h3><div style="font-size:12.5px">${Object.entries(g.tests).filter(([k])=>!/V$/.test(k)).map(([k,v])=>`<div style="padding:3px 0;border-bottom:1px solid var(--line)"><b style="font-weight:500">${esc((INSTR.find(i=>i[0]===k)||[0,k])[1])}</b> — ${v.html||esc(v.t)}</div>`).join('')||'<span style="color:var(--mut)">아직 시험하지 않았습니다.</span>'}</div>`;
   const nT=Object.keys(g.tests).length;const cands=candidates(g);const soft=SAVE.lab.refsoft;
@@ -2189,7 +2190,8 @@ function renderLabTools(){const g=VW.gen;const m=MINERALS[g.sp];const T=$('#vtoo
   <p style="font-size:12.5px">면 수 ${(g.cut?g.cut.planes.length:0)} · 잔존 중량 ${g.ct?g.ct.toFixed(2)+' ct':'-'} · 광택 ${(((g.polish||0))*100).toFixed(0)}%</p>`}}
  if(tab==='etc'){h+=`<label>표본 이름 <input id="nm" value="${esc(g.name||'')}" maxlength="40" style="width:100%"></label><div class="row" style="margin-top:6px"><button class="sm" id="fav">${g.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button></div>`}
  if(tab==='clean')h+=cleanTabHTML(g);
- T.innerHTML=h;
+ if(tab==='res')h+=researchTabHTML(g);
+ T.innerHTML=h;if(tab==='res')bindResearch(T,g);
  T.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{VW.tool=b.dataset.t;VW.tool2=null;renderLabTools()});
  T.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>runTest(b.dataset.x));T.querySelectorAll('[data-mh]').forEach(b=>b.onclick=()=>runTest('mohs',+b.dataset.mh));
  const hbq=T.querySelector('#hbq');if(hbq){const draw=()=>{VW.hbq=hbq.value;const q=hbq.value.trim().toLowerCase();const soft=SAVE.lab.refsoft;let L=soft&&!q?candidates(g):MINERALS.filter(x=>!q||(x.ko+x.en+x.formula).toLowerCase().includes(q));L=L.slice(0,40);
@@ -2458,7 +2460,7 @@ function mktTick(){// called every 20 s: mean reversion + noise (offline); onlin
 function refreshDealer(force){if(!force&&Date.now()-MKT.t<10*60*1000&&MKT.dealer.length)return;MKT.t=Date.now();const r=mulberry(Date.now()%1e9);MKT.dealer=[];
  for(let i=0;i<10;i++){const p=pick(r,PROV);const env=pick(r,[...p.envs]);const g=genSpecimen({r,prov:p,env,method:pick(r,['mine','surface','pocket']),T:p.T,P:p.P,el:p.el,loc:'딜러'});if(!g)continue;g.ident=true;g.method='shop';if(r()<0.4&&g.mx<0)g.size=+(g.size*1.4).toFixed(1);MKT.dealer.push({g,price:Math.round(specimenValue(g,MKT.idx)*1.35/100)*100})}
  MKT.reqs=[];for(let i=0;i<5;i++){const m=pick(r,MINERALS.filter(m=>m.rar<=4));MKT.reqs.push({id:uid(),sp:m.id,min:Math.round(10+r()*40),mult:+(1.5+r()*1.2).toFixed(2),who:pick(r,['국립과학관','대학 지질학과','개인 수집가 K','보석 디자이너','광물 동호회','자연사 박물관'])})}}
-function sellToDealer(g,quiet){if(SAVE.gallery.items.some(i=>i.gid===g.id)){if(!quiet)toast('전시 중인 표본은 먼저 회수하세요');return 0}const v=specimenValue(g,MKT.idx);let pay=v;if(g.guess&&g.guess!==g.sp){pay=Math.round(v*0.6);if(!quiet)toast('딜러가 오감정을 바로잡았습니다 (감액)')}
+function sellToDealer(g,quiet){if(g.fake&&!g.fakeKnown){g.fakeKnown=1;if(!quiet)toast(`딜러 감정: ${FAKES[g.fake].ko}! — ${FAKES[g.fake].tell}`,1)}if(SAVE.gallery.items.some(i=>i.gid===g.id)){if(!quiet)toast('전시 중인 표본은 먼저 회수하세요');return 0}const v=specimenValue(g,MKT.idx);let pay=v;if(g.guess&&g.guess!==g.sp){pay=Math.round(v*0.6);if(!quiet)toast('딜러가 오감정을 바로잡았습니다 (감액)')}
  pay=Math.round(pay*repBonus());addMoney(pay);SAVE.inv=SAVE.inv.filter(x=>x!==g);tradeImpact(MINERALS[g.sp].en,pay,-1);if(!quiet){toast(`${displayName(g)} 판매: ${fmtMoney(pay)}`,1);saveGame()}return pay}
 function sellPrice(g){const v=specimenValue(g,MKT.idx);return Math.round((g.guess&&g.guess!==g.sp?v*0.6:v)*repBonus())}
 function oreValue(o){const mv=oreMineralValue(o.ore);return Math.round(o.kg*o.grade*oreTyp(o.ore)*mv.v*mv.ev*(MKT.ore[o.ore]||1))}
@@ -2478,15 +2480,17 @@ function invList(filterFn){let L=SAVE.inv.slice();if(INV.q){const q=INV.q.toLowe
  if(INV.filter==='unid')L=L.filter(g=>!g.ident);if(INV.filter==='fav')L=L.filter(g=>g.fav);if(INV.filter==='gem')L=L.filter(g=>g.cut||g.cab);if(INV.filter==='geode')L=L.filter(g=>g.geode);
  if(filterFn)L=L.filter(filterFn);const s=INV.sort;L.sort((a,b)=>s==='v'?specimenValue(b,MKT.idx)-specimenValue(a,MKT.idx):s==='s'?b.size-a.size:s==='n'?displayName(a).localeCompare(displayName(b)):b.t-a.t);return L}
 function invCards(L,act){return L.slice(0,300).map(g=>`<div class="card ${(INV.multi?INV.pick.has(g.id):INV.sel===g.id)?'sel':''}" data-g="${g.id}">${INV.multi&&!act?`<span class="ck">${INV.pick.has(g.id)?'✓':''}</span>`:''}<div class="sw" style="${swatch(g)}"></div><div><b>${g.fav?'★ ':''}${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)} · ${({surface:'노면',pan:'패닝',geode:'정동',mine:'채굴',pocket:'포켓',shop:'구매',market:'거래'})[g.method]||''}${SAVE.gallery.items.some(i=>i.gid===g.id)?' · 전시중':''}</small></div><div class="price">${fmtMoney(specimenValue(g,MKT.idx))}${act?`<br><button class="sm" data-a="${g.id}">${act}</button>`:''}</div></div>`).join('')+(L.length>300?`<p style="color:var(--mut)">외 ${L.length-300}점 (검색으로 좁히세요)</p>`:'')}
+// Korean/Japanese IME: don't re-render while a syllable is still being composed, or the half-typed jamo get committed/duplicated
+function imeInput(el,cb){let comp=false;el.addEventListener('compositionstart',()=>{comp=true});el.addEventListener('compositionend',()=>{comp=false;cb()});el.addEventListener('input',e=>{if(comp||e.isComposing)return;cb()})}
 function invToolbar(){return `<div class="row" style="margin-bottom:8px"><input id="iq" placeholder="검색" value="${esc(INV.q)}" style="flex:1"><select id="isort"><option value="t">최근</option><option value="v">가치순</option><option value="s">크기순</option><option value="n">이름순</option></select></div>
  <div class="tabs">${[['all','전체'],['unid','미확인'],['fav','즐겨찾기'],['gem','보석'],['geode','정동']].map(([k,n])=>`<button class="sm ${INV.filter===k?'on':''}" data-f="${k}">${n}</button>`).join('')}</div>`}
-function bindInvToolbar(B,re){const q=B.querySelector('#iq');if(!q)return;q.oninput=()=>{INV.q=q.value;re();setTimeout(()=>{const n=$('#iq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},0)};const s=B.querySelector('#isort');s.value=INV.sort;s.onchange=()=>{INV.sort=s.value;re()};B.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{INV.filter=b.dataset.f;re()})}
+function bindInvToolbar(B,re){const q=B.querySelector('#iq');if(!q)return;imeInput(q,()=>{INV.q=q.value;re();setTimeout(()=>{const n=$('#iq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},0)});const s=B.querySelector('#isort');s.value=INV.sort;s.onchange=()=>{INV.sort=s.value;re()};B.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{INV.filter=b.dataset.f;re()})}
 function renderPanel(arg){const B=$('#pbody');const T=$('#ptitle');const re=()=>renderPanel(arg);
  if(PANEL==='inv'){T.textContent=`창고 · ${SAVE.inv.length}점`;const L=invList();const g=SAVE.inv.find(x=>x.id===INV.sel);
   let h='';if(INV.multi){let tot=0,cnt=0;for(const x of SAVE.inv)if(INV.pick.has(x.id)){tot+=sellPrice(x);cnt++}
    h+=`<div class="p msel" style="padding:10px;margin-bottom:8px;position:sticky;top:0;z-index:2"><b>${cnt}점 선택</b> · 딜러 판매가 합계 <span class="price">${fmtMoney(tot)}</span><div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="sm" id="mall">보이는 목록 전체 선택</button><button class="sm" id="mnone">선택 해제</button><button class="pri" id="msell" ${cnt?'':'disabled'}>선택한 ${cnt}점 판매</button><button class="sm" id="mexit">닫기</button></div><div style="font-size:11.5px;color:var(--mut);margin-top:4px">전체 선택 시 즐겨찾기(★)와 전시 중인 표본은 빠집니다.</div></div>`}
   else if(g){h+=`<div class="p" style="padding:10px;margin-bottom:8px"><b>${esc(g.name||displayName(g))}</b><div class="row" style="margin-top:6px"><button class="sm" id="iv">자세히</button><button class="sm" id="il">연구실</button><button class="sm" id="isell">딜러에 판매 ${fmtMoney(g.guess&&g.guess!==g.sp?specimenValue(g,MKT.idx)*0.6:specimenValue(g,MKT.idx))}</button>${NET.on?'<button class="sm" id="ilist">가판대 등록</button>':''}<button class="sm" id="idel">폐기</button></div></div>`}
-  h+=`<h3>재료 · 주괴</h3>${(SAVE.goldDust||0)>0?`<div class="row" style="justify-content:space-between"><span>✨ 사금 병 ${(SAVE.goldDust).toFixed(1)} mg (≈${fmtMoney(Math.round(SAVE.goldDust/1000*METAL.Au.p*evMetal('Au')))})</span><button class="sm" id="sgold">금은방에 팔기</button></div>`:''}<div style="font-size:12.5px;line-height:1.7">${Object.entries(MATK).map(([k,n])=>`${n} ${(SAVE.mat||{})[k]||0}`).join(' · ')}</div>${ingotSummary()}`;
+  h+=fossilListHTML();h+=`<h3>재료 · 주괴</h3>${(SAVE.goldDust||0)>0?`<div class="row" style="justify-content:space-between"><span>✨ 사금 병 ${(SAVE.goldDust).toFixed(1)} mg (≈${fmtMoney(Math.round(SAVE.goldDust/1000*METAL.Au.p*evMetal('Au')))})</span><button class="sm" id="sgold">금은방에 팔기</button></div>`:''}<div style="font-size:12.5px;line-height:1.7">${Object.entries(MATK).map(([k,n])=>`${n} ${(SAVE.mat||{})[k]||0}`).join(' · ')}</div>${ingotSummary()}`;
   h+=`<h3>광석 자루 · 제련소 판매</h3>`+(SAVE.ores.length?SAVE.ores.map((o,i)=>`<div class="row" style="justify-content:space-between"><span>${esc(MBY[o.ore]?.ko||o.ore)} 광석 ${o.kg} kg (품위 ${oreGradeText(o)})</span><span class="price">${fmtMoney(oreValue(o))}</span></div>`).join('')+`<button class="sm" id="sellore" style="margin-top:4px">광석 전부 판매</button>`:'<p style="color:var(--mut);font-size:12.5px">없음 — 광맥을 채굴하면 금속 광석이 모입니다.</p>');
   h+=`<div class="row" style="justify-content:space-between;align-items:center"><h3>표본</h3>${INV.multi?'':'<button class="sm" id="mstart">여러 개 골라 팔기</button>'}</div>`+invToolbar()+invCards(L);const sc=B.scrollTop;B.innerHTML=h;B.scrollTop=sc;bindInvToolbar(B,re);
   B.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(INV.multi){const id=c.dataset.g;const it=SAVE.inv.find(x=>x.id===id);if(it&&SAVE.gallery.items.some(i=>i.gid===id)){toast('전시 중인 표본은 팔 수 없습니다');return}INV.pick.has(id)?INV.pick.delete(id):INV.pick.add(id)}else INV.sel=c.dataset.g;re()});
@@ -2496,7 +2500,7 @@ function renderPanel(arg){const B=$('#pbody');const T=$('#ptitle');const re=()=>
    B.querySelector('#msell').onclick=()=>{const list=SAVE.inv.filter(x=>INV.pick.has(x.id));let tot=0;for(const x of list)tot+=sellPrice(x);
     modal(`<h3 style="margin-top:0">${list.length}점을 딜러에게 팝니다</h3><p>예상 수령액 <b class="price">${fmtMoney(tot)}</b></p><p style="font-size:12.5px;color:var(--mut)">한꺼번에 팔면 해당 광물들의 시세가 조금씩 내려갑니다. 되돌릴 수 없습니다.</p><div class="row"><button class="pri" id="mok">판매</button><button id="mno">취소</button></div>`,M=>{M.querySelector('#mno').onclick=closeModal;M.querySelector('#mok').onclick=()=>{let got=0,n=0;for(const x of list){const p=sellToDealer(x,true);if(p){got+=p;n++}}INV.pick.clear();INV.multi=false;closeModal();saveGame();toast(`${n}점 판매: ${fmtMoney(got)}`,1);re()}})}}
   if(g){B.querySelector('#iv').onclick=()=>{VW.ret=MODE;closePanel();openViewer(g,'inspect')};B.querySelector('#il').onclick=()=>{VW.ret=MODE;closePanel();openViewer(g,'lab')};B.querySelector('#isell').onclick=()=>{sellToDealer(g);INV.sel=null;re()};B.querySelector('#idel').onclick=()=>{if(SAVE.gallery.items.some(i=>i.gid===g.id))return toast('전시 중');SAVE.inv=SAVE.inv.filter(x=>x!==g);INV.sel=null;re()};const li=B.querySelector('#ilist');if(li)li.onclick=()=>listDialog(g)}
-  B.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const m=b.dataset.sell;const g=ingotTotal(m);const v=Math.round(g*METAL[m].p*evMetal(m));SAVE.ingots=SAVE.ingots.filter(i=>i.m!==m);addMoney(v);toast(`${METAL[m].ko} 주괴 판매 ${fmtMoney(v)}`,1);re()});
+  bindFossilList(B);B.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const m=b.dataset.sell;const g=ingotTotal(m);const v=Math.round(g*METAL[m].p*evMetal(m));SAVE.ingots=SAVE.ingots.filter(i=>i.m!==m);addMoney(v);toast(`${METAL[m].ko} 주괴 판매 ${fmtMoney(v)}`,1);re()});
   const sgd=B.querySelector('#sgold');if(sgd)sgd.onclick=()=>{sellGoldDust();re()};const so=B.querySelector('#sellore');if(so)so.onclick=()=>{let t=0;for(const o of SAVE.ores){const v=oreValue(o);t+=v;MKT.ore[o.ore]=clamp((MKT.ore[o.ore]||1)*(1-0.002*o.kg/100),0.4,3);if(NET.on)NET.send({t:'ore',ore:o.ore,kg:o.kg})}SAVE.ores=[];addMoney(t);toast(`제련소 판매 ${fmtMoney(t)}`,1);re()}}
  else if(PANEL==='lab'){T.textContent='연구실 — 표본 선택';B.innerHTML=`<p style="font-size:12.5px;color:var(--mut)">감정 시험, 트리밍, 분리, 정동 절단, 패싯 세공을 할 표본을 고르세요.</p>`+invToolbar()+invCards(invList(),'열기');bindInvToolbar(B,re);B.querySelectorAll('.card').forEach(c=>c.onclick=()=>{const g=SAVE.inv.find(x=>x.id===c.dataset.g);VW.ret=MODE;closePanel();openViewer(g,'lab')})}
  else if(PANEL==='gal'){T.textContent='전시장';B.innerHTML=`<p>내 전시장: 표본 ${SAVE.gallery.items.length}점 · 가구 ${SAVE.gallery.furn.length}개</p><button class="pri" id="genter">내 전시장 입장</button>${NET.on?`<h3>다른 플레이어의 전시장</h3>${NET.players.length?NET.players.map(p=>`<div class="row" style="justify-content:space-between"><span>${esc(p.name)}</span><button class="sm" data-vis="${esc(p.id)}">방문</button></div>`).join(''):'<p style="color:var(--mut)">접속 중인 플레이어 없음</p>'}`:'<p style="font-size:12.5px;color:var(--mut)">온라인 서버에 접속하면 다른 플레이어의 전시장을 방문할 수 있습니다.</p>'}`;
@@ -2517,7 +2521,7 @@ function renderBuild(B,T){T.textContent='건설 · 작업';const M=SAVE.mat||{};
  <div class="row" style="margin:8px 0"><button class="sm" id="bplank">판재 만들기 (통나무 1 → 판재 4)</button><button class="sm" id="bchar">목탄 굽기 (통나무 2 → 목탄 3 kg)</button></div>
  <h3>설치 (현재 위치 앞)</h3>
  <div class="card" data-b="adit"><div class="sw" style="background:#2a2420"></div><div><b>갱도 입구</b><small>내 땅에만 · ${fmtMoney(BUILD.adit[1])}</small></div><div></div></div>
- ${[['시설',v=>!v.cat&&!v.road],['장식',v=>v.cat==='deco'],['길·도로',v=>v.road]].map(([nm,f])=>`<h3>${nm}</h3>`+Object.entries(STRUCT).filter(([k,v])=>v.where.includes('world')&&f(v)).map(([k,v])=>`<div class="card" data-b="${k}"><div class="sw" style="background:#5a4a38"></div><div><b>${v.ko}</b><small>${v.desc} · ${Object.entries(v.req).map(([a,b])=>MATK[a]+' '+b).join(', ')}${v.cost?' · '+fmtMoney(v.cost):''}${v.own?' · 땅 주인만':''}${v.ing?' · '+Object.entries(v.ing).map(([m,g])=>METAL[m].ko+' '+g/1000+'kg').join(''):''}</small></div><div></div></div>`).join('')).join('')}
+ ${[['시설',v=>!v.cat&&!v.road],['노천광',v=>v.cat==='pit'],['장식',v=>v.cat==='deco'],['길·도로',v=>v.road]].map(([nm,f])=>`<h3>${nm}</h3>`+Object.entries(STRUCT).filter(([k,v])=>v.where.includes('world')&&f(v)).map(([k,v])=>`<div class="card" data-b="${k}"><div class="sw" style="background:#5a4a38"></div><div><b>${v.ko}</b><small>${v.desc} · ${Object.entries(v.req).map(([a,b])=>MATK[a]+' '+b).join(', ')}${v.cost?' · '+fmtMoney(v.cost):''}${v.own?' · 땅 주인만':''}${v.ing?' · '+Object.entries(v.ing).map(([m,g])=>METAL[m].ko+' '+g/1000+'kg').join(''):''}</small></div><div></div></div>`).join('')).join('')}
  <h3>설치된 시설 (근처)</h3>${placedListHTML()}
  <p style="font-size:12px;color:var(--mut)">목재는 도끼로 나무를 베어 얻습니다. 석재·석회석·점토는 갱도 굴진과 노두 채석, 규사는 패닝에서 모입니다. 갱도 안 지보·트레이는 건설 도구 + Q로 선택합니다.</p>`;
  B.querySelector('#bplank').onclick=()=>{if(matUse({log:1})){matAdd('plank',4);renderPanel()}};B.querySelector('#bchar').onclick=()=>{if(matUse({log:2})){matAdd('charcoal',3);renderPanel()}};
@@ -2602,8 +2606,8 @@ function netConnect(){if(!netAvailable())return;const url=(location.protocol==='
  ws.onclose=()=>{saveGame();if(NET.on)toast('서버 연결이 끊겼습니다. 5초 후 재접속…');NET.on=false;for(const[k,o]of NET.others){o.obj.parent&&o.obj.parent.remove(o.obj)}NET.others.clear();setTimeout(netConnect,5000)};
  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}netMsg(m)}}
 function galleryPayload(){return{furn:SAVE.gallery.furn,items:SAVE.gallery.items.map(i=>({...i,gen:SAVE.inv.find(g=>g.id===i.gid)})).filter(i=>i.gen)}}
-function netMsg(m){if(landNetMsg(m))return;if(terraNet(m))return;switch(m.t){
- case 'welcome':NET.on=true;NET.id=m.id;NET.epoch=m.epoch;NET.terra=m.terra||{};terraRefresh();for(const k of [...chunks.keys()])terraRebuild(k);HC.clear();if(m.seed&&m.seed!==SAVE.seed){SAVE.seed=m.seed;WSEED=hashStr(m.seed);provCache.clear();for(const[k,ch]of chunks)disposeChunk(ch,WORLD.scene);chunks.clear();genQueue=[];HC.clear();SAVE.spawn=findSpawn();PL.obj.position.set(SAVE.spawn[0],SAVE.spawn[1]+0.5,SAVE.spawn[2]);SAVE.picked={};placePlaza();grassCenter.set(1e9,0,0)}
+function netMsg(m){if(landNetMsg(m))return;if(terraNet(m))return;if(m.t==='exp'){if(m.id!==NET.id)expInvite(m);return}switch(m.t){
+ case 'welcome':NET.on=true;NET.id=m.id;NET.epoch=m.epoch;NET.terra=m.terra||{};terraRefresh();for(const k of [...chunks.keys()])terraRebuild(k);HC.clear();if(m.seed&&m.seed!==SAVE.seed){SAVE.seed=m.seed;WSEED=hashStr(m.seed);provCache.clear();for(const[k,ch]of chunks)disposeChunk(ch,WORLD.scene);chunks.clear();genQueue=[];HC.clear();SAVE.spawn=findSpawn();lfReset();PL.obj.position.set(SAVE.spawn[0],SAVE.spawn[1]+0.5,SAVE.spawn[2]);SAVE.picked={};placePlaza();grassCenter.set(1e9,0,0)}
   Object.assign(MKT.idx,m.prices||{});for(const k in m.hist||{})MKT.hist[k]=m.hist[k];Object.assign(MKT.ore,m.ore||{});NET.lands=m.lands||{};MKT.listings=m.listings||[];NET.players=(m.players||[]).filter(p=>p.id!==NET.id);toast(`온라인 서버 접속 · 월드 시드 "${SAVE.seed}" · 접속자 ${NET.players.length+1}명`,1);netRestore(m);$('#chat').style.display='block';break;
  case 'players':NET.players=m.list.filter(p=>p.id!==NET.id);break;
  case 'pos':{if(m.id===NET.id)break;let o=NET.others.get(m.id);if(!o){o={obj:makeCharacter({vest:'#2a7ac8',hat:'#3a3a3a'}),tag:nameTag(m.name||'?'),last:m};o.obj.add(o.tag);NET.others.set(m.id,o)}o.target=m;o.name=m.name;o.scene=m.scene;const sc=netSceneFor(m.scene);if(sc&&o.obj.parent!==sc){sc.add(o.obj)}if(!sc&&o.obj.parent)o.obj.parent.remove(o.obj);break}
@@ -2724,7 +2728,7 @@ function revealCard(g){const m=MINERALS[g.sp];const e=document.createElement('di
 function nearestOutcrop(){const p=PL.obj.position;const[cx,cz]=PL.chunk();const ch=chunks.get(chunkKey(cx,cz));if(!ch||!ch.outcrops)return null;let best=null,bd=3.8;ch.outcrops.forEach((o,i)=>{const d=Math.hypot(cx*CH+o.x-p.x,cz*CH+o.z-p.z)-o.s*1.6;if(d<bd){bd=d;best={ch,o,i}}});return best}
 function nearAdit(){const p=PL.obj.position;for(const a of WORLD.adits.children){if(a.position.distanceTo(p)<3.2)return a}return null}
 function nearStall(){if(!WORLD.stalls)return null;const p=PL.obj.position;for(const s of WORLD.stalls){const w=s.getWorldPosition(new THREE.Vector3());if(w.distanceTo(p)<2.2)return s}return null}
-function worldInteract(){if(MOTO.riding){motoDismount();return}if(nearMoto()){motoMount();return}{const mt=nearMeteor();if(mt){pickMeteor(mt);return}const ex=nearExposed();if(ex){takeExposed(ex);return}}const st=nearStruct();if(st){if(st.type==='tray')openTray(st);else if(st.type==='furnace')furnaceUI();else if(st.type==='anvil')openPanel('forge');else if(st.type==='crate'){if(st.k)collectCrate(st.k)}else if(['sensor','siren','camera','bunk','office','sign'].includes(st.type)){const[cx,cz]=(st.k||'0,0').split(',').map(Number);MAPSEL={cx,cz};openPanel('map')}return}
+function worldInteract(){if(MOTO.riding){motoDismount();return}if(earthInteract())return;if(nearMoto()){motoMount();return}{const mt=nearMeteor();if(mt){pickMeteor(mt);return}const ex=nearExposed();if(ex){takeExposed(ex);return}}const st=nearStruct();if(st){if(st.type==='tray')openTray(st);else if(st.type==='furnace')furnaceUI();else if(st.type==='anvil')openPanel('forge');else if(st.type==='crate'){if(st.k)collectCrate(st.k)}else if(['sensor','siren','camera','bunk','office','sign'].includes(st.type)){const[cx,cz]=(st.k||'0,0').split(',').map(Number);MAPSEL={cx,cz};openPanel('map')}return}
  if(PL.carry&&WORLD.shed&&WORLD.shed.position.distanceTo(PL.obj.position)<4){const g=PL.carry;setCarry(null);SAVE.inv.push(g);toast(`대형 표본을 창고에 넣었습니다: ${displayName(g)}`,1);saveGame();return}
  const dr=nearDropped();if(dr){pickDropped(dr);return}
  const a=nearAdit();if(a){aditInteract(a);return}if(nearMarketGate()){enterMarket();return}
@@ -2765,8 +2769,8 @@ function aditMesh(ill,name){if(name&&!ill)ill=name;const isIll=ill===true;// adi
  for(let i=0;i<11;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.06,0.14),wood);s.position.set(0,0.03,-3.4+i*0.56);s.receiveShadow=true;g.add(s)}
  // spoil heap of broken rock beside the entrance
  const sp=new THREE.Mesh(icoBlob(mulberry(9),2,0.35,2.5,9),rockMaterial(RBY.Granite,0.3,0.03));sp.scale.set(1.3,0.45,1.1);sp.position.set(2.4,0.05,1.3);sp.castShadow=sp.receiveShadow=true;g.add(sp);
- if(!isIll){const sign=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.34,0.04),new THREE.MeshStandardMaterial({map:textTex(typeof ill==='string'?ill:'갱도'),roughness:0.8}));sign.position.set(0,2.62,0.2);g.add(sign)}
- const lan=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.14,0.09),new THREE.MeshStandardMaterial({color:'#3a3a3a',emissive:'#ffb860',emissiveIntensity:1.5}));lan.position.set(0.62,1.75,0.2);g.add(lan);
+ if(!isIll){const sign=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.34,0.04),new THREE.MeshStandardMaterial({map:textTex(typeof ill==='string'?ill:'갱도'),roughness:0.8}));sign.position.set(0,3.18,0.47);g.add(sign)}
+ aditDress(g,isIll);
  return g}
 function nearestNugget(){const p=PL.obj.position;const[cx,cz]=PL.chunk();let best=null;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx+dx,cz+dz));if(!ch||!ch.nuggets)continue;for(const n of ch.nuggets){if(floatTaken(ch,n.i,'n'))continue;const d=Math.hypot(ch.cx*CH+n.x-p.x,ch.cz*CH+n.z-p.z);if(!best||d<best.d)best={ch,n,d}}}return best&&best.d<14?best:null}
 function digNugget(nn){const{ch,n}=nn;SAVE.picked[chunkKey(ch.cx,ch.cz)+'n'+n.i]=Date.now();const r=mulberry(n.seed);const info=ch.info;const desert=info.p.k==='desert';const auZone=goldSource(ch.cx,ch.cz)>0.4;
@@ -2859,7 +2863,7 @@ function updatePlayer(dt){if(MOTO.riding){motoUpdate(dt);if(MOTO.riding)return}c
    const[cx0,cz0]=PL.chunk();for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx0+dx,cz0+dz));if(!ch||!ch.col)continue;for(const c of ch.col){const ddx=p.x-c.x,ddz=p.z-c.z,d=Math.hypot(ddx,ddz),R=c.r+0.3;if(d<R&&d>1e-4){p.x=c.x+ddx/d*R;p.z=c.z+ddz/d*R}}}
    for(const a of WORLD.adits.children){// adit hill, spoil heap: solid (the portal itself stays open for the E prompt)
     for(const[lx,lz,R]of[[0,-3.3,3.05],[2.4,1.3,1.0],[-1.6,-0.6,0.9],[1.6,-0.6,0.9]]){const w=a.localToWorld(_tmpV.set(lx,0,lz));const dx=p.x-w.x,dz=p.z-w.z,d=Math.hypot(dx,dz);if(d<R+0.3&&d>1e-4){p.x=w.x+dx/d*(R+0.3);p.z=w.z+dz/d*(R+0.3)}}}
-   if(jailed()){const jp=jailPos();p.x=clamp(p.x,jp.x-1.6,jp.x+1.6);p.z=clamp(p.z,jp.z-1.6,jp.z+1.6)}else if(bannedAt(p.x,p.z)){if(bannedAt(_ox,_oz))ejectFromBan();else{p.x=_ox;p.z=_oz}}
+   colPush(p,0.3);if(jailed()){const jp=jailPos();p.x=clamp(p.x,jp.x-1.6,jp.x+1.6);p.z=clamp(p.z,jp.z-1.6,jp.z+1.6)}else if(bannedAt(p.x,p.z)){if(bannedAt(_ox,_oz))ejectFromBan();else{p.x=_ox;p.z=_oz}}
    g=heightFast(p.x,p.z);const wd=SEA-g;if(wd>1.35){PL.swim=true;g=SEA-1.3;PL.vel.y=Math.max(PL.vel.y,0)}}
   if(MODE==='gal'){for(const f of GAL.furn){const bb=f.userData.bb||(f.userData.bb=new THREE.Box3().setFromObject(f));const e=0.3;if(p.x>bb.min.x-e&&p.x<bb.max.x+e&&p.z>bb.min.z-e&&p.z<bb.max.z+e){const ox=Math.min(p.x-(bb.min.x-e),(bb.max.x+e)-p.x),oz=Math.min(p.z-(bb.min.z-e),(bb.max.z+e)-p.z);if(ox<oz)p.x=p.x-(bb.min.x-e)<(bb.max.x+e)-p.x?bb.min.x-e:bb.max.x+e;else p.z=p.z-(bb.min.z-e)<(bb.max.z+e)-p.z?bb.min.z-e:bb.max.z+e}}}
   if(MODE==='gal'){p.x=clamp(p.x,-GW/2+0.4,GW/2-0.4);p.z=clamp(p.z,-GD/2+0.4,GD/2-0.4)}if(p.y<=g){p.y=g;PL.vel.y=0;PL.onGround=true}else PL.onGround=p.y-g<0.05}
@@ -2928,12 +2932,12 @@ function frame(){requestAnimationFrame(frame);const now=performance.now();let dt
   const sh=WORLD.sun.shadow.camera;WORLD.sun.shadow.needsUpdate=true;
   if(WORLD.night){const eye=PL.obj.position.clone().add(new THREE.Vector3(0,1.7,0));const d=new THREE.Vector3();camera.getWorldDirection(d);WORLD.head.position.copy(eye);WORLD.head.target.position.copy(eye).addScaledVector(d,10)}
   updateUVGlow(dt);detectorUpdate(dt);chopUpdate(dt);updFalling(dt);
-  if(!MOTO.riding){let pr='';const _st=nearStruct();if(nearMoto())pr='E: 🏍 오토바이 타기';else if(nearExposed())pr='E: 바위에서 결정 떼어내기';else if(nearMeteor())pr='E: 운석 줍기';else if(_st)pr='E: '+STRUCT[_st.type].ko;else if(PL.carry&&WORLD.shed&&WORLD.shed.position.distanceTo(PL.obj.position)<4)pr='E: 대형 표본 창고에 넣기';else if(nearDropped())pr='E: 표본 들기';else if(PL.tool==='axe'&&nearestTree())pr='좌클릭(길게): 벌목';else if(nearAdit())pr='E: 갱도 들어가기';else if(nearMarketGate())pr='E: 광물시장 들어가기';else{const n=nearestFloat(2.4);if(n)pr='E: 표본 줍기';else if(PL.tool==='pan'){const wd=waterDepth(PL.obj.position.x,PL.obj.position.z);pr=wd>0.08&&wd<1.4?'좌클릭: 패닝 시작':'물가로 가세요'}else if(PL.tool==='hammer'&&nearestOutcrop())pr='좌클릭: 노두 두드리기';else if(PL.tool==='hammer'&&nearestBoulder())pr='좌클릭: 바위 깨기'}if(!pr&&PL.tool==='shovel')pr=shovelPrompt();setPrompt(pr)};
+  if(!MOTO.riding){let pr='';const _st=nearStruct();if(nearMoto())pr='E: 🏍 오토바이 타기';else if(nearExposed())pr='E: 바위에서 결정 떼어내기';else if(nearMeteor())pr='E: 운석 줍기';else if(_st)pr='E: '+STRUCT[_st.type].ko;else if(PL.carry&&WORLD.shed&&WORLD.shed.position.distanceTo(PL.obj.position)<4)pr='E: 대형 표본 창고에 넣기';else if(nearDropped())pr='E: 표본 들기';else if(PL.tool==='axe'&&nearestTree())pr='좌클릭(길게): 벌목';else if(nearAdit())pr='E: 갱도 들어가기';else if(nearMarketGate())pr='E: 광물시장 들어가기';else{const n=nearestFloat(2.4);if(n)pr='E: 표본 줍기';else if(PL.tool==='pan'){const wd=waterDepth(PL.obj.position.x,PL.obj.position.z);pr=wd>0.08&&wd<1.4?'좌클릭: 패닝 시작':'물가로 가세요'}else if(PL.tool==='hammer'&&nearestOutcrop())pr='좌클릭: 노두 두드리기';else if(PL.tool==='hammer'&&nearestBoulder())pr='좌클릭: 바위 깨기'}if(!pr){const ep=earthPrompt();if(ep)pr=ep}if(!pr&&PL.tool==='shovel')pr=shovelPrompt();setPrompt(pr)};
   miniT+=dt;if(miniT>0.4){miniT=0;drawMini();updHUD()}stallT+=dt;if(stallT>5){stallT=0;if(NET.on&&WORLD._lc!==MKT.listings.length+':'+(MKT.listings[0]||{}).id){WORLD._lc=MKT.listings.length+':'+(MKT.listings[0]||{}).id;refreshStalls()}buildAdits()}}
  if(MODE==='mine'){mineUpdate(dt);miniT+=dt;if(miniT>0.4){miniT=0;updHUD()}}
  if(MODE==='gal'){galUpdate(dt);galInspectTick()}if(MODE==='mkt')mktHallUpdate(dt);
  if(MODE==='view'){VW.ctl.update();updateRuler();if(VW.spec&&VW.autoRot)VW.spec.rotation.y+=dt*0.2}
- updDust(dt);netUpdate(dt);msTick(dt);motoPlace();terraTick(dt);placeTick(dt);lampPoolTick(dt);window._flT=(window._flT||0)+dt;if(window._flT>0.5){window._flT=0;flashBtn()}bgmUpdate();fragTick(dt);furnaceUpdate(dt);
+ updDust(dt);netUpdate(dt);msTick(dt);motoPlace();terraTick(dt);placeTick(dt);earthTick(dt);pitTick(dt);colTick(dt);lampPoolTick(dt);window._flT=(window._flT||0)+dt;if(window._flT>0.5){window._flT=0;flashBtn()}bgmUpdate();fragTick(dt);furnaceUpdate(dt);
  mktT+=dt;if(mktT>20){mktT=0;mktTick()}saveT+=dt;if(saveT>8){saveT=0;(window.requestIdleCallback||setTimeout)(()=>{saveGame();cloudSave()},{timeout:2000})}
  bloomPass.enabled=OPT.bloom;composer.render(dt);dynRes(dt)}
 // ---------- boot ----------
@@ -3009,6 +3013,10 @@ const STRUCT={tray:{ko:'표본 트레이',req:{plank:3},desc:'표본 임시 보�
  flag:{ko:'깃대',req:{plank:1},ing:{Fe:800},desc:'바람에 날리는 광구 깃발',where:'world',cat:'deco'},
  crystal:{ko:'수정 조형물',req:{stone:10},cost:250000,desc:'대좌 위의 거대한 수정 군집',where:'world',cat:'deco'},
  barrels:{ko:'나무통 더미',req:{plank:5},desc:'쌓아 둔 나무통과 상자',where:'world',cat:'deco'},
+ openpit:{ko:'노천광 채굴장',req:{},cost:20000000,own:1,cat:'pit',desc:'반경 24 m 계단식 노천 채굴장을 굴착 (설치 시 지형이 파임) — 굴착기·덤프트럭이 있으면 2분마다 광석 자동 생산',where:'world'},
+ excavator:{ko:'굴착기',req:{},cost:7000000,own:1,cat:'pit',desc:'노천광 45 m 안에 두면 채굴 (최대 2대 효과)',where:'world'},
+ dumptruck:{ko:'덤프트럭',req:{},cost:5000000,own:1,cat:'pit',desc:'광석 운반 — 채굴장을 돌며 실어 나름 (최대 3대 효과)',where:'world'},
+ crusher:{ko:'파쇄·선광 플랜트',req:{},cost:4000000,own:1,cat:'pit',desc:'광석 품위 ×1.35',where:'world'},
  path:{ko:'흙길 (4 m)',req:{soil:6},desc:'평평한 땅에 까는 다져진 흙길',where:'world',road:1},
  gravel:{ko:'자갈길 (4 m)',req:{stone:4,soil:2},desc:'배수가 좋은 자갈 포장',where:'world',road:1},
  road:{ko:'포장도로 (4 m)',req:{stone:6},cost:120000,desc:'아스팔트 2차선 도로 조각 — 이어 깔면 자동으로 이어 붙음',where:'world',road:1},
@@ -3016,7 +3024,7 @@ const STRUCT={tray:{ko:'표본 트레이',req:{plank:3},desc:'표본 임시 보�
 function structMesh(type){const g=new THREE.Group();const wood=PM2.wood,stoneM=new THREE.MeshStandardMaterial({color:'#7a6e62',roughness:0.95}),brick=new THREE.MeshStandardMaterial({color:'#9a5a3a',roughness:0.9}),iron=new THREE.MeshStandardMaterial({color:'#3a3c40',metalness:0.8,roughness:0.45});
  const add=(geo,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;g.add(me);return me};
  if(type==='tray'){add(new THREE.BoxGeometry(1.0,0.06,0.6),wood,0,0.5,0);for(const[x,z]of[[-0.45,-0.25],[0.45,-0.25],[-0.45,0.25],[0.45,0.25]])add(new THREE.BoxGeometry(0.06,0.5,0.06),wood,x,0.25,z);for(const[x,z,w,d]of[[0,-0.29,1,0.03],[0,0.29,1,0.03],[-0.49,0,0.03,0.6],[0.49,0,0.03,0.6]])add(new THREE.BoxGeometry(w,0.08,d),wood,x,0.57,z);add(new THREE.BoxGeometry(0.94,0.01,0.54),new THREE.MeshStandardMaterial({color:'#2a2622',roughness:1}),0,0.535,0)}
- if(STRUCT[type]&&STRUCT[type].road){roadMesh(g,type);g.userData.struct=type;return g}if(DECO_MESH[type]){DECO_MESH[type](g);g.userData.struct=type;return g}if(type==='furnace'){archFurnace(g);g.userData.struct=type;return g}if(type==='anvil'){archAnvil(g);g.userData.struct=type;return g}if(type==='office'){archOffice(g);g.userData.struct=type;return g}if(type==='bunk'){archBunk(g);g.userData.struct=type;return g}
+ if(STRUCT[type]&&STRUCT[type].road){roadMesh(g,type);g.userData.struct=type;return g}if(DECO_MESH[type]){DECO_MESH[type](g);g.userData.struct=type;return g}if(PIT_MESH[type]){PIT_MESH[type](g);g.userData.struct=type;return g}if(type==='furnace'){archFurnace(g);g.userData.struct=type;return g}if(type==='anvil'){archAnvil(g);g.userData.struct=type;return g}if(type==='office'){archOffice(g);g.userData.struct=type;return g}if(type==='bunk'){archBunk(g);g.userData.struct=type;return g}
  if(type==='furnace'){const b=add(new THREE.CylinderGeometry(0.75,0.95,1.9,14,1,true),brick,0,0.95,0);b.material=brick.clone();b.material.side=THREE.DoubleSide;add(new THREE.CylinderGeometry(0.98,1.0,0.25,14),stoneM,0,0.12,0);add(new THREE.CylinderGeometry(0.3,0.5,0.6,10),brick,0,2.15,0);
   const mouth=add(new THREE.BoxGeometry(0.4,0.35,0.12),new THREE.MeshStandardMaterial({color:'#ff7a2a',emissive:'#ff5a10',emissiveIntensity:0}),0,0.45,0.9);g.userData.mouth=mouth;
   const bel=add(new THREE.BoxGeometry(0.5,0.18,0.7),new THREE.MeshStandardMaterial({color:'#5a3a22',roughness:0.7}),1.1,0.4,0.2);add(new THREE.CylinderGeometry(0.05,0.05,0.6,8),iron,0.75,0.4,0.25).rotation.z=Math.PI/2;
@@ -3337,7 +3345,7 @@ function renderLands(B,T){T.textContent='토지 목록';const me=ME();const[pc,p
   if(!NET.on)h+=`<p>오프라인에서는 다른 플레이어가 없습니다. (오프라인에서는 전과가 있으면 가끔 익명 신고가 들어옵니다.)</p>`;
   else h+=(NET.players.length?NET.players.map(p=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${esc(p.name)}</span><button class="sm" data-rp="${esc(p.id)}">신고</button></div>`).join(''):'<p>접속자 없음</p>')}
  B.innerHTML=h;B.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{LTAB=b.dataset.lt;renderPanel()});
- const lq=B.querySelector('#lq');if(lq)lq.oninput=()=>{LQ=lq.value;renderPanel();setTimeout(()=>{const n=$('#lq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},0)};
+ const lq=B.querySelector('#lq');if(lq)imeInput(lq,()=>{LQ=lq.value;renderPanel();setTimeout(()=>{const n=$('#lq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},0)});
  B.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>travelTo(c.dataset.go));B.querySelectorAll('[data-ren]').forEach(b=>b.onclick=e=>{e.stopPropagation();renameDialog(b.dataset.ren)});
  B.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{if(Date.now()-(SAVE.lastReport||0)<10*60e3){toast('신고는 10분에 한 번만 할 수 있습니다');return}SAVE.lastReport=Date.now();NET.send({t:'reportp',pid:b.dataset.rp});toast('신고를 접수했습니다…')})}
 function travelTo(k){if(jailed()){toast('수감 중에는 이동할 수 없습니다');return}if(MODE!=='world'){toast('바깥(월드)에서만 이동할 수 있습니다');return}if(PL.carry){toast('대형 표본을 든 채로는 이동할 수 없습니다');return}
@@ -3490,7 +3498,7 @@ function renderEcon(B,T){T.textContent='경제 · 활동';const tabs=[['news','�
  B.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const g=SAVE.inv.find(x=>x.id===b.dataset.sh);if(g)enterShow(g)});
 }
 // ---------- periodic ----------
-let _econT=0,_econSlow=0;function econUpdate(dt){auctionTick();meteorTick(dt);_econT+=dt;if(_econT<5)return;_econT=0;newsTick();customerTick(5);_econSlow++;if(_econSlow===1)bankRefund();if(_econSlow%6===0){achCheck();dividendTick()}}
+let _econT=0,_econSlow=0;function econUpdate(dt){auctionTick();meteorTick(dt);_econT+=dt;if(_econT<5)return;_econT=0;newsTick();if(typeof decayTick==='function')decayTick();customerTick(5);_econSlow++;if(_econSlow===1)bankRefund();if(_econSlow%6===0){achCheck();dividendTick()}}
 
 // buy / sell any number of shares (not just fixed steps or "sell all")
 function stockDialog(s,side){const hld=(SAVE.stocks||{})[s.co]||{n:0,cost:0};const buy=side==='b';
@@ -3604,7 +3612,7 @@ function initMarketHall(){if(MH.scene)return;const s=new THREE.Scene();MH.scene=
  const banner=new THREE.Mesh(new THREE.BoxGeometry(8,1.1,0.1),new THREE.MeshStandardMaterial({map:textTex('광물시장'),roughness:0.7}));banner.position.set(0,5.2,-D/2+0.3);s.add(banner);
  // stall slots: 3 aisles of 6, facing the aisles
  MH.slots=[];for(const[z,face]of[[2.5,1],[10.5,-1],[-2.5,-1],[-10.5,1]])for(const i of[2,1,3,0,4])MH.slots.push({x:-16+i*8,z,face});
- MH.root=new THREE.Group();s.add(MH.root)}
+ MH.root=new THREE.Group();s.add(MH.root);buildShady()}
 function stallMesh(st){const g=new THREE.Group();const hue=(hashStr(st.id)%360)/360;const cloth=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(hue,0.45,0.32),roughness:0.95}),wood=new THREE.MeshStandardMaterial({color:'#7a5534',roughness:0.8}),awn=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(hue,0.55,0.55),roughness:0.9,side:THREE.DoubleSide});
  const add=(geo,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;g.add(me);return me};
  add(new THREE.BoxGeometry(3.2,0.08,1.2),wood,0,0.86,0);add(new THREE.BoxGeometry(3.24,0.8,1.24),cloth,0,0.44,0.0);
@@ -3638,7 +3646,7 @@ function mkUI(){let u=$('#mkth');if(!u){u=document.createElement('div');u.id='mk
 // ---------- interaction ----------
 function nearHallItem(){const p=PL.obj.position;let best=null,bd=2.3;for(const e of MH.items){const w=e.o.getWorldPosition(new THREE.Vector3());const d=Math.hypot(w.x-p.x,w.z-p.z);if(d<bd){bd=d;best=e}}return best}
 function nearMyStall(){const p=PL.obj.position;const s=MH.stalls.find(s=>s.mine);return s&&Math.hypot(s.slot.x-p.x,s.slot.z-p.z)<3.2?s:null}
-function mktInteract(){const p=PL.obj.position;if(p.z>MH.D/2-3&&Math.abs(p.x)<2.5){exitMarket();return}const e=nearHallItem();if(e){hallItemDialog(e);return}if(nearMyStall()){openPanel('stall');return}}
+function mktInteract(){const p=PL.obj.position;if(p.z>MH.D/2-3&&Math.abs(p.x)<2.5){exitMarket();return}if(nearShady()){openShady();return}const e=nearHallItem();if(e){hallItemDialog(e);return}if(nearMyStall()){openPanel('stall');return}}
 function hallItemDialog(e){const{s,it}=e;const g=it.gen;
  modal(`<h3 style="margin-top:0">${esc(displayName(g))}</h3><p style="font-size:12.5px;color:var(--mut)">${esc(s.title)} · ${fmtSize(g.size)}${g.ident?'':' · 미동정'}</p><p>판매가 <b class="price">${fmtMoney(it.price)}</b>${g.ident?` <small style="color:var(--mut)">(추정 시세 ${fmtMoney(specimenValue(g,MKT.idx))})</small>`:''}</p><div class="row"><button id="hv">3D로 자세히 보기</button>${s.mine?`<button id="hr">회수</button>`:`<button class="pri" id="hb">구매</button>`}<button id="hc">닫기</button></div>`,
   b=>{b.querySelector('#hc').onclick=closeModal;b.querySelector('#hv').onclick=()=>{closeModal();VW.ret='mkt';openViewer(g,'inspect',{readonly:true})};
@@ -3665,8 +3673,8 @@ let _custT=0;function customerTick(dt){if(NET.on||!(SAVE.myStall||[]).length)ret
   if(Math.random()<p){SAVE.myStall.splice(i,1);const net=Math.round(e.price*0.95);addMoney(net);tradeImpact(MINERALS[e.gen.sp].en,e.price,1);toast(`🛒 손님이 내 가판대에서 ${displayName(e.gen)}을(를) ${fmtMoney(e.price)}에 사 갔습니다 (수수료 제외 ${fmtMoney(net)})`,1);sfxSafe('cash');saveGame();if(MODE==='mkt')rebuildHall();break}}}
 // per-frame in the hall
 let _hallT=0;function mktHallUpdate(dt){hallQueueTick();_hallT+=dt;if(_hallT>3){_hallT=0;rebuildHall()}
- const p=PL.obj.position;let pr='';if(p.z>MH.D/2-3&&Math.abs(p.x)<2.5)pr='E: 광물시장 나가기';else{const e=nearHallItem();if(e)pr=e.s.mine?`E: 내 표본 (${fmtMoney(e.it.price)})`:`E: 보기·구매 ${fmtMoney(e.it.price)}`;else if(nearMyStall())pr='E: 내 가판대 관리'}setPrompt(pr)}
-function hallCollide(p){const W=MH.W,D=MH.D;p.x=clamp(p.x,-W/2+0.6,W/2-0.6);p.z=clamp(p.z,-D/2+0.6,D/2-0.6);for(const c of MH.col){const e=0.35;if(Math.abs(p.x-c.x)<c.hw+e&&Math.abs(p.z-c.z)<c.hd+e){const ox=c.hw+e-Math.abs(p.x-c.x),oz=c.hd+e-Math.abs(p.z-c.z);if(ox<oz)p.x+=Math.sign(p.x-c.x||1)*ox;else p.z+=Math.sign(p.z-c.z||1)*oz}}}
+ const p=PL.obj.position;let pr='';if(p.z>MH.D/2-3&&Math.abs(p.x)<2.5)pr='E: 광물시장 나가기';else if(nearShady())pr='E: 🕵️ 떠돌이 표본상 — 싸게 팝니다 (진품 보장 없음)';else{const e=nearHallItem();if(e)pr=e.s.mine?`E: 내 표본 (${fmtMoney(e.it.price)})`:`E: 보기·구매 ${fmtMoney(e.it.price)}`;else if(nearMyStall())pr='E: 내 가판대 관리'}setPrompt(pr)}
+function hallCollide(p){const W=MH.W,D=MH.D;if(MH.shady){const c={x:MH.shady.position.x,z:MH.shady.position.z,hw:1.4,hd:0.8};const e=0.35;if(Math.abs(p.x-c.x)<c.hw+e&&Math.abs(p.z-c.z)<c.hd+e){const ox=c.hw+e-Math.abs(p.x-c.x),oz=c.hd+e-Math.abs(p.z-c.z);if(ox<oz)p.x+=Math.sign(p.x-c.x||1)*ox;else p.z+=Math.sign(p.z-c.z||1)*oz}}p.x=clamp(p.x,-W/2+0.6,W/2-0.6);p.z=clamp(p.z,-D/2+0.6,D/2-0.6);for(const c of MH.col){const e=0.35;if(Math.abs(p.x-c.x)<c.hw+e&&Math.abs(p.z-c.z)<c.hd+e){const ox=c.hw+e-Math.abs(p.x-c.x),oz=c.hd+e-Math.abs(p.z-c.z);if(ox<oz)p.x+=Math.sign(p.x-c.x||1)*ox;else p.z+=Math.sign(p.z-c.z||1)*oz}}}
 
 // ================= HAMMERING SURFACE BOULDERS (needs a geologist's hammer from the shop) =================
 // Splitting a boulder sometimes exposes crystals on the fresh face — usually a little larger than loose surface finds.
@@ -3954,7 +3962,7 @@ function motoUpdate(dt){if(MODE!=='world'){motoDismount();return}if(!MOTO.pos)MO
  const[cx0,cz0]=PL.chunk();let hit=0;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx0+dx,cz0+dz));if(!ch||!ch.col)continue;for(const c of ch.col){const ddx=p.x-c.x,ddz=p.z-c.z,d=Math.hypot(ddx,ddz),R=c.r+0.45;if(d<R&&d>1e-4){p.x=c.x+ddx/d*R;p.z=c.z+ddz/d*R;hit=Math.max(hit,Math.abs(MOTO.v))}}}
  for(const a of WORLD.adits.children){for(const[lx,lz,R]of[[0,-3.3,3.05],[2.4,1.3,1.0]]){const w=a.localToWorld(_tmpV.set(lx,0,lz));const dx=p.x-w.x,dz=p.z-w.z,d=Math.hypot(dx,dz);if(d<R+0.45&&d>1e-4){p.x=w.x+dx/d*(R+0.45);p.z=w.z+dz/d*(R+0.45);hit=Math.max(hit,Math.abs(MOTO.v))}}}
  if(hit>2){MOTO.v*=-0.25;shake=Math.max(shake,Math.min(0.5,hit/30));sfx('dig');if(hit>14)toast('💥 쿵! 조심해서 운전하세요')}else if(hit)MOTO.v*=0.6;
- if(bannedAt(p.x,p.z)){p.x=ox;p.z=oz;MOTO.v=0}
+ {const bx=p.x,bz=p.z;colPush(p,0.5);const pd=Math.hypot(p.x-bx,p.z-bz);if(pd>0.01){if(Math.abs(MOTO.v)>4){shake=Math.max(shake,0.3);sfx('dig')}MOTO.v*=pd>0.05?-0.2:0.7}}if(bannedAt(p.x,p.z)){p.x=ox;p.z=oz;MOTO.v=0}
  // ride the ground: pitch to the slope, lean into turns
  const g=heightFast(p.x,p.z);const pt=-Math.atan2(gyF-gyB,1.4);MOTO.pitch=lerp(MOTO.pitch,pt,Math.min(1,dt*8));MOTO.lean=lerp(MOTO.lean,clamp(turn*sv*0.05,-0.5,0.5),Math.min(1,dt*5));
  const B=MOTO.mesh;B.position.set(p.x,g,p.z);B.rotation.set(MOTO.pitch,MOTO.h,MOTO.lean);MOTO.spin+=MOTO.v*dt/0.375;B.userData.wf.rotation.x=MOTO.spin;B.userData.wr.rotation.x=MOTO.spin;B.userData.wf.rotation.y=clamp(-turn*0.25,-0.45,0.45);
@@ -4004,22 +4012,24 @@ function boxW(w,h,d){const g=new THREE.BoxGeometry(w,h,d);const uv=g.attributes.
 function gableW(w,h,d){const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return g}
 function archKit(g){const add=(geo,m,x,y,z,ry=0,rx=0,rz=0)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.rotation.set(rx,ry,rz);me.castShadow=me.receiveShadow=true;g.add(me);return me};const box=(w,h,d,m,x,y,z,ry,rx,rz)=>add(boxW(w,h,d),m,x,y,z,ry,rx,rz);return{add,box}}
 // pitched roof: two thick slabs meeting at the ridge, with overhang; returns ridge height
-function archRoof(K,m,w,d,y,pitch,over=0.35){const half=w/2+over;const L=half/Math.cos(pitch);const rise=half*Math.tan(pitch);for(const s of[-1,1]){K.box(L+0.04,0.12,d+over*2,m,s*half/2,y+rise/2,0,0,0,-s*pitch)}K.box(0.2,0.16,d+over*2+0.04,ARCH.mat.beam||AM().beam,0,y+rise+0.04,0);return rise}
+function archRoof(K,m,w,d,y,pitch,over=0.35,zc=0){// two slabs whose UNDERSIDE runs from the ridge through the wall-top edge and on past it as eaves
+ const t=0.12,rise=(w/2)*Math.tan(pitch),half=w/2+over,L=half/Math.cos(pitch)+0.02;for(const s of[-1,1]){const cx=s*half/2,cy=y+rise-(half/2)*Math.tan(pitch);const nx=s*Math.sin(pitch),ny=Math.cos(pitch);K.box(L,t,d+over*2,m,cx+nx*t/2,cy+ny*t/2,zc,0,0,-s*pitch)}
+ K.box(0.22,0.14,d+over*2+0.04,ARCH.mat.beam||AM().beam,0,y+rise+t/Math.cos(pitch)-0.02,zc);return rise}
 function archWindow(K,M,x,y,z,w,h,ry=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;const k=archKit(g);k.box(w,h,0.04,M.win,0,0,0);k.box(w+0.16,0.08,0.1,M.trim,0,h/2+0.04,0.02);k.box(w+0.24,0.07,0.18,M.trim,0,-h/2-0.04,0.05);for(const s of[-1,1])k.box(0.08,h,0.08,M.trim,s*(w/2+0.04),0,0.02);return g}
 function archLantern(M){const g=new THREE.Group();const k=archKit(g);k.box(0.04,0.04,0.32,M.iron,0,0.25,0.16);k.box(0.18,0.03,0.18,M.iron,0,0.22,0.32);k.box(0.14,0.2,0.14,M.glow,0,0.1,0.32);k.box(0.2,0.03,0.2,M.iron,0,-0.01,0.32);const c=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.1,4),M.iron);c.position.set(0,0.28,0.32);c.rotation.y=Math.PI/4;g.add(c);return g}
 
 // ---------- mineral market hall (entrance front faces +z; stalls are inside the hall scene) ----------
 function makePlaza(){const g=new THREE.Group();WORLD.stalls=[];const M=AM();const K=archKit(g);const W=10,D=7,H=4.4,Z=-3.6;
- K.box(W+0.6,0.6,D+0.6,M.stone,0,0.3,Z);// plinth
+ K.box(W+0.6,3.6,D+0.6,M.stone,0,-1.2,Z);// plinth runs deep so the hall never floats on a slope
  K.box(W,H,D,M.brick,0,0.6+H/2,Z);
  for(const x of[-W/2,W/2])for(const zz of[Z-D/2,Z+D/2])K.box(0.5,H+0.1,0.5,M.stone,x,0.6+H/2,zz);// quoins
  K.box(W+0.3,0.25,D+0.3,M.trim,0,0.6+H+0.12,Z);// cornice
  const gy=0.6+H+0.25;for(const zz of[Z-D/2+0.01,Z+D/2-0.01]){const gb=K.add(gableW(W,W/2*Math.tan(0.52),0.3),M.brick,0,gy,zz)}
- archRoof(K,M.slate,W,D,gy,0.52,0.45);
+ archRoof(K,M.slate,W,D,gy,0.52,0.45,Z);
  // round gable window with a pick emblem glow
  const rw=new THREE.Mesh(new THREE.CircleGeometry(0.55,24),M.win);rw.position.set(0,gy+1.15,Z+D/2+0.17);g.add(rw);const rr=new THREE.Mesh(new THREE.TorusGeometry(0.58,0.07,8,28),M.trim);rr.position.copy(rw.position);g.add(rr);
  // portico: steps, columns, entablature, arched doorway
- for(let i=0;i<3;i++)K.box(4.6-i*0.4,0.2,1.6-i*0.4,M.stone,0,0.1+i*0.2,0.9-i*0.2);
+ K.box(4.6,1.6,1.6,M.stone,0,-0.6,0.9);for(let i=1;i<3;i++)K.box(4.6-i*0.4,0.2,1.6-i*0.4,M.stone,0,0.1+i*0.2,0.9-i*0.2);
  for(const x of[-1.75,1.75]){const col=K.add(new THREE.CylinderGeometry(0.2,0.24,3.4,16),M.trim,x,2.3,0.55);K.box(0.56,0.22,0.56,M.stone,x,0.71,0.55);K.box(0.6,0.2,0.6,M.trim,x,4.05,0.55)}
  K.box(4.3,0.5,1.3,M.trim,0,4.4,0.2);K.box(4.5,0.1,1.45,M.stone,0,4.7,0.2);
  const sg=K.add(new THREE.BoxGeometry(3.6,0.62,0.06),new THREE.MeshStandardMaterial({map:textTex('광물시장'),roughness:0.6}),0,4.4,0.87);
@@ -4038,7 +4048,7 @@ function makePlaza(){const g=new THREE.Group();WORLD.stalls=[];const M=AM();cons
 
 // ---------- specimen shed (door faces +z) ----------
 function makeShed(){const g=new THREE.Group();const M=AM();const K=archKit(g);const W=5.2,D=4.2,H=2.8;
- K.box(W+0.3,0.3,D+0.3,M.stone,0,0.15,0);K.box(W,H,D,M.plank,0,0.3+H/2,0);
+ K.box(W+0.3,2.3,D+0.3,M.stone,0,-0.85,0);K.box(W,H,D,M.plank,0,0.3+H/2,0);
  for(const x of[-W/2,W/2])for(const z of[-D/2,D/2])K.box(0.18,H,0.18,M.beam,x,0.3+H/2,z);
  const gy=0.3+H;for(const z of[-D/2,D/2])K.add(gableW(W,W/2*Math.tan(0.42),0.12),M.plank,0,gy,z);archRoof(K,M.corr,W,D,gy,0.42,0.4);
  // big double doors with Z-bracing on a track
@@ -4051,7 +4061,7 @@ function makeShed(){const g=new THREE.Group();const M=AM();const K=archKit(g);co
  return g}
 
 // ---------- land buildings ----------
-function archOffice(g){const M=AM();const K=archKit(g);const W=4.2,D=3.2,H=2.6;K.box(W+0.3,0.35,D+0.3,M.stone,0,0.17,0);K.box(W,H,D,M.plank,0,0.35+H/2,0);
+function archOffice(g){const M=AM();const K=archKit(g);const W=4.2,D=3.2,H=2.6;K.box(W+0.3,2.35,D+0.3,M.stone,0,-0.83,0);K.box(W,H,D,M.plank,0,0.35+H/2,0);
  for(const x of[-W/2,W/2])for(const z of[-D/2,D/2])K.box(0.16,H,0.16,M.trim,x,0.35+H/2,z);
  const gy=0.35+H;for(const z of[-D/2,D/2])K.add(gableW(W,W/2*Math.tan(0.55),0.1),M.plank,0,gy,z);archRoof(K,M.shingle,W,D,gy,0.55,0.35);
  K.box(0.45,1.6,0.45,M.brick,1.2,gy+1.0,-0.6);K.box(0.55,0.08,0.55,M.stone,1.2,gy+1.82,-0.6);
@@ -4059,7 +4069,7 @@ function archOffice(g){const M=AM();const K=archKit(g);const W=4.2,D=3.2,H=2.6;K
  K.box(W,0.15,1.3,M.plankDark,0,0.42,D/2+0.65);for(const x of[-W/2+0.15,W/2-0.15])K.box(0.14,2.2,0.14,M.beam,x,1.5,D/2+1.2);K.box(W+0.3,0.08,1.5,M.corr,0,2.65,D/2+0.72,0,0.18);
  K.box(0.95,1.95,0.06,M.plankDark,0,1.33,D/2+0.02);K.box(1.1,0.1,0.1,M.trim,0,2.33,D/2+0.04);for(const x of[-1.35,1.35])g.add(archWindow(K,M,x,1.6,D/2+0.02,0.8,0.8));g.add(archWindow(K,M,W/2+0.01,1.6,0,0.9,0.8,Math.PI/2));
  const l=archLantern(M);l.position.set(0.75,2.1,D/2);g.add(l)}
-function archBunk(g){const M=AM();const K=archKit(g);const W=3.6,D=2.8,H=2.2;K.box(W+0.2,0.3,D+0.2,M.stone,0,0.15,0);K.box(W,H,D,M.plankDark,0,0.3+H/2,0);
+function archBunk(g){const M=AM();const K=archKit(g);const W=3.6,D=2.8,H=2.2;K.box(W+0.2,2.3,D+0.2,M.stone,0,-0.85,0);K.box(W,H,D,M.plankDark,0,0.3+H/2,0);
  const gy=0.3+H;for(const z of[-D/2,D/2])K.add(gableW(W,W/2*Math.tan(0.5),0.1),M.plankDark,0,gy,z);archRoof(K,M.corr,W,D,gy,0.5,0.3);
  K.box(0.85,1.85,0.06,M.plank,0.8,1.22,D/2+0.02);g.add(archWindow(K,M,-0.8,1.5,D/2+0.02,0.7,0.6));
  K.add(new THREE.CylinderGeometry(0.09,0.09,1.2,10),M.iron,-1.1,gy+0.9,-0.5);K.add(new THREE.ConeGeometry(0.18,0.15,10),M.iron,-1.1,gy+1.55,-0.5);
@@ -4078,6 +4088,26 @@ function archAnvil(g){const M=AM();const K=archKit(g);K.add(new THREE.CylinderGe
  const s=new THREE.Shape();s.moveTo(-0.3,0);s.lineTo(0.22,0);s.quadraticCurveTo(0.46,0.02,0.52,0.12);s.lineTo(0.22,0.16);s.lineTo(-0.3,0.16);s.closePath();const ag=new THREE.ExtrudeGeometry(s,{depth:0.18,bevelEnabled:true,bevelSize:0.012,bevelThickness:0.012,bevelSegments:2});ag.translate(0,0,-0.09);K.add(ag,M.iron,0,0.72,0);
  K.box(0.3,0.16,0.14,M.iron,0,0.64,0);K.box(0.42,0.06,0.22,M.iron,0,0.6,0);
  const hm=new THREE.Group();hm.position.set(-0.15,0.9,0.05);hm.rotation.set(0,0.4,0);g.add(hm);const kh=archKit(hm);kh.box(0.32,0.03,0.03,M.beam,0.1,0,0);kh.box(0.06,0.06,0.1,M.iron,-0.06,0,0)}
+// ---------- adit portal dressing: squared timber portal, masonry wing walls, gravel apron, cart, lamp house, tools ----------
+function aditDress(g,ill){const M=AM();const K=archKit(g);
+ // portal set: squared posts, heavy cap, header board, knee braces
+ for(const x of[-0.98,0.98]){K.box(0.26,2.7,0.26,M.beam,x,1.35,0.32);K.box(0.32,0.12,0.32,M.stone,x,0.06,0.32)}
+ K.box(2.5,0.3,0.34,M.beam,0,2.82,0.32);for(const s of[-1,1])K.box(0.12,0.75,0.12,M.beam,s*0.72,2.5,0.36,0,0,s*0.75);
+ if(!ill){const hb=K.box(1.9,0.42,0.06,M.plankDark,0,3.18,0.42);}
+ // masonry wing walls stepping down from the portal into the hillside
+ for(const s of[-1,1]){for(let i=0;i<3;i++){const h=2.6-i*0.75;K.box(0.95,h,0.45,M.stone,s*(1.6+i*0.9),h/2-0.25,0.15-i*0.25,s*-0.35)}}
+ // gravel apron the rails run out over
+ K.box(3.4,0.12,4.2,archMat('apron',()=>new THREE.MeshStandardMaterial({map:texGravel(),roughness:1})),0,0.0,2.2);
+ // ore cart parked on the outer rails
+ if(typeof makeCart==='function'){const c=makeCart();c.position.set(0,0.06,3.4);c.rotation.y=Math.PI/2+0.05;c.traverse(o=>{if(o.isMesh)o.castShadow=true});g.add(c)}
+ // lamp house beside the portal
+ const lh=new THREE.Group();lh.position.set(-3.6,0,2.4);lh.rotation.y=0.35;g.add(lh);const kl=archKit(lh);kl.box(1.6,2.1,1.4,M.plank,0,1.05,0);kl.box(1.8,1.6,0.1,M.plank,0,0.8,0,0,0,0);kl.box(0.7,1.6,0.05,M.plankDark,0.3,0.85,0.72);
+ kl.add(gableW(1.6,0.5,1.4),M.plank,0,2.1,0,Math.PI/2);archRoof(kl,M.corr,1.6,1.4,2.1,0.5,0.25);const ls=archLantern(M);ls.position.set(-0.5,1.6,0.7);lh.add(ls);
+ // tool rack with leaning pick & shovel, warning sign, timber cribbing pile
+ const tr=new THREE.Group();tr.position.set(1.75,0,1.2);g.add(tr);const kt=archKit(tr);kt.box(0.08,1.2,0.08,M.beam,-0.4,0.6,0);kt.box(0.08,1.2,0.08,M.beam,0.4,0.6,0);kt.box(0.95,0.07,0.07,M.beam,0,1.05,0);
+ for(const[k,x]of[['pick',-0.18],['shovel',0.18]]){const t=toolMesh(k);t.rotation.set(-Math.PI/2+0.25,0,0);t.position.set(x,1.12,0.05);t.scale.setScalar(1.2);tr.add(t)}
+ const ws=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.44),new THREE.MeshStandardMaterial({map:(()=>{const c=document.createElement('canvas');c.width=256;c.height=180;const x=c.getContext('2d');x.fillStyle='#f2c230';x.fillRect(0,0,256,180);x.strokeStyle='#1a1a1a';x.lineWidth=12;x.strokeRect(6,6,244,168);x.fillStyle='#1a1a1a';x.font='800 46px "IBM Plex Sans KR",sans-serif';x.textAlign='center';x.fillText('⚠ 출입주의',128,80);x.font='600 30px "IBM Plex Sans KR",sans-serif';x.fillText('낙반 위험 · 안전모',128,135);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})(),roughness:0.6}));ws.position.set(-1.25,1.55,0.47);g.add(ws);
+ for(let i=0;i<4;i++)for(let j=0;j<3-i%2;j++){const b=K.box(1.6,0.18,0.18,M.beam,2.9,0.09+i*0.18,1.9+j*0.3-(i%2)*0.15+(i%2?0.3:0),i%2?Math.PI/2:0);if(i%2){b.position.set(2.6+j*0.3,0.09+i*0.18,2.2)}}}
 
 // ================= NATURE: trees, leaves, bark (higher quality) =================
 // Broadleaf trees grow a flared, curving trunk with two orders of branches and leaf clusters at the twig tips;
@@ -4137,7 +4167,8 @@ var TERRA_ANY=false;
 function terraMap(){if(typeof NET!=='undefined'&&NET.on)return NET.terra||(NET.terra={});if(typeof SAVE!=='undefined'&&SAVE)return SAVE.terra||(SAVE.terra={});return null}
 function terraRefresh(){const T=terraMap();TERRA_ANY=!!T&&Object.keys(T).length>0}
 function terraV(T,gx,gz){const cx=Math.floor(gx/64),cz=Math.floor(gz/64);const o=T[cx+','+cz];if(!o)return 0;return o[(gz-cz*64)*64+(gx-cx*64)]||0}
-function heightAt(x,z){const h=heightAtBase(x,z);if(!TERRA_ANY)return h;const T=terraMap();if(!T)return h;const gx=Math.floor(x),gz=Math.floor(z),fx=x-gx,fz=z-gz;
+function heightNoTerra(x,z){return heightAtBase(x,z)+(typeof landformDelta==='function'?landformDelta(x,z):0)}
+function heightAt(x,z){const h=heightNoTerra(x,z);if(!TERRA_ANY)return h;const T=terraMap();if(!T)return h;const gx=Math.floor(x),gz=Math.floor(z),fx=x-gx,fz=z-gz;
  const a=terraV(T,gx,gz),b=terraV(T,gx+1,gz),c=terraV(T,gx,gz+1),d=terraV(T,gx+1,gz+1);if(!a&&!b&&!c&&!d)return h;return h+lerp(lerp(a,b,fx),lerp(c,d,fx),fz)}
 // write vertex offsets [[gx,gz,value],...] and rebuild touched chunks
 function terraApply(list,send){const T=terraMap();if(!T||!list.length)return;const touched=new Set(),out={};
@@ -4159,7 +4190,7 @@ function shovelUse(){const n=performance.now();if(n-SHOVEL.t<420)return;SHOVEL.t
  const why=shovelBlocked(c.x,c.z);if(why){toast(why);return}const T=terraMap();const R=1.7,mode=SHOVEL.mode;SAVE.mat=SAVE.mat||{};
  if(mode==='raise'&&!((SAVE.mat.soil||0)>=1)){toast('흙이 없습니다 — 먼저 "깎기"로 흙을 파내세요');return}
  const target=heightFast(p.x,p.z);const list=[];let moved=0;
- for(let gz=Math.floor(c.z-R);gz<=Math.ceil(c.z+R);gz++)for(let gx=Math.floor(c.x-R);gx<=Math.ceil(c.x+R);gx++){const d=Math.hypot(gx-c.x,gz-c.z);if(d>R)continue;const w=Math.exp(-(d*d)/(R*R*0.45));const cur=terraV(T,gx,gz);const base=heightAtBase(gx,gz);let nv=cur;
+ for(let gz=Math.floor(c.z-R);gz<=Math.ceil(c.z+R);gz++)for(let gx=Math.floor(c.x-R);gx<=Math.ceil(c.x+R);gx++){const d=Math.hypot(gx-c.x,gz-c.z);if(d>R)continue;const w=Math.exp(-(d*d)/(R*R*0.45));const cur=terraV(T,gx,gz);const base=heightNoTerra(gx,gz);let nv=cur;
   if(mode==='dig')nv=cur-0.14*w;else if(mode==='raise')nv=cur+0.14*w;else{const h=base+cur;nv=cur+(target-h)*0.45*w}
   nv=clamp(nv,-5,4);if(Math.abs(nv-cur)>0.002){moved+=Math.abs(nv-cur);list.push([gx,gz,nv])}}
  if(!list.length){if(mode==='flat')toast('이미 평평합니다');return}
@@ -4186,7 +4217,7 @@ function roadMesh(g,type){const M=AM();const mat=archMat('rd_'+type,()=>new THRE
  if(type==='path'){for(const s of[-1,1])for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.25,4),new THREE.MeshStandardMaterial({color:'#5d7a3a',roughness:1}));t.position.set(s*(ROAD_W/2-0.05),0.1,-1.4+i*1.4);g.add(t)}}}
 // ---------- placement state ----------
 let PLACEW=null;
-const PLACE_R={office:2.6,bunk:2.2,furnace:1.4,anvil:0.6,crate:1.3,fence:0.4,sign:0.5,lamp:0.4,tray:0.6,camera:0.3,sensor:0.4,siren:0.3,path:1.6,gravel:1.6,road:1.6,bench:0.9,picnic:1.1,planter:1.1,hedge:1.4,stonewall:1.9,streetlamp:0.5,bollard:0.25,signpost:0.4,well:1.0,flag:0.4,crystal:0.8,barrels:1.0};
+const PLACE_R={office:2.6,bunk:2.2,furnace:1.4,anvil:0.6,crate:1.3,fence:0.4,sign:0.5,lamp:0.4,tray:0.6,camera:0.3,sensor:0.4,siren:0.3,path:1.6,gravel:1.6,road:1.6,openpit:20,excavator:2.6,dumptruck:2.2,crusher:2.2,bench:0.9,picnic:1.1,planter:1.1,hedge:1.4,stonewall:1.9,streetlamp:0.5,bollard:0.25,signpost:0.4,well:1.0,flag:0.4,crystal:0.8,barrels:1.0};
 function ghostify(o,ok){o.traverse(m=>{if(!m.isMesh)return;if(!m.userData._orig)m.userData._orig=m.material;m.material=ok?PLACE_MAT.ok:PLACE_MAT.bad})}
 const PLACE_MAT={};
 function startWorldPlace(type,mv){if(MODE!=='world')return;if(MOTO.riding){toast('오토바이에서 내린 뒤 설치하세요');return}const S=STRUCT[type];if(!S)return;if(!S.where.includes('world')){toast('갱도 안에서만 설치할 수 있습니다');return}
@@ -4195,12 +4226,12 @@ function startWorldPlace(type,mv){if(MODE!=='world')return;if(MOTO.riding){toast
  cancelWorldPlace(true);const o=structMesh(type);ghostify(o,true);WORLD.scene.add(o);
  PLACEW={type,o,ry:PL.obj.rotation.y,dist:S.road?3.5:(PLACE_R[type]||1)+1.4,follow:true,x:0,z:0,ok:null,why:null};if(mv){PLACEW.move=mv;PLACEW.follow=false;PLACEW.x=mv.x;PLACEW.z=mv.z;PLACEW.ry=mv.ry;mv._hide=1;buildStructsWorld()}renderPlaceUI();toast(`${S.ko}: 위치·방향을 맞추고 "완료"를 누르세요`,1)}
 function cancelWorldPlace(silent){if(!PLACEW)return;WORLD.scene.remove(PLACEW.o);const mv=PLACEW.move;PLACEW=null;if(mv){delete mv._hide;buildStructsWorld()}const u=$('#wplace');if(u)u.remove();if(!silent)toast('설치를 취소했습니다')}
-function commitWorldPlace(){const P=PLACEW;if(!P)return;if(!P.ok){toast(P.why||'여기에는 설치할 수 없습니다');return}if(P.move){const s=P.move;const oldK=s.k;s.x=+P.x.toFixed(2);s.z=+P.z.toFixed(2);s.ry=+P.ry.toFixed(3);s.k=chunkKey(Math.floor(s.x/CH),Math.floor(s.z/CH));cancelWorldPlace(true);syncLandStructs(s.k);if(oldK!==s.k)syncLandStructs(oldK);toast(`${STRUCT[s.type].ko} 옮김`,1);saveGame();return}const ok=buildStructWorld(P.type,{x:P.x,z:P.z,ry:P.ry});if(ok){const keep=STRUCT[P.type].road;cancelWorldPlace(true);if(keep&&matHas(STRUCT[P.type].req)&&(!STRUCT[P.type].cost||SAVE.money>=STRUCT[P.type].cost)){startWorldPlace(P.type);PLACEW.follow=false;const n=new THREE.Vector3(Math.sin(P.ry),0,Math.cos(P.ry));PLACEW.ry=P.ry;PLACEW.x=P.x+n.x*ROAD_L;PLACEW.z=P.z+n.z*ROAD_L}}}
+function commitWorldPlace(){const P=PLACEW;if(!P)return;if(!P.ok){toast(P.why||'여기에는 설치할 수 없습니다');return}if(P.move){const s=P.move;const oldK=s.k;s.x=+P.x.toFixed(2);s.z=+P.z.toFixed(2);s.ry=+P.ry.toFixed(3);s.k=chunkKey(Math.floor(s.x/CH),Math.floor(s.z/CH));cancelWorldPlace(true);syncLandStructs(s.k);if(oldK!==s.k)syncLandStructs(oldK);toast(`${STRUCT[s.type].ko} 옮김`,1);saveGame();return}const ok=buildStructWorld(P.type,{x:P.x,z:P.z,ry:P.ry});if(ok&&P.type==='openpit')pitCarve(P.x,P.z,P.ry);if(ok){const keep=STRUCT[P.type].road;cancelWorldPlace(true);if(keep&&matHas(STRUCT[P.type].req)&&(!STRUCT[P.type].cost||SAVE.money>=STRUCT[P.type].cost)){startWorldPlace(P.type);PLACEW.follow=false;const n=new THREE.Vector3(Math.sin(P.ry),0,Math.cos(P.ry));PLACEW.ry=P.ry;PLACEW.x=P.x+n.x*ROAD_L;PLACEW.z=P.z+n.z*ROAD_L}}}
 function placeFootprint(P){// sample ground heights under the footprint
  const S=STRUCT[P.type];const hw=S.road?ROAD_W/2:(PLACE_R[P.type]||1)*0.8,hl=S.road?ROAD_L/2:hw;const c=Math.cos(P.ry),s=Math.sin(P.ry);let mn=1e9,mx=-1e9,wet=0;
  for(let a=-1;a<=1;a+=0.5)for(let b=-1;b<=1;b+=0.5){const lx=a*hw,lz=b*hl;const x=P.x+lx*c+lz*s,z=P.z-lx*s+lz*c;const h=heightFast(x,z);mn=Math.min(mn,h);mx=Math.max(mx,h);if(h<SEA+0.1)wet++}return{mn,mx,wet}}
 function placeValidate(P){const S=STRUCT[P.type];const cx=Math.floor(P.x/CH),cz=Math.floor(P.z/CH);if(!canMine(cx,cz))return '내 땅(또는 채굴권이 있는 땅)에만 설치할 수 있습니다';if(S.own&&!isOwner(landOf(cx,cz)))return '땅 주인만 설치할 수 있습니다';
- const f=placeFootprint(P);if(f.wet)return '물가에는 설치할 수 없습니다';const tol=S.road?(P.type==='road'?0.3:0.45):P.type==='office'||P.type==='bunk'?0.7:1.2;if(f.mx-f.mn>tol)return `땅이 고르지 않습니다 (높이차 ${(f.mx-f.mn).toFixed(2)} m · 허용 ${tol} m) — 삽 "평탄화"로 고르세요`;
+ const f=placeFootprint(P);if(f.wet)return '물가에는 설치할 수 없습니다';if(P.type==='openpit'&&heightFast(P.x,P.z)<SEA+6)return '지대가 너무 낮아 노천광이 침수됩니다 (해발 6 m 이상 필요)';const tol=S.road?(P.type==='road'?0.3:0.45):P.type==='openpit'?40:S.cat==='pit'?3:P.type==='office'||P.type==='bunk'?0.7:1.2;if(f.mx-f.mn>tol)return `땅이 고르지 않습니다 (높이차 ${(f.mx-f.mn).toFixed(2)} m · 허용 ${tol} m) — 삽 "평탄화"로 고르세요`;
  const r0=PLACE_R[P.type]||1;for(const s of SAVE.structs||[]){if(s.mine||s===P.move)continue;const d=Math.hypot(s.x-P.x,s.z-P.z);const both=S.road&&STRUCT[s.type]&&STRUCT[s.type].road;const need=both?3.0:(r0+(PLACE_R[s.type]||1))*(STRUCT[s.type]&&STRUCT[s.type].road||S.road?0.55:0.8);if(d<need)return '다른 시설과 겹칩니다'}
  if(WORLD.plaza&&Math.hypot(WORLD.plaza.position.x-P.x,WORLD.plaza.position.z-P.z)<9)return '광물시장 건물과 겹칩니다';return ''}
 function placeTick(dt){const P=PLACEW;if(!P)return;if(MODE!=='world'){cancelWorldPlace(true);return}
@@ -4223,7 +4254,7 @@ function placePointer(e){const P=PLACEW;if(!P)return false;const r=renderer.domE
 function placedNear(){const p=PL.obj.position;return(SAVE.structs||[]).filter(s=>!s.mine&&STRUCT[s.type]&&Math.hypot(s.x-p.x,s.z-p.z)<70).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)).slice(0,30)}
 function placedListHTML(){const L=placedNear();if(!L.length)return '<p style="font-size:12px;color:var(--mut)">근처(70 m)에 내가 지은 시설이 없습니다.</p>';const p=PL.obj.position;
  return L.map(s=>`<div class="row" style="justify-content:space-between;padding:3px 0"><span>${esc(STRUCT[s.type].ko)} <small style="color:var(--mut)">${Math.round(Math.hypot(s.x-p.x,s.z-p.z))} m</small></span><span><button class="sm" data-mv="${s.id}">이동·회전</button> <button class="sm" data-rm="${s.id}">철거</button></span></div>`).join('')}
-function bindPlacedList(B){B.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const s=(SAVE.structs||[]).find(x=>x.id===b.dataset.mv);if(!s)return;closePanel();startWorldPlace(s.type,s)});
+function bindPlacedList(B){B.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const s=(SAVE.structs||[]).find(x=>x.id===b.dataset.mv);if(!s)return;if(s.type==='openpit'){toast('노천광은 옮길 수 없습니다');return}closePanel();startWorldPlace(s.type,s)});
  B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const s=(SAVE.structs||[]).find(x=>x.id===b.dataset.rm);if(!s)return;if((s.items||[]).length){toast('안에 보관 중인 표본을 먼저 빼세요');return}
   modal(`<h3 style="margin-top:0">${esc(STRUCT[s.type].ko)} 철거</h3><p style="font-size:13px">재료의 절반을 돌려받습니다.</p><div class="row"><button class="pri" id="rmok" style="background:#8a2f3a">철거</button><button id="rmno">취소</button></div>`,q=>{q.querySelector('#rmno').onclick=closeModal;q.querySelector('#rmok').onclick=()=>{SAVE.structs=SAVE.structs.filter(x=>x!==s);for(const[k,v]of Object.entries(STRUCT[s.type].req||{}))matAdd(k,Math.floor(v/2));buildStructsWorld();syncLandStructs(s.k);saveGame();closeModal();toast('철거했습니다');renderPanel()}})})}
 
@@ -4237,7 +4268,7 @@ function flashCur(){const L=flashState();return FLASH[L.sel]||FLASH.basic}
 function flashToggle(){const L=flashState();L.on=!L.on;toast(L.on?`🔦 ${flashCur().ko} 켜짐`:'🔦 조명 꺼짐');flashBtn();saveGame()}
 function flashApply(sp,base){const L=flashState();const f=flashCur();sp.distance=f.range;sp.angle=f.ang;sp.penumbra=f.pen;return L.on?base*f.k:0}
 function flashBtn(){let b=$('#flashbtn');if(!b){b=document.createElement('button');b.id='flashbtn';b.title='손전등 켜기/끄기 (F)';b.style.cssText='position:fixed;right:12px;bottom:96px;z-index:20;width:44px;height:44px;border-radius:50%;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center';b.onclick=e=>{e.stopPropagation();flashToggle()};document.body.appendChild(b)}
- const on=flashState().on;b.textContent='🔦';b.style.opacity=on?'1':'0.45';b.style.background=on?'#e0b84a':'';b.style.display=(typeof STARTED!=='undefined'&&STARTED&&(MODE==='world'||MODE==='mine'))?'flex':'none'}
+ const on=flashState().on;b.textContent='🔦';b.style.opacity=on?'1':'0.45';b.style.background=on?'#e0b84a':'';b.style.display=(typeof STARTED!=='undefined'&&STARTED&&(MODE==='world'||MODE==='mine')&&!($('#view')&&$('#view').style.display==='block'))?'flex':'none'}
 function flashShopHTML(){const L=flashState();return `<h3>손전등·조명</h3>`+Object.entries(FLASH).map(([k,f])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${f.ko}<br><small style="color:var(--mut)">${f.desc} · 사거리 ${f.range} m · 폭 ${Math.round(f.ang*2*57)}°</small></span>${L.own.includes(k)?(L.sel===k?'<small style="color:var(--ok)">사용 중</small>':`<button class="sm" data-fl="${k}">사용</button>`):`<button class="sm" data-fb="${k}">${fmtMoney(f.p)}</button>`}</div>`).join('')+`<p style="font-size:12px;color:var(--mut)">F 키 또는 화면 오른쪽 🔦 버튼으로 켜고 끕니다.</p>`}
 function flashShopBind(B){B.querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>{const k=b.dataset.fb;if(spend(FLASH[k].p)){const L=flashState();L.own.push(k);L.sel=k;L.on=true;toast(`🔦 ${FLASH[k].ko} 구매`,1);flashBtn();renderPanel();saveGame()}});
  B.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{const L=flashState();L.sel=b.dataset.fl;L.on=true;flashBtn();renderPanel();saveGame()})}
@@ -4297,6 +4328,351 @@ function lampPoolTick(dt){if(!WORLD.scene||MODE!=='world')return;if((LAMPPOOL.t+
  if(!LAMPPOOL.L.length)for(let i=0;i<4;i++){const l=new THREE.PointLight('#ffd8a0',0,20,1.6);WORLD.scene.add(l);LAMPPOOL.L.push(l)}
  const p=PL.obj.position;const marks=[];const v=new THREE.Vector3();for(const grp of[WORLD.structs,WORLD.landx]){if(!grp)continue;grp.traverse(o=>{if(o.userData.lamp){o.getWorldPosition(v);const d=v.distanceTo(p);if(d<45)marks.push({d,pos:v.clone(),L:o.userData.lamp})}})}
  marks.sort((a,b)=>a.d-b.d);const dark=WORLD.night?1:0.25;LAMPPOOL.L.forEach((l,i)=>{const m=marks[i];if(!m){l.intensity=0;return}l.position.copy(m.pos);l.color.set(m.L.col);l.distance=m.L.dist;l.intensity=m.L.int*dark})}
+
+// ================= SOLID BUILDINGS: footprint colliders for structures, shed, market hall and jail =================
+const WCOL={list:[],t:9};
+const COLFP={office:[2.25,1.75],bunk:[1.9,1.5],crate:[1.15,0.85],picnic:[1.0,0.95],bench:[0.9,0.32],hedge:[1.45,0.32],stonewall:[2.0,0.33],fence:[2.05,0.1],planter:[1.1,0.55],barrels:[1.15,0.7],tray:[0.5,0.3],
+ furnace:1.05,anvil:0.38,well:0.85,crystal:0.65,lamp:0.2,streetlamp:0.22,bollard:0.15,signpost:0.15,flag:0.25,camera:0.12,sensor:0.25,siren:0.12,sign:[0.9,0.1]};
+function colRebuild(){const L=[];const addBox=(x,z,ry,hx,hz)=>L.push({b:1,x,z,c:Math.cos(ry),s:Math.sin(ry),hx,hz});const addCirc=(x,z,r)=>L.push({x,z,r});
+ for(const grp of[WORLD.structs,WORLD.landx]){if(!grp)continue;for(const o of grp.children){const t=o.userData.struct;const f=COLFP[t];if(f===undefined)continue;if(typeof f==='number')addCirc(o.position.x,o.position.z,f);else addBox(o.position.x,o.position.z,o.rotation.y,f[0],f[1])}}
+ if(WORLD.shed){const o=WORLD.shed;addBox(o.position.x,o.position.z,o.rotation.y,2.75,2.25)}
+ if(WORLD.plaza){const o=WORLD.plaza;const c=Math.cos(o.rotation.y),s=Math.sin(o.rotation.y);const w=(lx,lz)=>({x:o.position.x+lx*c+lz*s,z:o.position.z-lx*s+lz*c});const h=w(0,-3.6);addBox(h.x,h.z,o.rotation.y,5.3,3.8);for(const x of[-1.75,1.75]){const q=w(x,0.55);addCirc(q.x,q.z,0.3)}for(const x of[-4.4,4.5]){const q=w(x,0.6);addCirc(q.x,q.z,0.33)}}
+ if(WORLD.jail){const o=WORLD.jail;const jx=o.position.x,jz=o.position.z;addBox(jx,jz-2.1,0,2.3,0.12);addBox(jx,jz+2.1,0,2.3,0.12);addBox(jx-2.1,jz,0,0.12,2.3);addBox(jx+2.1,jz,0,0.12,2.3)}
+ WCOL.list=L}
+function colPush(p,r){for(const k of WCOL.list){const dx=p.x-k.x,dz=p.z-k.z;if(k.b){// oriented box: test in local space, push out along the shallowest axis
+   const lx=dx*k.c-dz*k.s,lz=dx*k.s+dz*k.c;const ex=k.hx+r,ez=k.hz+r;if(Math.abs(lx)>=ex||Math.abs(lz)>=ez)continue;const px=ex-Math.abs(lx),pz=ez-Math.abs(lz);let nx=lx,nz=lz;if(px<pz)nx=Math.sign(lx||1)*ex;else nz=Math.sign(lz||1)*ez;
+   p.x=k.x+nx*k.c+nz*k.s;p.z=k.z-nx*k.s+nz*k.c;continue}
+  const d=Math.hypot(dx,dz),R=k.r+r;if(d<R&&d>1e-4){p.x=k.x+dx/d*R;p.z=k.z+dz/d*R}}}
+function colTick(dt){if((WCOL.t+=dt)>1){WCOL.t=0;colRebuild()}}
+
+// ================= LIVING EARTH: volcano · earthquakes & landslides · hot springs & geysers · caves · rain erosion · impact craters =================
+// All world events are deterministic from the world seed and the wall clock, so every online player sees the same eruption,
+// the same quake and the same new crater at the same moment without any server traffic.
+const EARTH={lf:null,evl:new Map(),sites:new Map(),fx:[],t:0,rainA:0,shakeQ:0};
+const ehash=(a,b=0,c=0)=>hash2(a*1.618+c*7.1,b*3.3+c,991+c);
+// ---------- soft particle emitters (steam, smoke, lava, rain, dust) ----------
+let _ptex=null;function partTex(){if(_ptex)return _ptex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.4,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);_ptex=new THREE.CanvasTexture(c);return _ptex}
+class Emitter{constructor(scene,o){this.o=Object.assign({n:300,size:2,color:'#ffffff',add:false,life:4,rate:40,spread:1,vel:[0,3,0],vr:1,grav:0,grow:1.5,opacity:0.6},o);const n=this.o.n;this.p=new Float32Array(n*3);this.v=new Float32Array(n*3);this.age=new Float32Array(n).fill(1e9);this.lf=new Float32Array(n);this.i=0;this.acc=0;this.on=false;this.pos=new THREE.Vector3();
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(this.p,3));this.al=new Float32Array(n);g.setAttribute('alpha',new THREE.BufferAttribute(this.al,1));this.sz=new Float32Array(n);g.setAttribute('sz',new THREE.BufferAttribute(this.sz,1));
+  const m=new THREE.ShaderMaterial({uniforms:{map:{value:partTex()},col:{value:new THREE.Color(this.o.color)},op:{value:this.o.opacity}},vertexShader:'attribute float alpha;attribute float sz;varying float va;void main(){va=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=sz*300./-mv.z;gl_Position=projectionMatrix*mv;}',
+   fragmentShader:'uniform sampler2D map;uniform vec3 col;uniform float op;varying float va;void main(){vec4 t=texture2D(map,gl_PointCoord);gl_FragColor=vec4(col,t.a*va*op);}',transparent:true,depthWrite:false,blending:this.o.add?THREE.AdditiveBlending:THREE.NormalBlending});
+  this.pts=new THREE.Points(g,m);this.pts.frustumCulled=false;scene.add(this.pts)}
+ tick(dt){const o=this.o,n=o.n;if(this.on){this.acc+=o.rate*dt;while(this.acc>=1){this.acc--;const i=this.i;this.i=(this.i+1)%n;this.age[i]=0;this.lf[i]=o.life*(0.7+Math.random()*0.6);
+    this.p[i*3]=this.pos.x+(Math.random()-.5)*o.spread;this.p[i*3+1]=this.pos.y+(Math.random()-.5)*o.spread*0.3;this.p[i*3+2]=this.pos.z+(Math.random()-.5)*o.spread;this.v[i*3]=o.vel[0]+(Math.random()-.5)*o.vr;this.v[i*3+1]=o.vel[1]*(0.7+Math.random()*0.6);this.v[i*3+2]=o.vel[2]+(Math.random()-.5)*o.vr}}
+  for(let i=0;i<n;i++){const a=this.age[i]+=dt;if(a>this.lf[i]){this.al[i]=0;continue}const t=a/this.lf[i];this.v[i*3+1]-=o.grav*dt;this.p[i*3]+=this.v[i*3]*dt;this.p[i*3+1]+=this.v[i*3+1]*dt;this.p[i*3+2]+=this.v[i*3+2]*dt;this.al[i]=Math.sin(Math.PI*Math.min(1,t*1.2))*(1-t*0.3);this.sz[i]=o.size*(1+t*o.grow)}
+  const g=this.pts.geometry;g.attributes.position.needsUpdate=true;g.attributes.alpha.needsUpdate=true;g.attributes.sz.needsUpdate=true}
+ dispose(){this.pts.parent&&this.pts.parent.remove(this.pts);this.pts.geometry.dispose();this.pts.material.dispose()}}
+// ---------- landforms: volcano cone + crater, impact craters (added to heightAt) ----------
+function lfInit(){if(EARTH.lf||typeof SAVE==='undefined'||!SAVE||!SAVE.spawn)return EARTH.lf;const sp=SAVE.spawn;const scx=Math.floor(sp[0]/CH),scz=Math.floor(sp[2]/CH);let best=null;
+ for(let ring=6;ring<=12&&!best;ring++)for(let a=0;a<ring*8;a++){const ang=a/(ring*8)*6.283+ehash(WSEED%997,ring)*6.283;const cx=scx+Math.round(Math.cos(ang)*ring),cz=scz+Math.round(Math.sin(ang)*ring);const k=PROV[provinceIdx(cx,cz)].k;if(['basalt','rhyolite','fumarole'].includes(k)){best={x:(cx+0.5)*CH,z:(cz+0.5)*CH};break}}
+ if(!best){const ang=ehash(WSEED%991,4)*6.283;best={x:sp[0]+Math.cos(ang)*520,z:sp[2]+Math.sin(ang)*520}}
+ EARTH.lf={volc:{x:best.x,z:best.z,R:95,H:44,rc:15,cd:11},craters:[]};craterList();EARTH.lfFresh=true;return EARTH.lf}
+function lfReset(){EARTH.lf=null;EARTH.craterSig=''}
+function landformDelta(x,z){const L=EARTH.lf||lfInit();if(!L)return 0;let d=0;const v=L.volc;const dv=Math.hypot(x-v.x,z-v.z);
+ if(dv<v.R){const t=1-dv/v.R;d+=v.H*Math.pow(t,1.5)*(0.92+0.08*Math.sin(Math.atan2(z-v.z,x-v.x)*7+dv*0.08));if(dv<v.rc*1.25){const q=Math.max(0,1-(dv/v.rc)**2);d-=v.cd*q}}
+ for(const c of L.craters){const dc=Math.hypot(x-c.x,z-c.z);if(dc>c.r*2.2)continue;const t=dc/c.r;d+=t<1?-c.dp*(1-t*t)+c.rim*t*t*t:c.rim*Math.exp(-(t-1)*3.2)}
+ return d}
+function lfTint(x,z,tc,h){const L=EARTH.lf;if(!L)return;const v=L.volc;const dv=Math.hypot(x-v.x,z-v.z);if(dv<v.R*0.92){const k=Math.min(1,(1-dv/(v.R*0.92))*1.6);tc.lerp(_lfc.basalt,k*0.85);if(dv<v.rc*1.3)tc.lerp(_lfc.crater,0.75)}
+ for(const c of L.craters){const dc=Math.hypot(x-c.x,z-c.z);if(dc<c.r*1.7)tc.lerp(dc<c.r?_lfc.melt:_lfc.ejecta,dc<c.r?0.7:0.55*(1-(dc-c.r)/(c.r*0.7)))}}
+const _lfc={basalt:new THREE.Color('#3b3633'),crater:new THREE.Color('#6a3a24'),melt:new THREE.Color('#4a4038'),ejecta:new THREE.Color('#8a7c6a')};
+// ---------- schedules ----------
+const MIN=60000;
+function volcState(t=Date.now()){const P=45*MIN;const s=Math.floor(t/P);const act=ehash(s,1)<0.7;const off=t-s*P;return{slot:s,on:act&&off<200000,phase:off/200000,since:act?off:1e12,next:(s+1)*P}}
+function quakeState(t=Date.now()){const P=17*MIN;const s=Math.floor(t/P);if(ehash(s,2)>=0.55)return{on:false,slot:s};const st=s*P+ehash(s,3)*P*0.8;const off=t-st;return{slot:s,on:off>=0&&off<10000,t:off,epi:{a:ehash(s,4)*6.283,d:200+ehash(s,5)*1100},mag:4+ehash(s,6)*2.6,start:st}}
+function rainState(t=Date.now()){const P=12*MIN;const s=Math.floor(t/P);return{slot:s,on:ehash(s,7)<0.3,after:ehash(s-1,7)<0.3&&!(ehash(s,7)<0.3)}}
+function impactAt(s){const P=100*MIN;if(ehash(s,8)>=0.3)return null;const t=s*P+ehash(s,9)*P*0.7;const L=EARTH.lf||lfInit();if(!L||!SAVE.spawn)return null;const a=ehash(s,10)*6.283,d=280+ehash(s,11)*700;const x=SAVE.spawn[0]+Math.cos(a)*d,z=SAVE.spawn[2]+Math.sin(a)*d;
+ if(Math.hypot(x-L.volc.x,z-L.volc.z)<L.volc.R+30)return null;return{s,t,x,z,r:9+ehash(s,12)*9,dp:2.5+ehash(s,13)*2.5,rim:0.9+ehash(s,14)*0.8}}
+function craterList(){const L=EARTH.lf;if(!L)return;const now=Date.now(),P=100*MIN;const s0=Math.floor(now/P);const out=[];for(let s=s0-14;s<=s0;s++){const c=impactAt(s);if(c&&c.t<=now)out.push(c)}L.craters=out;const sig=out.map(c=>c.s).join(',');const changed=EARTH.craterSig!==undefined&&EARTH.craterSig!==''&&sig!==EARTH.craterSig;EARTH.craterSig=sig;return changed}
+function relandform(x,z,r){if(typeof HC==='undefined')return;for(let cz=Math.floor((z-r)/CH);cz<=Math.floor((z+r)/CH);cz++)for(let cx=Math.floor((x-r)/CH);cx<=Math.floor((x+r)/CH);cx++){const k=cx+','+cz;HC.delete(k);if(chunks.has(k))terraRebuild(k)}if(typeof TERRA_ANY!=='undefined')grassCenter.set(1e9,0,0)}
+// ---------- event loot (specimens lying on the ground after an event) ----------
+function lootGen(seed,names,opt={}){const r=mulberry(seed>>>0);const ok=names.filter(n=>MBY[n]);if(!ok.length)return null;const m=MBY[ok[Math.floor(r()*ok.length)]];const p=PROV.find(q=>q.envs.includes(m.envs[0]))||PROV[0];
+ const g=genSpecimen({r,prov:p,env:opt.env||m.envs[0],method:'surface',T:300,P:1,el:p.el,force:m});if(!g)return null;delete g.dirt;if(opt.size)g.size=+(g.size*opt.size).toFixed(1);if(opt.name)g.name=opt.name;if(opt.tag)g[opt.tag]=1;g.method='surface';return g}
+function evlCollect(){const L=EARTH.lf;const out=[];if(!L||!SAVE)return out;const p=PL.obj.position;const picked=SAVE.evlPicked||(SAVE.evlPicked={});
+ // volcano: fresh ejecta after each eruption + sulfur at the fumaroles
+ const V=volcState();if(Math.hypot(p.x-L.volc.x,p.z-L.volc.z)<380){const vs=V.on?V.slot-1:V.slot;for(let i=0;i<12;i++){const a=ehash(vs,20,i)*6.283,d=L.volc.rc*1.4+ehash(vs,21,i)*L.volc.R*0.7;out.push({id:`v${vs}_${i}`,x:L.volc.x+Math.cos(a)*d,z:L.volc.z+Math.sin(a)*d,names:['Obsidian','Obsidian','Augite','Labradorite','Anorthite','Hematite','Magnetite','Diopside'],size:1.3,src:'화산 분출물'})}
+  const day=Math.floor(Date.now()/86400000);for(let i=0;i<5;i++){const a=ehash(day,22,i)*6.283;out.push({id:`f${day}_${i}`,x:L.volc.x+Math.cos(a)*L.volc.rc*0.7,z:L.volc.z+Math.sin(a)*L.volc.rc*0.7,names:['Sulfur','Sulfur','Realgar','Cinnabar'],size:1.4,src:'분기공 승화물'})}}
+ // impact craters: tektites, shocked quartz, impact glass, meteorite fragments
+ for(const c of L.craters){if(Math.hypot(p.x-c.x,p.z-c.z)>300)continue;for(let i=0;i<9;i++){const a=ehash(c.s,30,i)*6.283,d=ehash(c.s,31,i)*c.r*1.5;const k=ehash(c.s,32,i);out.push({id:`c${c.s}_${i}`,x:c.x+Math.cos(a)*d,z:c.z+Math.sin(a)*d,names:k<0.25?['Meteoritic Iron','Pallasite']:k<0.5?['Moldavite']:k<0.75?['Coesite','Quartz']:['Lechatelierite'],size:1.2,src:'충돌구',meteor:k<0.25,name:k>=0.5&&k<0.75?'충격 석영':null})}}
+ // after rain: erosion washes fresh pieces out near the player (one batch per rain shower)
+ const R=rainState();if(R.after||R.on){const s=R.on?R.slot:R.slot-1;const key='rainpos'+s;const rp=SAVE[key]||(SAVE[key]=[Math.round(p.x),Math.round(p.z)]);for(let i=0;i<6;i++){const a=ehash(s,40,i)*6.283,d=8+ehash(s,41,i)*40;const x=rp[0]+Math.cos(a)*d,z=rp[1]+Math.sin(a)*d;if(heightFast(x,z)<SEA+0.2)continue;const info=chunkInfo(Math.floor(x/CH),Math.floor(z/CH));out.push({id:`r${s}_${i}`,x,z,names:MINERALS.filter(m=>info.p.envs.includes(m.envs[0])&&m.rar<=3).slice(0,40).map(m=>m.en),size:1,src:'빗물 침식'})}}
+ for(const[k,s]of EARTH.sites)if(s.loot)for(const l of s.loot())out.push(l);
+ // landslides
+ for(const ls of EARTH.slides||[])for(const l of ls.loot)out.push(l);
+ return out.filter(l=>!picked[l.id])}
+function evlSync(){const want=evlCollect();const ids=new Set(want.map(l=>l.id));if(!WORLD.evl){WORLD.evl=new THREE.Group();WORLD.scene.add(WORLD.evl)}
+ for(const[id,o]of EARTH.evl){if(!ids.has(id)){WORLD.evl.remove(o);disposeObj(o);EARTH.evl.delete(id)}}
+ for(const l of want){if(EARTH.evl.has(l.id))continue;const g=lootGen(hashStr(l.id)^WSEED,l.names,{size:l.size,name:l.name});if(!g)continue;if(l.meteor){g.meteor=1;g.habit='nug';g.mx=-1}g.from=l.src;
+  const o=new THREE.Group();const s=buildSpecimen(g,'lo');s.scale.multiplyScalar(1.4);o.add(s);const ring=new THREE.Mesh(new THREE.RingGeometry(0.18,0.24,20),new THREE.MeshBasicMaterial({color:'#ffe9a0',transparent:true,opacity:0.5,depthWrite:false,blending:THREE.AdditiveBlending}));ring.rotation.x=-Math.PI/2;ring.position.y=0.03;o.add(ring);o.userData.ring=ring;
+  o.position.set(l.x,heightFast(l.x,l.z)+0.02,l.z);o.userData.l=l;o.userData.g=g;WORLD.evl.add(o);EARTH.evl.set(l.id,o)}}
+function nearEvl(){const p=PL.obj.position;let best=null,bd=1.8;for(const o of EARTH.evl.values()){const d=Math.hypot(o.position.x-p.x,o.position.z-p.z);if(d<bd){bd=d;best=o}}return best}
+function pickEvl(o){const l=o.userData.l,g=JSON.parse(JSON.stringify(o.userData.g));g.id=uid();SAVE.evlPicked[l.id]=Date.now();WORLD.evl.remove(o);disposeObj(o);EARTH.evl.delete(l.id);receiveSpecimen(g);sfxSafe('pick');toast(`${l.src}: ${displayName(g)} ${fmtSize(g.size)}`,1);revealCard&&revealCard(g);saveGame()}
+// ---------- volcano: permanent steam, eruptions with lava fountain, ash cloud, bombs, glow ----------
+function volcFX(){const L=EARTH.lf;if(!L||!WORLD.scene)return null;if(EARTH.vfx)return EARTH.vfx;const v=L.volc;const top=heightAt(v.x,v.z);const S=WORLD.scene;
+ const steam=new Emitter(S,{n:220,size:9,color:'#e8e6e2',life:9,rate:14,spread:10,vel:[0.6,3,0.3],vr:1.2,grow:2.2,opacity:0.45});steam.pos.set(v.x,top+2,v.z);steam.on=true;
+ const ash=new Emitter(S,{n:500,size:22,color:'#4a4440',life:16,rate:0,spread:12,vel:[1.2,11,0.6],vr:4,grow:3,opacity:0.75});ash.pos.set(v.x,top+3,v.z);
+ const lava=new Emitter(S,{n:600,size:2.6,color:'#ff7a20',add:true,life:2.6,rate:0,spread:6,vel:[0,22,0],vr:10,grav:14,grow:-0.3,opacity:1});lava.pos.set(v.x,top+1,v.z);
+ const glow=new THREE.Mesh(new THREE.CircleGeometry(v.rc*0.75,24),new THREE.MeshBasicMaterial({color:'#ff5a10',transparent:true,opacity:0.0,blending:THREE.AdditiveBlending,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.set(v.x,top+0.6,v.z);S.add(glow);
+ EARTH.vfx={steam,ash,lava,glow,top};return EARTH.vfx}
+function volcTick(dt){const L=EARTH.lf;if(!L)return;const F=volcFX();if(!F)return;const v=L.volc,V=volcState();const p=PL.obj.position;const dist=Math.hypot(p.x-v.x,p.z-v.z);
+ F.ash.o.rate=V.on?60:0;F.lava.o.rate=V.on?(80+Math.sin(Date.now()/300)*40):0;F.ash.on=F.lava.on=V.on;F.glow.material.opacity=V.on?0.85:0.25+0.1*Math.sin(Date.now()/900);
+ for(const e of[F.steam,F.ash,F.lava])e.tick(dt);
+ if(V.on){if(!EARTH.vAnn&&dist<1500){EARTH.vAnn=V.slot;toast('🌋 화산이 분화하고 있습니다! 분화구 근처는 위험합니다 — 끝나면 새 분출물이 산기슭에 흩어집니다',1);sfx('rumble')}
+  if(dist<600)shake=Math.max(shake||0,0.12*(1-dist/600));if(Math.random()<dt*0.8&&dist<300){const a=Math.random()*6.283,d=v.rc+Math.random()*40;fragSpawn({scene:WORLD.scene,pos:new THREE.Vector3(v.x+Math.cos(a)*d,F.top+20,v.z+Math.sin(a)*d),n:1,size:[0.4,0.9],mat:archMat('bomb',()=>new THREE.MeshStandardMaterial({color:'#2a1a14',emissive:'#ff4a10',emissiveIntensity:1.2,roughness:0.8})),speed:3,up:-2,life:12})}
+  if(dist<v.rc*1.6&&MODE==='world'){const n=new THREE.Vector3(p.x-v.x,0,p.z-v.z).normalize();p.addScaledVector(n,dt*6);if(!EARTH.vBurn||Date.now()-EARTH.vBurn>4000){EARTH.vBurn=Date.now();toast('🔥 너무 뜨겁습니다! 분화구에서 물러나세요');shake=0.4}}}
+ else if(EARTH.vAnn&&EARTH.vAnn!==V.slot)EARTH.vAnn=0}
+// ---------- earthquakes & landslides ----------
+function quakeTick(dt){const Q=quakeState();if(!Q.on){EARTH.qOn=false;return}const p=PL.obj.position;const sp=SAVE.spawn;const ex=sp[0]+Math.cos(Q.epi.a)*Q.epi.d,ez=sp[2]+Math.sin(Q.epi.a)*Q.epi.d;const dist=Math.hypot(p.x-ex,p.z-ez);
+ const I=clamp((Q.mag-3.5)*0.45-dist/1800,0.05,1.2);shake=Math.max(shake||0,I*0.6*(1-Q.t/10000));
+ if(!EARTH.qOn){EARTH.qOn=true;sfx('rumble');toast(`🌐 지진 발생! 규모 ${Q.mag.toFixed(1)} · 진앙까지 ${(dist/1000).toFixed(1)} km${MODE==='mine'?' — 갱도가 흔들립니다, 지보를 확인하세요!':''}`,1);
+  if(MODE==='mine'&&MINE.mine){const m=MINE.mine;const pp=PL.obj.position;const roofs=m.roofCellsNear(Math.floor(pp.x),Math.floor(pp.y),Math.floor(pp.z),7).filter(c=>!m.supports.some(s=>Math.abs(s.x-c[0])<=1&&Math.abs(s.z-c[2])<=1));for(let i=0;i<Math.min(roofs.length,Math.round(I*6));i++){const c=roofs[Math.floor(Math.random()*roofs.length)];m.stress.set(c.join(','),{t:1+Math.random()*4,c})}}
+  if(MODE==='world'&&I>0.35)landslide(Q)}}
+function landslide(Q){const p=PL.obj.position;let best=null;for(let i=0;i<60;i++){const a=i*0.7+ehash(Q.slot,50)*6.283,d=15+i*0.9;const x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;const h=heightFast(x,z),hx=heightFast(x+2,z)-heightFast(x-2,z),hz=heightFast(x,z+2)-heightFast(x,z-2);const sl=Math.hypot(hx,hz)/4;if(sl>0.55&&h>SEA+1){best={x,z,dx:-hx,dz:-hz};break}}
+ if(!best)return;const n=new THREE.Vector3(best.dx,0,best.dz).normalize();const h=heightFast(best.x,best.z);
+ for(let k=0;k<5;k++)setTimeout(()=>fragSpawn({scene:WORLD.scene,pos:new THREE.Vector3(best.x+(Math.random()-.5)*6,h+2,best.z+(Math.random()-.5)*6),n:6,size:[0.25,0.8],col:'#7a6e60',speed:2,up:1,dir:n.clone().multiplyScalar(1.5),spread:4,life:16}),k*350);
+ spawnDust(new THREE.Vector3(best.x,h+1,best.z),'#9a8a74');toast('⛰ 근처 비탈에서 산사태가 났습니다! 새로 드러난 면에 표본이 보입니다',1);
+ const info=chunkInfo(Math.floor(best.x/CH),Math.floor(best.z/CH));const names=MINERALS.filter(m=>info.p.envs.includes(m.envs[0])).slice(0,50).map(m=>m.en);const id='ls'+Q.slot;EARTH.slides=EARTH.slides||[];if(!EARTH.slides.some(s=>s.id===id))EARTH.slides.push({id,loot:[0,1,2,3,4].map(i=>({id:`${id}_${i}`,x:best.x+(Math.random()-.5)*7,z:best.z+(Math.random()-.5)*7,names,size:1.5,src:'산사태 노두'}))})}
+// ---------- rain ----------
+function rainTick(dt){const R=rainState();const want=R.on&&MODE==='world'?1:0;EARTH.rainA+=(want-EARTH.rainA)*Math.min(1,dt*0.4);
+ if(!EARTH.rain&&WORLD.scene){EARTH.rain=new Emitter(WORLD.scene,{n:1600,size:0.18,color:'#c8d4e0',life:1.1,rate:0,spread:60,vel:[1.5,-22,0.5],vr:0.5,grow:0,opacity:0.7})}
+ const E=EARTH.rain;if(!E)return;E.on=EARTH.rainA>0.05;E.o.rate=1400*EARTH.rainA;E.pos.copy(PL.obj.position).add(new THREE.Vector3(0,16,0));E.tick(dt);
+ if(WORLD.scene.fog){const f=WORLD.scene.fog;if(f.isFog){f.far=f.far*(1-EARTH.rainA*0.004)+(EARTH.rainA>0.1?0:0)}}
+ if(R.on&&!EARTH.rAnn){EARTH.rAnn=R.slot;toast('🌧 비가 내립니다 — 비가 그치면 침식으로 새 표본이 드러납니다. 사금도 잘 쌓입니다',1)}if(!R.on)EARTH.rAnn=0;
+ if(AC&&EARTH.rainA>0.05){if(!EARTH.rsnd){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2500;f.Q.value=0.4;const g=AC.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();EARTH.rsnd=g}EARTH.rsnd.gain.setTargetAtTime(OPT.vol*0.08*EARTH.rainA,AC.currentTime,0.5)}else if(EARTH.rsnd)EARTH.rsnd.gain.setTargetAtTime(0,AC.currentTime,0.5)}
+function rainLightK(){return 1-EARTH.rainA*0.45}
+// ---------- impact: fireball streak, flash, boom, then the crater landform appears ----------
+function impactTick(dt){const L=EARTH.lf;if(!L)return;const now=Date.now(),P=100*MIN;const s=Math.floor(now/P);const c=impactAt(s);
+ if(c&&now>=c.t-6000&&now<c.t+12000&&EARTH.impS!==s){EARTH.impS=s;const p=PL.obj.position;const d=Math.hypot(p.x-c.x,p.z-c.z);if(d<3000){toast('☄️ 하늘에 불덩이가! 운석이 떨어지고 있습니다',1);EARTH.fire={c,t0:now}}}
+ const F=EARTH.fire;if(F){const k=(now-(F.c.t-5000))/5000;if(!F.mesh){F.mesh=new THREE.Mesh(new THREE.SphereGeometry(3,12,10),new THREE.MeshBasicMaterial({color:'#fff2c0'}));F.tail=new Emitter(WORLD.scene,{n:400,size:9,color:'#ffb060',add:true,life:2.2,rate:140,spread:3,vel:[0,0,0],vr:1.5,grow:1.5,opacity:0.8});F.tail.on=true;WORLD.scene.add(F.mesh)}
+  const from=new THREE.Vector3(F.c.x+400,heightFast(F.c.x,F.c.z)+700,F.c.z-250),to=new THREE.Vector3(F.c.x,heightFast(F.c.x,F.c.z),F.c.z);F.mesh.position.lerpVectors(from,to,clamp(k,0,1));F.tail.pos.copy(F.mesh.position);F.tail.tick(dt);
+  if(k>=1&&!F.hit){F.hit=1;F.mesh.visible=false;F.tail.on=false;const p=PL.obj.position;const d=Math.hypot(p.x-F.c.x,p.z-F.c.z);shake=Math.max(shake||0,clamp(1.2-d/900,0.1,1));setTimeout(()=>{sfx('rumble');toast(`💥 충돌! ${(d/1000).toFixed(2)} km 거리에 새 충돌구가 생겼습니다 — 텍타이트·충격석영·운석 조각을 찾아보세요`,1)},Math.min(4000,d/343*1000));
+   fragSpawn({scene:WORLD.scene,pos:to.clone().add(new THREE.Vector3(0,2,0)),n:30,size:[0.3,1.2],col:'#6a5a4a',speed:12,up:14,spread:4,life:14});craterList();relandform(F.c.x,F.c.z,F.c.r*2.4);_evlT=99}
+  if(now>F.c.t+12000){F.tail.dispose();WORLD.scene.remove(F.mesh);EARTH.fire=null}}
+ if((EARTH.cT=(EARTH.cT||0)+dt)>20){EARTH.cT=0;if(craterList()){const n=L.craters[L.craters.length-1];if(n)relandform(n.x,n.z,n.r*2.4)}}}
+// ---------- sites near the player: hot springs & geysers, cave mouths, fossil quarries, the expedition camp ----------
+const SITE_KIND={geyser:['rhyolite','fumarole','epithermal','alkaline','basalt'],cave:['karst','marble','carbonatite'],fossil:['karst','desert','evaporite','alluvial','schist','bif']};
+function siteAt(cx,cz){const k=PROV[provinceIdx(cx,cz)].k;const out=[];for(const[t,ks]of Object.entries(SITE_KIND)){if(!ks.includes(k))continue;const hv=hash2(cx*7+WSEED%101,cz*13,t.length*97);if(hv>({geyser:0.24,cave:0.3,fossil:0.32})[t])continue;
+  let x=(cx+0.2+hash2(cx,cz,61+t.length)*0.6)*CH,z=(cz+0.2+hash2(cz,cx,67+t.length)*0.6)*CH;if(heightAt(x,z)<SEA+1)continue;out.push({t,x,z,id:`${t}:${cx},${cz}`})}return out}
+function sitesTick(){if(!WORLD.scene||!SAVE)return;const[pc,pz]=PL.chunk();const want=new Map();for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++)for(const s of siteAt(pc+dx,pz+dz))want.set(s.id,s);
+ const L=EARTH.lf;if(L){const v=L.volc;const a=ehash(WSEED%577,60)*6.283;const cx=v.x+Math.cos(a)*(v.R+14),cz=v.z+Math.sin(a)*(v.R+14);if(Math.hypot(PL.obj.position.x-cx,PL.obj.position.z-cz)<200)want.set('camp',{t:'camp',x:cx,z:cz,id:'camp'})}
+ for(const[id,S]of EARTH.sites)if(!want.has(id)){S.grp.parent&&S.grp.parent.remove(S.grp);disposeObj(S.grp);(S.em||[]).forEach(e=>e.dispose());EARTH.sites.delete(id)}
+ for(const[id,s]of want){if(EARTH.sites.has(id))continue;const S=Object.assign({},s);S.y=heightFast(s.x,s.z);S.grp=new THREE.Group();S.grp.position.set(s.x,S.y,s.z);WORLD.scene.add(S.grp);S.em=[];SITE_BUILD[s.t](S);EARTH.sites.set(id,S)}}
+const SITE_BUILD={
+ geyser(S){const g=S.grp;const cols=['#6a8a3a','#b86a2a','#e8a04a','#efe2c0','#d8e8e8'];cols.forEach((c,i)=>{const r=5.2-i*0.9;const m=new THREE.Mesh(new THREE.CircleGeometry(r,40),new THREE.MeshStandardMaterial({color:c,roughness:0.6}));m.rotation.x=-Math.PI/2;m.position.y=0.05+i*0.012;m.receiveShadow=true;g.add(m)});
+  const pool=new THREE.Mesh(new THREE.CircleGeometry(1.5,32),new THREE.MeshStandardMaterial({color:'#2ac0d8',emissive:'#1a7a90',emissiveIntensity:0.5,roughness:0.05,metalness:0.2}));pool.rotation.x=-Math.PI/2;pool.position.y=0.12;g.add(pool);
+  const cone=new THREE.Mesh(new THREE.CylinderGeometry(0.5,1.1,0.6,14,1,true),new THREE.MeshStandardMaterial({color:'#e8dcc0',roughness:0.9,side:THREE.DoubleSide}));cone.position.set(2.2,0.3,0.6);g.add(cone);
+  const st=new Emitter(WORLD.scene,{n:160,size:3.2,color:'#f2f2f2',life:5,rate:12,spread:2.4,vel:[0.3,1.6,0.2],vr:0.5,grow:2,opacity:0.45});st.pos.set(S.x,S.y+0.4,S.z);st.on=true;
+  const jet=new Emitter(WORLD.scene,{n:500,size:2.2,color:'#ffffff',life:2.6,rate:0,spread:0.5,vel:[0,17,0],vr:2.2,grav:9,grow:2.2,opacity:0.8});jet.pos.set(S.x+2.2,S.y+0.6,S.z+0.6);S.em=[st,jet];S.per=60+hash2(S.x,S.z,3)*50;
+  S.tick=dt=>{const t=(Date.now()/1000)%S.per;const on=t<8;jet.on=on;jet.o.rate=on?220:0;st.tick(dt);jet.tick(dt);if(on&&!S.was&&Math.hypot(PL.obj.position.x-S.x,PL.obj.position.z-S.z)<60){sfxSafe('rumble')}S.was=on};
+  S.loot=()=>{const q=Math.floor(Date.now()/(6*3600000));const out=[];for(let i=0;i<4;i++){const a=hash2(q,i,S.x)*6.283,d=2+hash2(i,q,S.z)*2.8;out.push({id:`g${S.id}_${q}_${i}`,x:S.x+Math.cos(a)*d,z:S.z+Math.sin(a)*d,names:['Opal','Hyalite','Sulfur','Realgar','Cinnabar','Stibnite'],size:1.2,src:'온천 침전물'})}return out};
+  S.prompt='♨️ 간헐천·온천 — 6시간마다 새 침전 광물(오팔·유황·계관석·진사)이 생깁니다'},
+ cave(S){const g=S.grp;const rk=RBY[PROV[provinceIdx(Math.floor(S.x/CH),Math.floor(S.z/CH))].rocks[0]]||RBY.Limestone||RBY.Granite;const mat=rockMaterial(rk,0.8,0.03);
+  const arch=new THREE.Mesh(icoBlob(mulberry(hashStr(S.id)),3,0.3,1.4,3),mat);arch.scale.set(4.2,3.2,3.4);arch.position.y=1.2;arch.castShadow=arch.receiveShadow=true;g.add(arch);
+  const hole=new THREE.Mesh(new THREE.CircleGeometry(1.4,24),new THREE.MeshBasicMaterial({color:'#050403'}));hole.scale.set(1,1.25,1);hole.position.set(0,1.35,3.3);g.add(hole);
+  const tun=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,2.4,20,1,true),new THREE.MeshBasicMaterial({color:'#0a0908',side:THREE.BackSide}));tun.rotation.x=Math.PI/2;tun.scale.set(1,1,1.25);tun.position.set(0,1.35,2.2);g.add(tun);
+  for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.ConeGeometry(0.08+Math.random()*0.06,0.4+Math.random()*0.5,6),archMat('dripst',()=>new THREE.MeshStandardMaterial({color:'#e8dcc8',roughness:0.6})));s.rotation.x=Math.PI;s.position.set(-0.9+i*0.45,2.85-Math.random()*0.15,3.25);g.add(s)}
+  g.rotation.y=hash2(S.x,S.z,9)*6.283;S.door=g.localToWorld(new THREE.Vector3(0,0,4.2));S.prompt='🕳 석회 동굴 입구 — E로 들어가기 (손전등 필수)'},
+ fossil(S){const g=S.grp;const lay=['#c8b48a','#8a7c68','#d8c8a0','#6a5e50','#b8a078','#9a8a70'];let y=0;for(let i=0;i<7;i++){const h=0.25+Math.random()*0.35;const b=new THREE.Mesh(boxW(6,h,1.6),new THREE.MeshStandardMaterial({map:texStone(lay[i%lay.length]),roughness:0.95}));b.position.set((Math.random()-.5)*0.3,y+h/2,-0.4-i*0.05);b.castShadow=b.receiveShadow=true;g.add(b);y+=h}
+  for(let i=0;i<5;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(0.12+Math.random()*0.1,0.03,6,16),new THREE.MeshStandardMaterial({color:'#5a4a3a',roughness:0.9}));t.position.set(-2.4+i*1.2,0.4+Math.random()*1.6,0.42);g.add(t)}
+  const tools=new THREE.Group();tools.position.set(2.6,0,1.2);g.add(tools);const tm=toolMesh('hammer');tm.rotation.set(-Math.PI/2,0,0.3);tm.position.y=0.05;tools.add(tm);const tarp=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.2),new THREE.MeshStandardMaterial({color:'#2a5a8a',roughness:0.8,side:THREE.DoubleSide}));tarp.rotation.x=-Math.PI/2;tarp.position.set(2.2,0.02,1.4);g.add(tarp);
+  for(const x of[-3,3]){const st=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1,6),new THREE.MeshStandardMaterial({color:'#e8c040'}));st.position.set(x,0.5,1.6);g.add(st)}const tape=new THREE.Mesh(new THREE.BoxGeometry(6,0.04,0.01),new THREE.MeshStandardMaterial({color:'#e8c040',emissive:'#604000'}));tape.position.set(0,0.9,1.6);g.add(tape);
+  g.rotation.y=hash2(S.x,S.z,11)*6.283;S.door=g.localToWorld(new THREE.Vector3(0,0,1.8));S.prompt='🦴 화석 산지 — E로 발굴하기 (하루 한 번)'},
+ camp(S){const g=S.grp;const M=AM();const K=archKit(g);const tent=new THREE.Mesh(new THREE.ConeGeometry(1.8,2.2,4,1,true),new THREE.MeshStandardMaterial({color:'#d87a2a',roughness:0.85,side:THREE.DoubleSide}));tent.position.set(-1.5,1.1,0);tent.rotation.y=Math.PI/4;tent.castShadow=true;g.add(tent);
+  const tent2=tent.clone();tent2.material=tent.material.clone();tent2.material.color.set('#2a6ad8');tent2.position.set(1.6,1.1,-0.8);g.add(tent2);K.box(1.2,0.6,0.7,M.plank,0,0.3,1.8);const fl=DECO_MESH.flag;const fg=new THREE.Group();fl(fg);fg.position.set(0,0,-2.4);fg.scale.setScalar(0.7);g.add(fg);
+  const sg=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.5,0.05),new THREE.MeshStandardMaterial({map:textTex('심부 원정대 캠프'),roughness:0.8}));sg.position.set(0,1.4,2.3);g.add(sg);K.box(0.1,1.2,0.1,M.beam,0,0.6,2.25);
+  const fire=new Emitter(WORLD.scene,{n:80,size:0.7,color:'#ff9a3a',add:true,life:0.9,rate:40,spread:0.3,vel:[0,1.4,0],vr:0.3,grow:-0.4,opacity:0.9});fire.pos.set(S.x+0.2,S.y+0.25,S.z+0.4);fire.on=true;S.em=[fire];S.tick=dt=>fire.tick(dt);
+  S.door=g.localToWorld(new THREE.Vector3(0,0,2.8));S.prompt='⛺ 심부 원정대 캠프 — E: 원정 (2명 이상 필요)'}};
+function nearSite(){const p=PL.obj.position;for(const S of EARTH.sites.values()){const d=S.door?Math.hypot(S.door.x-p.x,S.door.z-p.z):Math.hypot(S.x-p.x,S.z-p.z);if(d<(S.t==='geyser'?6:2.6))return S}return null}
+function siteInteract(S){if(S.t==='cave')enterCave(S);else if(S.t==='fossil')openFossilDig(S);else if(S.t==='camp')openExpedition(S);else toast(S.prompt)}
+// ---------- main tick, prompt and interaction hooks ----------
+let _evlT=99,_siteT=99;
+function earthTick(dt){if(!SAVE||!WORLD.scene)return;lfInit();if(EARTH.lfFresh){EARTH.lfFresh=false;HC.clear();for(const k of [...chunks.keys()])terraRebuild(k);grassCenter.set(1e9,0,0)}if(MODE==='world'){volcTick(dt);rainTick(dt);impactTick(dt);for(const S of EARTH.sites.values())S.tick&&S.tick(dt);if((_siteT+=dt)>2){_siteT=0;sitesTick()}if((_evlT+=dt)>2.5){_evlT=0;evlSync()}
+  for(const o of EARTH.evl.values()){const r=o.userData.ring;r.material.opacity=0.3+0.25*Math.sin(Date.now()/400+o.position.x)}}
+ else if(EARTH.rain)EARTH.rain.on=false;quakeTick(dt)}
+function earthPrompt(){const o=nearEvl();if(o)return `E: 줍기 — ${o.userData.l.src} (${o.userData.g.ident?displayName(o.userData.g):'미확인'} ${fmtSize(o.userData.g.size)})`;const S=nearSite();if(S)return S.prompt;return ''}
+function earthInteract(){const o=nearEvl();if(o){if(PL.carry){toast('손이 차 있습니다');return true}pickEvl(o);return true}const S=nearSite();if(S){siteInteract(S);return true}return false}
+function lfBare(x,z){for(const s of (typeof SAVE!=='undefined'&&SAVE&&SAVE.structs)||[])if(s.type==='openpit'&&Math.hypot(s.x-x,s.z-z)<26)return true;const L=EARTH.lf;if(!L)return false;const v=L.volc;if(Math.hypot(x-v.x,z-v.z)<v.R*0.8)return true;for(const c of L.craters)if(Math.hypot(x-c.x,z-c.z)<c.r*1.4)return true;return false}
+
+// ================= ADVANCED LAB: thin sections under the polarizing microscope · radiometric dating ·
+// ================= stabilization / restoration of unstable specimens · detecting fakes and treatments
+const LAB2_INSTR=[['pmicro','편광현미경 + 박편 제작기',2200000,'30 µm 박편 → 개방/직교 니콜, 재물대 회전, 석고판'],['geochron','연대측정 질량분석기',3500000,'U-Pb · K-Ar · Rb-Sr 동위원소 연대 (1회 ₩150,000)'],['conserv','보존처리 작업대',900000,'안정화 코팅·건조 보관·접착 복원'],['gemlab','감별 키트(확대경·염료 반응·열 반응)',650000,'염색·접착·가열·코팅·모조품 감별']];
+// ---------- research tab ----------
+function researchTabHTML(g){const m=MINERALS[g.sp];let h='';
+ h+=`<h3>🔬 편광현미경 박편</h3>${hasInstr('pmicro')?`<p style="font-size:12px;color:var(--mut)">표본 한쪽을 30 µm 두께로 갈아 유리에 붙입니다 (크기 −3%, 1회). 직교 니콜에서 간섭색·소광·쌍정이 보입니다.</p><button class="sm pri" id="tsec">${g.tsec?'박편 다시 보기':'박편 제작 · 관찰'}</button>`:'<p style="font-size:12px;color:var(--mut)">상점 연구실 장비에서 편광현미경을 구매하세요.</p>'}`;
+ h+=`<h3>⏳ 방사성 연대 측정</h3>${g.age?`<div style="font-size:12.5px">${esc(g.ageTxt)}</div><button class="sm" id="agev">아이소크론 다시 보기</button>`:hasInstr('geochron')?`<p style="font-size:12px;color:var(--mut)">${datingMethod(m).ko} 법으로 측정합니다. 1회 ₩150,000 (소모품·표준시료).</p><button class="sm pri" id="aged">연대 측정</button>`:'<p style="font-size:12px;color:var(--mut)">상점 연구실 장비에서 연대측정 질량분석기를 구매하세요.</p>'}`;
+ const U=unstableInfo(g);h+=`<h3>🧴 보존 상태</h3><div style="font-size:12.5px">${U?`<b style="color:${g.stab?'var(--ok)':'var(--acc)'}">${g.stab?'안정화 처리됨':'불안정 광물'}</b> — ${U.why}${(g.decay||0)>0.005?` · 열화 ${(g.decay*100).toFixed(0)}%`:''}`:'안정한 광물 (특별한 보존 처리 불필요)'}${(g.dmg||0)>0.02?` · 손상 ${(g.dmg*100).toFixed(0)}%`:''}</div>
+  <div class="row" style="margin-top:6px">${U&&!g.stab?`<button class="sm pri" id="stab">안정화 처리 (${fmtMoney(stabCost(g))})</button>`:''}${(g.dmg||0)>0.05&&!g.restored?`<button class="sm" id="rest">접착·복원 (${fmtMoney(restCost(g))})</button>`:''}</div>${hasInstr('conserv')?'':'<p style="font-size:12px;color:var(--mut)">보존처리 작업대가 있으면 비용이 절반입니다.</p>'}`;
+ h+=`<h3>🕵️ 진위·처리 감별</h3><div style="font-size:12.5px">${g.fakeKnown?`<b style="color:var(--acc)">${esc(FAKES[g.fake].ko)}</b> — ${esc(FAKES[g.fake].tell)}`:g.cert?'<b style="color:var(--ok)">천연 · 무처리 확인 (감별서 발급)</b>':'아직 감별하지 않았습니다.'}</div>${!g.fakeKnown&&!g.cert?`<button class="sm" id="fakechk" style="margin-top:6px">감별하기 ${hasInstr('gemlab')?'':'(외부 의뢰 ₩60,000)'}</button>`:''}`;
+ return h}
+function bindResearch(T,g){const q=s=>T.querySelector(s);
+ if(q('#tsec'))q('#tsec').onclick=()=>{if(!g.tsec){g.tsec={seed:(g.seed||1)^0x7171,rot:0};g.size=+(g.size*0.97).toFixed(1);saveGame()}openThinSection(g)};
+ if(q('#aged'))q('#aged').onclick=()=>{if(!spend(150000))return;runDating(g);renderLabTools()};if(q('#agev'))q('#agev').onclick=()=>showIsochron(g);
+ if(q('#stab'))q('#stab').onclick=()=>{if(!spend(stabCost(g)))return;g.stab=1;toast('안정화 처리 완료 — 더 이상 열화되지 않습니다',1);renderLabTools();saveGame()};
+ if(q('#rest'))q('#rest').onclick=()=>{if(!spend(restCost(g)))return;g.dmg=+(g.dmg*0.55).toFixed(3);g.restored=1;toast('복원 완료 — 손상이 줄었습니다 (복원 이력은 감정서에 기록)',1);showSpec&&showSpec(false);renderLabTools();saveGame()};
+ if(q('#fakechk'))q('#fakechk').onclick=()=>{if(!hasInstr('gemlab')&&!spend(60000))return;if(g.fake){g.fakeKnown=1;toast('⚠ '+FAKES[g.fake].ko+' — '+FAKES[g.fake].tell,1)}else{g.cert=1;toast('천연·무처리 확인! 감별서가 붙어 가치가 조금 오릅니다',1)}renderLabTools();saveGame()}}
+// ---------- polarizing microscope ----------
+function michelLevy(r){// retardation (nm) → interference colour, a smooth approximation of the Michel-Lévy chart
+ const wl=[[640,[1,0,0]],[560,[0.6,0.9,0]],[510,[0,1,0.3]],[470,[0,0.4,1]],[440,[0.5,0,1]]];let c=[0,0,0];for(const[l,w]of wl){const k=Math.sin(Math.PI*r/l)**2;c[0]+=w[0]*k;c[1]+=w[1]*k;c[2]+=w[2]*k}
+ const n=r<40?r/40:1;return c.map(v=>Math.min(255,Math.round(v/1.9*255*n)))}
+function openThinSection(g){const m=MINERALS[g.sp];const r=mulberry(g.tsec.seed);const iso=m.sys==='cub'||m.trans==='op'?(m.sys==='cub'):false;const opaque=m.trans==='op';const bi=iso?0:Math.max(0.002,m.bi||0.01);
+ // grains: voronoi seeds with orientation (extinction angle) and effective birefringence (random section through the indicatrix)
+ const N=26+Math.floor(r()*14),G=[];for(let i=0;i<N;i++)G.push({x:r(),y:r(),a:r()*Math.PI,b:bi*(0.25+0.75*Math.sqrt(r())),tw:m.fl&&m.fl.twin&&r()<0.35?r()*Math.PI:null});
+ const st={rot:g.tsec.rot||0,xpl:true,gyp:false};const base=new THREE.Color(m.colors[g.col]?.hex||'#ccc');
+ modal(`<h3 style="margin-top:0">편광현미경 박편 — ${g.ident?esc(m.ko):'미확인 광물'}</h3><canvas id="tsc" width="360" height="360" style="width:min(100%,360px);display:block;margin:0 auto;border-radius:50%;background:#000"></canvas>
+  <label>재물대 회전 <span id="tsr">0°</span><input type="range" id="tsrot" min="0" max="360" step="1" value="${st.rot}" style="width:100%"></label>
+  <div class="row"><button class="sm pri" id="tsx">직교 니콜(XPL)</button><button class="sm" id="tsp">개방 니콜(PPL)</button><button class="sm" id="tsg">석고판 λ</button></div><p id="tsn" style="font-size:12.5px;color:var(--mut)"></p><button id="tsc0">닫기</button>`,b=>{
+  const cv=b.querySelector('#tsc'),x=cv.getContext('2d'),W=360;const img=x.createImageData(W,W);
+  const draw=()=>{const th=st.rot*Math.PI/180;const cells=new Int16Array(W*W);
+   for(let j=0;j<W;j+=1)for(let i=0;i<W;i+=1){const u=i/W,v=j/W;let bd=9,bi2=0,bd2=9;for(let k=0;k<N;k++){const d=(G[k].x-u)**2+(G[k].y-v)**2;if(d<bd){bd2=bd;bd=d;bi2=k}else if(d<bd2)bd2=d}cells[j*W+i]=(Math.sqrt(bd2)-Math.sqrt(bd)<0.004)?-1:bi2}
+   for(let j=0;j<W;j++)for(let i=0;i<W;i++){const o=(j*W+i)*4;const dx=i-W/2,dy=j-W/2;if(dx*dx+dy*dy>(W/2)**2){img.data[o+3]=255;img.data[o]=img.data[o+1]=img.data[o+2]=0;continue}const k=cells[j*W+i];let c;
+    if(opaque){c=[8,8,8]}else if(k<0){c=st.xpl?[20,20,20]:[120,110,100]}else{const Gk=G[k];let ang=Gk.a;if(Gk.tw!==null&&((i*Math.cos(Gk.tw)+j*Math.sin(Gk.tw))/18|0)%2)ang+=0.6;// polysynthetic twin lamellae
+     if(st.xpl){const ext=Math.sin(2*(ang-th))**2;let R=Gk.b*30000;if(st.gyp)R+=550;const col=michelLevy(R);const k2=st.gyp?1:ext;c=col.map(v=>v*k2+(st.gyp?0:0));if(iso&&!st.gyp)c=[3,3,3];else if(iso)c=michelLevy(550)}
+     else{const pl=0.85+0.15*Math.cos(2*(ang-th));c=[base.r*255*pl*0.6+90,base.g*255*pl*0.6+90,base.b*255*pl*0.6+90]}}
+    img.data[o]=c[0];img.data[o+1]=c[1];img.data[o+2]=c[2];img.data[o+3]=255}
+   x.putImageData(img,0,0);x.strokeStyle='rgba(255,255,255,.35)';x.beginPath();x.moveTo(W/2,8);x.lineTo(W/2,W-8);x.moveTo(8,W/2);x.lineTo(W-8,W/2);x.stroke();
+   b.querySelector('#tsr').textContent=st.rot+'°';const maxR=Math.round(bi*30000);
+   b.querySelector('#tsn').innerHTML=opaque?'불투명 광물 — 투과광에서 검게 보입니다 (반사 현미경 필요).':iso?'직교 니콜에서 회전해도 계속 어둡습니다 → <b>등방성</b> (등축정계 또는 비정질).':`이방성 · 최대 복굴절 δ≈${bi.toFixed(3)} → 최고 간섭색 ${maxR<300?'1차 회색~백색':maxR<550?'1차 황색~적색':maxR<1100?'2차 청·녹·황':'3차 이상 고차 백색'}${G.some(q=>q.tw!==null)?' · 쌍정 줄무늬 관찰':''}`};
+  const rr=b.querySelector('#tsrot');rr.oninput=()=>{st.rot=+rr.value;g.tsec.rot=st.rot;draw()};
+  b.querySelector('#tsx').onclick=()=>{st.xpl=true;draw()};b.querySelector('#tsp').onclick=()=>{st.xpl=false;st.gyp=false;draw()};b.querySelector('#tsg').onclick=()=>{st.gyp=!st.gyp;st.xpl=true;draw()};b.querySelector('#tsc0').onclick=closeModal;draw();
+  g.tests=g.tests||{};g.tests.polar={t:opaque?'불투명':iso?'등방성 (박편)':`이방성 · δ≈${bi.toFixed(3)} (박편)`}})}
+// ---------- radiometric dating ----------
+function datingMethod(m){const en=m.en;if(/Zircon|Monazite|Uraninite|Titanite|Baddeleyite|Xenotime|Apatite/.test(en))return{k:'upb',ko:'U-Pb (우라늄-납)',err:0.004};if(/Muscovite|Biotite|Lepidolite|Phlogopite|Orthoclase|Microcline|Sanidine|Hornblende|Sylvite/.test(en))return{k:'kar',ko:'K-Ar / Ar-Ar (칼륨-아르곤)',err:0.012};if(/Garnet|Almandine|Pyrope|Spessartine|Grossular|Andradite|Tourmaline|Elbaite|Schorl/.test(en))return{k:'smnd',ko:'Sm-Nd (사마륨-네오디뮴)',err:0.015};return{k:'rbsr',ko:'Rb-Sr 전암 (모암 동시 측정)',err:0.03}}
+function runDating(g){const m=MINERALS[g.sp];const D=datingMethod(m);const r=mulberry((g.seed||7)^0xa9e);const env=(g.env||m.envs[0]||'H');
+ // environment-flavoured age ranges (Ma): pegmatite/granite old, hydrothermal/volcanic young, evaporite & supergene recent
+ const R={P:[300,2600],G:[200,2000],M:[350,2800],A:[20,350],H:[5,600],V:[0.5,120],E:[2,450],O:[0.1,40],X:[60,1100],D:[60,2500],N:[150,1900],R:[1,200]}[env]||[50,1500];
+ const age=Math.round(Math.exp(Math.log(R[0])+(Math.log(R[1])-Math.log(R[0]))*r()));const err=Math.max(0.1,age*D.err*(0.6+r()*0.8));
+ g.age=age;g.ageErr=+err.toFixed(1);g.ageM=D.k;g.ageTxt=`${D.ko}: ${age>=1000?(age/1000).toFixed(2)+' Ga':age+' Ma'} ± ${err<10?err.toFixed(1):Math.round(err)} Ma · ${eraName(age)}`;
+ toast(`⏳ 측정 결과 ${g.ageTxt}`,1);showIsochron(g);saveGame()}
+function eraName(a){return a<0.012?'홀로세':a<2.6?'제4기':a<23?'신제3기':a<66?'고제3기':a<145?'백악기':a<201?'쥐라기':a<252?'트라이아스기':a<299?'페름기':a<359?'석탄기':a<419?'데본기':a<444?'실루리아기':a<485?'오르도비스기':a<541?'캄브리아기':a<2500?'원생누대':a<4000?'시생누대':'명왕누대'}
+function showIsochron(g){const r=mulberry((g.seed||3)^0x15);const slope=Math.exp(1.42e-5*g.age)-1;// Rb-Sr style isochron: slope = e^(λt)−1
+ modal(`<h3 style="margin-top:0">${g.ageM==='upb'?'콘코디아 도표':'아이소크론 도표'}</h3><canvas id="iso" width="380" height="250" style="width:100%;background:#fbfaf6;border-radius:8px"></canvas><p style="font-size:12.5px">${esc(g.ageTxt)}</p><button id="isox">닫기</button>`,b=>{const x=b.querySelector('#iso').getContext('2d');const W=380,H=250;
+  x.strokeStyle='#888';x.lineWidth=1;x.beginPath();x.moveTo(40,10);x.lineTo(40,H-30);x.lineTo(W-10,H-30);x.stroke();x.fillStyle='#555';x.font='11px sans-serif';x.fillText(g.ageM==='upb'?'²⁰⁶Pb/²³⁸U':'⁸⁷Sr/⁸⁶Sr',4,20);x.fillText(g.ageM==='upb'?'²⁰⁷Pb/²³⁵U':'⁸⁷Rb/⁸⁶Sr',W-80,H-12);
+  const pts=[];for(let i=0;i<9;i++){const X=0.1+i*0.11+(r()-.5)*0.04;pts.push([X,0.12+X*Math.min(4,slope*40+0.2)*0.8+(r()-.5)*0.02])}const px=v=>40+v*(W-60),py=v=>H-30-v*(H-50);
+  x.strokeStyle='#c0392b';x.lineWidth=2;x.beginPath();x.moveTo(px(0),py(0.12));x.lineTo(px(1.05),py(0.12+1.05*Math.min(4,slope*40+0.2)*0.8));x.stroke();
+  for(const[a,c]of pts){x.fillStyle='#2c5d8a';x.beginPath();x.ellipse(px(a),py(c),5,3,-0.5,0,7);x.fill()}b.querySelector('#isox').onclick=closeModal})}
+// ---------- stability: some minerals slowly decay in storage unless treated ----------
+const UNSTABLE={Marcasite:['황철석병(산화·황산 생성) — 습기에 부서짐',0.035],Pyrite:['습한 곳에서 황철석병 위험',0.012],Pyrrhotite:['산화되어 부스러짐',0.025],Halite:['습기에 녹아 흐려짐',0.03],Sylvite:['조해성 — 공기 중 습기로 녹음',0.04],Borax:['탈수되어 흰 가루(팅칼코나이트)로 변함',0.05],Realgar:['빛에 노출되면 노란 가루(파라리얼가)로 변함',0.05],Proustite:['빛에 검게 변색',0.03],Chalcanthite:['건조하면 탈수·분해, 물에 녹음',0.05],Melanterite:['탈수되어 흰 가루로 변함',0.05],Vivianite:['빛에 검게 변색·갈라짐',0.03],Opal:['건조 시 균열(크레이징) 위험',0.015],Gypsum:['열에 탈수, 부드러워 손상 쉬움',0.006]};
+function unstableInfo(g){const m=MINERALS[g.sp];const u=m&&UNSTABLE[m.en];return u?{why:u[0],rate:u[1]}:null}
+function stabCost(g){return Math.max(20000,Math.round(specimenValue({...g,decay:0},MKT.idx)*0.04*(hasInstr('conserv')?0.5:1)/1000)*1000)}
+function restCost(g){return Math.max(30000,Math.round(specimenValue({...g,dmg:0},MKT.idx)*0.1*(hasInstr('conserv')?0.5:1)/1000)*1000)}
+function decayTick(){if(!SAVE)return;const day=Math.floor(Date.now()/86400000);if(SAVE.decayDay===undefined){SAVE.decayDay=day;return}const n=day-SAVE.decayDay;if(n<=0)return;SAVE.decayDay=day;let hit=0;
+ for(const g of SAVE.inv||[]){const U=unstableInfo(g);if(!U||g.stab)continue;g.decay=Math.min(0.85,(g.decay||0)+U.rate*n);hit++}if(hit)toast(`🧴 불안정 광물 ${hit}점이 보관 중 열화되었습니다 — 연구실 "연구" 탭에서 안정화 처리하세요`)}
+// ---------- fakes & treatments (sold by a dodgy dealer in the market hall) ----------
+const FAKES={dye:{ko:'염색 처리',tell:'균열을 따라 염료가 고여 있음 (아세톤 면봉에 색이 묻어남)',v:0.15},glue:{ko:'접착 조립품',tell:'결정이 다른 기질에 에폭시로 붙어 있음 (UV에서 접착제 형광)',v:0.2},heat:{ko:'가열 처리',tell:'자수정을 가열해 만든 "시트린" — 색이 결정 끝부터 고르게 붉은 황색',v:0.35},coat:{ko:'증착 코팅 (아우라)',tell:'표면에 금속 박막 증착 — 긁으면 벗겨짐',v:0.2},resin:{ko:'수지 모조품',tell:'비중·경도가 맞지 않음, 기포 내포 — 천연 광물이 아님',v:0.02},glass:{ko:'유리 모조품',tell:'단굴절·둥근 기포·소용돌이 무늬 — 인공 유리',v:0.02},recon:{ko:'재결합 가루 성형품',tell:'분말을 수지로 굳힌 블록 — 결정 구조 없음',v:0.03}};
+function fakeValueMult(g){if(!g.fake)return g.cert?1.06:1;return g.fakeKnown?FAKES[g.fake].v:1}
+// ---------- the shady dealer in the market hall ----------
+function buildShady(){const g=new THREE.Group();const M=AM();const K=archKit(g);g.position.set(MH.W/2-4,0,MH.D/2-7);g.rotation.y=-Math.PI/2;
+ K.box(2.6,0.9,1.2,M.plankDark,0,0.45,0);K.box(2.8,0.06,1.4,archMat('felt',()=>new THREE.MeshStandardMaterial({color:'#4a1a2a',roughness:1})),0,0.93,0);
+ for(const s of[-1,1])K.box(0.08,2.4,0.08,M.beam,s*1.3,1.2,-0.6);const cl=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.4,8,4),new THREE.MeshStandardMaterial({color:'#2a2a3a',side:THREE.DoubleSide,roughness:1}));{const P=cl.geometry.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,Math.sin(P.getX(i)*3)*0.05)}cl.position.set(0,2.35,-0.1);cl.rotation.x=-1.2;g.add(cl);
+ const npc=makeCharacter({vest:'#2a2a30',shirt:'#3a2a2a',hat:'#1a1a1a',pants:'#222'});npc.position.set(0,0,-0.95);g.add(npc);
+ const lamp=archLantern(M);lamp.position.set(1.1,1.0,0.2);g.add(lamp);
+ const r=mulberry(Math.floor(Date.now()/86400000));for(let i=0;i<7;i++){const s=new THREE.Mesh(icoBlob(mulberry(i+3),1,0.3,2,i),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(r(),0.5,0.5),roughness:0.3,metalness:0.1}));s.scale.setScalar(0.08+r()*0.06);s.position.set(-1+i*0.32,1.02,(r()-.5)*0.5);g.add(s)}
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.35),new THREE.MeshStandardMaterial({map:textTex('특가! 희귀 표본'),roughness:0.8}));sg.position.set(0,1.55,0.62);sg.rotation.x=-0.2;g.add(sg);
+ MH.scene.add(g);MH.shady=g}
+function nearShady(){if(!MH.shady)return false;const p=PL.obj.position;return Math.hypot(p.x-MH.shady.position.x,p.z-MH.shady.position.z)<2.6}
+function shadyStock(){const day=Math.floor(Date.now()/86400000);const r=mulberry(day*977+13);const pool=['Quartz','Fluorite','Calcite','Beryl','Tourmaline','Opal','Malachite','Turquoise','Amethyst','Topaz','Rhodochrosite','Azurite','Vanadinite','Wulfenite','Aquamarine','Garnet','Almandine','Pyrite','Celestine','Agate'].filter(n=>MBY[n]);const out=[];
+ for(let i=0;i<6;i++){const m=MBY[pool[Math.floor(r()*pool.length)]];const p=PROV.find(p=>p.envs.includes(m.envs[0]))||PROV[0];const g=genSpecimen({r,prov:p,env:m.envs[0],method:'shop',T:300,P:1,el:p.el,force:m});if(!g)continue;g.ident=true;delete g.dirt;g.size=+(g.size*(1.2+r()*0.8)).toFixed(1);g.id='SH'+day+'_'+i;
+  if(r()<0.55){const opts=m.en==='Quartz'||m.en==='Amethyst'?['heat','dye','coat','glass']:/Opal|Turquoise|Malachite|Azurite|Rhodochrosite/.test(m.en)?['recon','resin','dye']:/Beryl|Aquamarine|Topaz|Tourmaline|Garnet|Almandine/.test(m.en)?['glass','glue','dye']:['glue','dye','resin'];g.fake=opts[Math.floor(r()*opts.length)]}
+  const real=specimenValue({...g,fake:null},MKT.idx);out.push({g,price:Math.max(30000,Math.round(real*(0.38+r()*0.3)/1000)*1000)})}return{day,items:out}}
+function openShady(){const S=shadyStock();SAVE.shady=SAVE.shady&&SAVE.shady.day===S.day?SAVE.shady:{day:S.day,bought:[]};
+ modal(`<h3 style="margin-top:0">🕵️ 떠돌이 표본상</h3><p style="font-size:12.5px;color:var(--mut)">"오늘만 이 가격이야. 다 진짜라니까?" — 진품 보장 없음. 연구실 '연구' 탭 감별로 확인할 수 있습니다. 매일 물건이 바뀝니다.</p>`+
+  S.items.map((it,i)=>`<div class="card"><div class="sw" style="${swatch(it.g)}"></div><div><b>${esc(displayName(it.g))}</b><small>${fmtSize(it.g.size)} · 시세 ${fmtMoney(specimenValue({...it.g,fake:null},MKT.idx))}</small></div><div>${SAVE.shady.bought.includes(i)?'<small style="color:var(--mut)">판매됨</small>':`<button class="sm pri" data-sb="${i}">${fmtMoney(it.price)}</button>`}</div></div>`).join('')+`<button id="shx" style="margin-top:6px">닫기</button>`,b=>{
+  b.querySelector('#shx').onclick=closeModal;b.querySelectorAll('[data-sb]').forEach(x=>x.onclick=()=>{const i=+x.dataset.sb;const it=S.items[i];if(!spend(it.price))return;const g=JSON.parse(JSON.stringify(it.g));g.id=uid();g.from='떠돌이 표본상';SAVE.inv.push(g);SAVE.shady.bought.push(i);toast(`${displayName(g)}을(를) 샀습니다. 진짜일까요?`,1);saveGame();closeModal();openShady()})})}
+
+// ================= CAVES & EXPEDITIONS (special underground spaces) · FOSSIL EXCAVATION · OPEN-PIT MINE =================
+// ---------- natural caves / expedition depths: voxel mine carved by solution tunnels, with speleothems and daily finds ----------
+function carveCave(m,kind){const r=mulberry(hashStr(m.key)^WSEED);const C=m.cells;// start fully solid, then dissolve tunnels & chambers
+ const ball=(cx,cy,cz,R)=>{for(let y=Math.max(1,Math.floor(cy-R));y<=Math.min(MY-2,Math.ceil(cy+R));y++)for(let z=Math.max(1,Math.floor(cz-R));z<=Math.min(MZ-2,Math.ceil(cz+R));z++)for(let x=Math.max(1,Math.floor(cx-R));x<=Math.min(MX-2,Math.ceil(cx+R));x++){const d=Math.hypot(x-cx,(y-cy)*1.25,z-cz);if(d<R+noise3(x*0.3,y*0.3,z*0.3)*0.8)C[m.idx(x,y,z)]=0}};
+ for(let z=0;z<4;z++)for(let y=MY-8;y<MY-5;y++)for(let x=19;x<=21;x++)C[m.idx(x,y,z)]=0;
+ let p=new THREE.Vector3(20,MY-7,4),d=new THREE.Vector3(0,-0.08,1).normalize();const steps=kind==='exp'?260:170;m.caveFloor=[];
+ for(let i=0;i<steps;i++){d.add(new THREE.Vector3((r()-.5)*0.5,(r()-.55)*0.18,(r()-.5)*0.5)).normalize();p.addScaledVector(d,1);if(p.x<5||p.x>MX-6)d.x*=-1;if(p.z<5||p.z>MZ-6)d.z*=-1;if(p.y<5)d.y=Math.abs(d.y);if(p.y>MY-7)d.y=-Math.abs(d.y);p.x=clamp(p.x,4,MX-5);p.z=clamp(p.z,4,MZ-5);p.y=clamp(p.y,4,MY-7);
+  ball(p.x,p.y,p.z,1.6+r()*1.3);if(r()<(kind==='exp'?0.06:0.035))ball(p.x,p.y+1,p.z,3.5+r()*2.5);if(r()<0.04){const q=p.clone();const b=new THREE.Vector3(r()-.5,(r()-.5)*0.3,r()-.5).normalize();for(let k=0;k<8;k++){q.addScaledVector(b,1);ball(clamp(q.x,3,MX-4),clamp(q.y,3,MY-6),clamp(q.z,3,MZ-4),1.3)}}}
+ for(let y=1;y<MY-1;y++)for(let z=1;z<MZ-1;z++)for(let x=1;x<MX-1;x++){const i=m.idx(x,y,z);if(C[i]===0&&C[m.idx(x,y-1,z)]!==0)m.caveFloor.push([x,y,z])}
+ m.cave=kind}
+function caveDecor(m){if(!m.group||m.caveDecor)return;m.caveDecor=1;const r=mulberry(hashStr(m.key)+5);const mat=archMat('speleo',()=>new THREE.MeshStandardMaterial({color:'#e9dcc4',roughness:0.45,metalness:0.0}));const geo=new THREE.ConeGeometry(0.12,1,7);geo.translate(0,0.5,0);
+ const up=[],dn=[];for(let y=2;y<MY-2;y++)for(let z=2;z<MZ-2;z++)for(let x=2;x<MX-2;x++){if(m.get(x,y,z)!==0)continue;if(m.get(x,y+1,z)!==0&&r()<0.18)dn.push([x,y,z]);if(m.get(x,y-1,z)!==0&&r()<0.07&&!(Math.abs(x-20)<2&&z<6))up.push([x,y,z])}
+ const mk=(L,flip)=>{const n=Math.min(L.length,260);if(!n)return;const im=new THREE.InstancedMesh(geo,mat,n);const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3();for(let i=0;i<n;i++){const[x,y,z]=L[i];const h=0.25+r()*(flip?0.9:0.6);S.set(0.6+r()*1.4,h,0.6+r()*1.4);P.set(x+0.2+r()*0.6,flip?y+1:y,z+0.2+r()*0.6);Q.setFromEuler(new THREE.Euler(flip?Math.PI:0,r()*6,0));M.compose(P,Q,S);im.setMatrixAt(i,M)}im.castShadow=true;m.group.add(im)};mk(dn,true);mk(up,false)}
+function caveLoot(m,kind){const day=Math.floor(Date.now()/86400000);SAVE.caveDay=SAVE.caveDay||{};if(SAVE.caveDay[m.key]===day)return;SAVE.caveDay[m.key]=day;SAVE.dropped=(SAVE.dropped||[]).filter(d=>d.mine!==m.key);const r=mulberry(hashStr(m.key)+day);const F=m.caveFloor||[];
+ const pool=kind==='exp'?['Quartz','Fluorite','Beryl','Tourmaline','Topaz','Calcite','Rhodochrosite','Amethyst','Celestine','Spessartine','Apatite','Wulfenite']:['Aragonite','Calcite','Calcite','Gypsum','Aragonite','Celestine','Fluorite'];const n=kind==='exp'?14:8;
+ for(let i=0;i<n&&F.length;i++){const c=F[Math.floor(r()*F.length)];if(c[2]<5)continue;const g=lootGen(Math.floor(r()*1e9),pool,{size:kind==='exp'?2.2:1.3});if(!g)continue;g.from=kind==='exp'?'심부 원정':'석회 동굴';if(kind==='cave'&&g.sp===MBY.Aragonite?.id&&r()<0.5){g.name='동굴진주';g.habit='nug';g.size=+(8+r()*18).toFixed(1)}
+  SAVE.dropped.push({g,x:c[0]+0.5,y:c[1],z:c[2]+0.5,mine:m.key})}}
+function enterSpecial(key,kind){if(jailed()){toast('수감 중입니다');return}if(PL.carry){toast('대형 표본을 든 채로는 들어갈 수 없습니다');return}if(MOTO.riding)motoDismount();const[cx,cz]=PL.chunk();
+ MINE.land=key;MINE.ill=false;
+ if(MINE.key!==key){if(MINE.mine&&MINE.mine.group)MINE.scene.remove(MINE.mine.group);const m=new Mine(key,chunkInfo(cx,cz));carveCave(m,kind);m.load(SAVE.mines[key]);MINE.mine=m;MINE.key=key;m.buildAll(MINE.scene);caveDecor(m)}
+ caveLoot(MINE.mine,kind);MINE.ret=PL.obj.position.clone();PL.obj.position.set(20.5,MY-8,1.6);PL.vel.set(0,0,0);INP.yaw=Math.PI;setMode('mine');buildDropped();selectTool('hand');
+ toast(kind==='exp'?'⛏ 심부 원정 갱도에 들어왔습니다 — 동료와 함께 거대한 결정 정동을 찾으세요!':'🕳 석회 동굴입니다. 바닥의 동굴진주·아라고나이트·석고 결정을 주우세요 (E). 손전등을 켜세요(F).',1)}
+function enterCave(S){enterSpecial('cave:'+S.id.split(':')[1],'cave')}
+// ---------- team expedition ----------
+function expKey(){return 'exp:'+Math.floor(Date.now()/(2*3600000))}
+function openExpedition(S){const p=PL.obj.position;const mates=[...NET.others.values()].filter(o=>o.scene==='world'&&o.obj.parent&&o.obj.position.distanceTo(p)<25);
+ modal(`<h3 style="margin-top:0">⛺ 심부 원정대</h3><p style="font-size:13px;line-height:1.6">화산 아래 깊은 열수 갱도로 들어가는 원정입니다. 지반이 위험해 <b>2명 이상</b>이 함께 있어야 출발할 수 있습니다. 원정 갱도는 2시간마다 새로 열리며, 큰 결정 정동과 희귀 광물이 가득합니다.</p>
+  <p>캠프 근처 동료: <b>${mates.length}명</b>${mates.length?' — '+mates.map(o=>esc(o.name||'?')).join(', '):''}</p>${!NET.on?'<p style="color:var(--acc)">온라인 서버에 접속해야 원정을 꾸릴 수 있습니다.</p>':''}
+  <div class="row"><button class="pri" id="exgo" ${NET.on&&mates.length>=1?'':'disabled'}>원정 출발 (동료 초대)</button><button id="exx">닫기</button></div>`,b=>{b.querySelector('#exx').onclick=closeModal;const go=b.querySelector('#exgo');go.onclick=()=>{const k=expKey();NET.send({t:'exp',k,x:+p.x.toFixed(1),z:+p.z.toFixed(1)});closeModal();enterSpecial(k,'exp')}})}
+function expInvite(m){const p=PL.obj.position;if(MODE!=='world'||Math.hypot(p.x-m.x,p.z-m.z)>40)return;modal(`<h3 style="margin-top:0">⛺ 원정 초대</h3><p>${esc(m.name||'동료')}님이 심부 원정을 출발했습니다. 함께 가시겠습니까?</p><div class="row"><button class="pri" id="eiy">함께 출발</button><button id="ein">다음에</button></div>`,b=>{b.querySelector('#ein').onclick=closeModal;b.querySelector('#eiy').onclick=()=>{closeModal();enterSpecial(String(m.k),'exp')}})}
+// ---------- fossil excavation ----------
+const FOSSILS=[{k:'ammonite',ko:'암모나이트',era:'쥐라기',v:420000,w:0.7},{k:'trilobite',ko:'삼엽충',era:'캄브리아기',v:380000,w:0.75},{k:'fern',ko:'양치식물 잎',era:'석탄기',v:160000,w:1},{k:'fish',ko:'어류 (나이티아)',era:'에오세',v:650000,w:0.5},{k:'tooth',ko:'상어 이빨 (메갈로돈)',era:'마이오세',v:520000,w:0.55},{k:'bone',ko:'공룡 뼈 조각',era:'백악기',v:1400000,w:0.22},{k:'crinoid',ko:'바다나리 줄기',era:'석탄기',v:120000,w:1},{k:'claw',ko:'랩터 발톱',era:'백악기',v:2600000,w:0.08}];
+function drawFossil(x,k,W,H,col='#3a2a1c'){x.save();x.translate(W/2,H/2);x.strokeStyle=col;x.fillStyle=col;x.lineCap='round';
+ if(k==='ammonite'){x.lineWidth=4;x.beginPath();for(let t=0;t<6*Math.PI;t+=0.05){const r=4*Math.exp(0.17*t);x.lineTo(Math.cos(t)*r,Math.sin(t)*r)}x.stroke();x.lineWidth=2;for(let t=2;t<6*Math.PI;t+=0.32){const r=4*Math.exp(0.17*t),r2=4*Math.exp(0.17*(t-2*Math.PI));x.beginPath();x.moveTo(Math.cos(t)*r,Math.sin(t)*r);x.lineTo(Math.cos(t)*r2,Math.sin(t)*r2);x.stroke()}}
+ else if(k==='trilobite'){x.beginPath();x.ellipse(0,0,46,80,0,0,7);x.fill();x.globalCompositeOperation='destination-out';x.lineWidth=2.5;for(let i=-60;i<70;i+=11){x.beginPath();x.moveTo(-44,i);x.lineTo(44,i);x.stroke()}x.beginPath();x.moveTo(-15,-80);x.lineTo(-15,75);x.moveTo(15,-80);x.lineTo(15,75);x.stroke();x.globalCompositeOperation='source-over';x.beginPath();x.ellipse(0,-62,52,26,0,Math.PI,0);x.fill()}
+ else if(k==='fern'){x.lineWidth=3;x.beginPath();x.moveTo(0,90);x.quadraticCurveTo(8,0,0,-95);x.stroke();for(let i=0;i<16;i++){const y=80-i*11,L=55*(1-i/18);for(const s of[-1,1]){x.lineWidth=2;x.beginPath();x.moveTo(s*2,y);x.quadraticCurveTo(s*L*0.5,y-10,s*L,y-14);x.stroke();for(let j=1;j<6;j++){x.beginPath();x.ellipse(s*L*j/6,y-j*2.4,5,2.4,s*0.3,0,7);x.fill()}}}}
+ else if(k==='fish'){x.lineWidth=3;x.beginPath();x.ellipse(0,0,95,30,0,0,7);x.stroke();x.beginPath();x.moveTo(90,0);x.lineTo(125,-24);x.lineTo(125,24);x.closePath();x.stroke();x.lineWidth=2;x.beginPath();x.moveTo(-80,0);x.lineTo(92,0);x.stroke();for(let i=-70;i<85;i+=7){x.beginPath();x.moveTo(i,-24*Math.sqrt(1-(i/95)**2));x.lineTo(i+4,24*Math.sqrt(1-(i/95)**2));x.stroke()}x.beginPath();x.arc(-72,-6,6,0,7);x.fill()}
+ else if(k==='tooth'){x.beginPath();x.moveTo(-55,50);x.lineTo(0,-85);x.lineTo(55,50);x.quadraticCurveTo(0,70,-55,50);x.fill();x.globalCompositeOperation='destination-out';x.lineWidth=1.5;for(let i=0;i<14;i++){const t=i/14;x.beginPath();x.arc(-55+55*t,50-135*t,2,0,7);x.arc(55-55*t,50-135*t,2,0,7);x.fill()}x.globalCompositeOperation='source-over'}
+ else if(k==='bone'){x.lineWidth=36;x.beginPath();x.moveTo(-80,-10);x.lineTo(80,10);x.stroke();for(const[a,b]of[[-90,-25],[-88,10],[88,-5],[92,30]]){x.beginPath();x.arc(a,b,24,0,7);x.fill()}}
+ else if(k==='crinoid'){for(let i=0;i<14;i++){x.beginPath();x.ellipse(-90+i*14,Math.sin(i*0.5)*14,7,15,0.3,0,7);x.fill()}}
+ else if(k==='claw'){x.lineWidth=22;x.beginPath();x.arc(30,40,90,Math.PI*1.05,Math.PI*1.6);x.stroke();x.lineWidth=10;x.beginPath();x.arc(30,40,90,Math.PI*1.6,Math.PI*1.72);x.stroke()}
+ x.restore()}
+function openFossilDig(S){const day=Math.floor(Date.now()/86400000);SAVE.fossilDone=SAVE.fossilDone||{};if(SAVE.fossilDone[S.id]===day){toast('이 산지는 오늘 이미 발굴했습니다. 내일 새 층이 드러납니다.');return}
+ const r=mulberry(hashStr(S.id)+day*31);let tot=FOSSILS.reduce((a,f)=>a+f.w,0),q=r()*tot,F=FOSSILS[0];for(const f of FOSSILS){q-=f.w;if(q<=0){F=f;break}}
+ const W=420,H=300,GW=84,GH=60;const mask=document.createElement('canvas');mask.width=W;mask.height=H;const mx=mask.getContext('2d');mx.translate(W/2,H/2);mx.rotate((r()-.5)*1.2);mx.scale(0.9+r()*0.4,0.9+r()*0.4);mx.translate(-W/2,-H/2);drawFossil(mx,F.k,W,H,'#000');
+ const md=mx.getImageData(0,0,W,H).data;const fos=new Uint8Array(GW*GH);let nF=0;for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){let c=0;for(let a=0;a<5;a++)for(let b=0;b<5;b++)if(md[((j*5+b)*W+i*5+a)*4+3]>40)c++;if(c>6){fos[j*GW+i]=1;nF++}}
+ const dep=new Float32Array(GW*GH);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)dep[j*GW+i]=2.2+fbm2(i*0.08+day,j*0.08,3)*1.2+r()*0.25;const dmg=new Float32Array(GW*GH);let tool='chisel',done=false;
+ const bg=document.createElement('canvas');bg.width=W;bg.height=H;{const x=bg.getContext('2d');x.fillStyle='#b8a684';x.fillRect(0,0,W,H);for(let i=0;i<5000;i++){const v=r();x.fillStyle=`rgba(${120+v*60},${100+v*50},${70+v*40},.35)`;x.fillRect(r()*W,r()*H,2,2)}drawFossil(x,F.k,W,H,'#4a3624');x.globalCompositeOperation='overlay';drawFossil(x,F.k,W,H,'rgba(255,240,210,.25)')}
+ modal(`<h3 style="margin-top:0">🦴 화석 발굴</h3><canvas id="fdc" width="${W}" height="${H}" style="width:100%;max-width:${W}px;display:block;margin:0 auto;border-radius:6px;touch-action:none;cursor:crosshair"></canvas>
+  <div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="sm" data-ft="chisel">🔨 망치·끌 (빠름·위험)</button><button class="sm" data-ft="pick">🪡 치과용 송곳 (중간)</button><button class="sm" data-ft="brush">🖌 붓 (느림·안전)</button></div>
+  <div id="fds" style="font-size:12.5px;margin:6px 0"></div><div class="row"><button class="pri" id="fdok" disabled>채집하기</button><button id="fdx">그만두기</button></div><p style="font-size:11.5px;color:var(--mut)">두꺼운 암석은 끌로 걷어내고, 화석이 비치기 시작하면 송곳·붓으로 바꾸세요. 드러난 화석을 끌로 치면 깨집니다.</p>`,b=>{
+  const cv=b.querySelector('#fdc'),x=cv.getContext('2d');const draw=()=>{x.drawImage(bg,0,0);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const d=dep[j*GW+i];if(d>0){const s=Math.min(1,d/1.2);const v=Math.floor(150-d*18+((i*7+j*13)%5)*3);x.fillStyle=`rgba(${v+20},${v+6},${v-20},${0.35+0.65*s})`;x.fillRect(i*5,j*5,5,5)}const g=dmg[j*GW+i];if(g>0.3&&fos[j*GW+i]){x.fillStyle=`rgba(255,255,255,${Math.min(0.7,g*0.4)})`;x.fillRect(i*5+1,j*5+2,3,1)}}
+   let ex=0,dm=0;for(let i=0;i<GW*GH;i++)if(fos[i]){if(dep[i]<=0.05)ex++;dm+=Math.min(1,dmg[i])}const pe=ex/nF,pd=dm/nF;b.querySelector('#fds').innerHTML=`${F.era} 지층 · 노출 <b>${(pe*100).toFixed(0)}%</b> · 손상 <b style="color:${pd>0.15?'var(--acc)':'inherit'}">${(pd*100).toFixed(0)}%</b> · 도구: ${({chisel:'망치·끌',pick:'송곳',brush:'붓'})[tool]}`;b.querySelector('#fdok').disabled=pe<0.85||done;return{pe,pd}};
+  const hit=(px,py)=>{const R={chisel:3.2,pick:1.6,brush:2.4}[tool],P={chisel:0.9,pick:0.32,brush:0.07}[tool];const ci=px/5,cj=py/5;for(let j=Math.floor(cj-R);j<=cj+R;j++)for(let i=Math.floor(ci-R);i<=ci+R;i++){if(i<0||j<0||i>=GW||j>=GH)continue;const d=Math.hypot(i-ci,j-cj);if(d>R)continue;const k=j*GW+i;const w=1-d/R*0.6;
+    if(dep[k]<=0.05&&fos[k]){if(tool==='chisel')dmg[k]+=0.5*w;else if(tool==='pick')dmg[k]+=0.04*w}dep[k]=Math.max(0,dep[k]-P*w)}if(tool!=='brush'&&Math.random()<0.3)sfxSafe('tick');draw()};
+  let down=false,last=0;const pos=e=>{const rc=cv.getBoundingClientRect();return[(e.clientX-rc.left)*W/rc.width,(e.clientY-rc.top)*H/rc.height]};
+  cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);const[a,c]=pos(e);hit(a,c);last=performance.now()};cv.onpointermove=e=>{if(!down)return;const n=performance.now();if(tool==='chisel'&&n-last<140)return;if(n-last<30)return;last=n;const[a,c]=pos(e);hit(a,c)};cv.onpointerup=()=>down=false;
+  b.querySelectorAll('[data-ft]').forEach(t=>t.onclick=()=>{tool=t.dataset.ft;b.querySelectorAll('[data-ft]').forEach(u=>u.classList.toggle('pri',u===t));draw()});b.querySelector('[data-ft="chisel"]').classList.add('pri');
+  b.querySelector('#fdx').onclick=closeModal;b.querySelector('#fdok').onclick=()=>{const{pe,pd}=draw();done=true;SAVE.fossilDone[S.id]=day;const q=clamp(1-pd*1.6,0.05,1)*(0.85+0.15*pe);const sz=Math.round(40+r()*160);
+   const fo={id:uid(),k:F.k,ko:F.ko,era:F.era,q:+q.toFixed(2),size:sz,v:Math.round(F.v*(0.4+q*q*1.2)*(sz/120)**0.8/1000)*1000,site:S.id};SAVE.fossils=SAVE.fossils||[];SAVE.fossils.push(fo);closeModal();toast(`🦴 ${F.ko} 화석 채집! 보존 상태 ${(q*100).toFixed(0)}% · 감정가 ${fmtMoney(fo.v)}`,1);saveGame()};draw()})}
+function fossilListHTML(){const L=SAVE.fossils||[];if(!L.length)return '';return `<h3>🦴 화석 ${L.length}점</h3>`+L.map(f=>`<div class="row" style="justify-content:space-between;padding:3px 0"><span><canvas data-fc="${f.k}" width="60" height="44" style="width:44px;height:32px;background:#c8b48a;border-radius:4px;vertical-align:middle;margin-right:6px"></canvas>${esc(f.ko)} <small style="color:var(--mut)">${f.era} · ${f.size} mm · 보존 ${(f.q*100).toFixed(0)}%</small></span><button class="sm" data-fs="${f.id}">박물관 매각 ${fmtMoney(f.v)}</button></div>`).join('')}
+function bindFossilList(B){B.querySelectorAll('canvas[data-fc]').forEach(c=>{const x=c.getContext('2d');x.scale(60/420,44/300);drawFossil(x,c.dataset.fc,420,300,'#4a3624')});
+ B.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const i=(SAVE.fossils||[]).findIndex(f=>f.id===b.dataset.fs);if(i<0)return;const f=SAVE.fossils.splice(i,1)[0];addMoney(f.v);sfxSafe('cash');toast(`${f.ko} 화석을 자연사 박물관에 ${fmtMoney(f.v)}에 넘겼습니다`,1);saveGame();renderPanel()})}
+// ---------- open-pit mine: terraced pit carved into your land, worked by an excavator + dump trucks (+ crusher) ----------
+function pitCarve(x,z,ry){const h0=heightFast(x,z);const floorMin=SEA+0.8-h0;const list=[];const R=24;const dir=new THREE.Vector2(Math.sin(ry),Math.cos(ry));
+ for(let gz=Math.floor(z-R);gz<=Math.ceil(z+R);gz++)for(let gx=Math.floor(x-R);gx<=Math.ceil(x+R);gx++){const dx=gx-x,dz=gz-z;const r=Math.hypot(dx,dz);if(r>R)continue;
+  const bench=r<7?-12:r<11?-9:r<15?-6:r<19?-3:0;const edge=r<7?0:r<11?7:r<15?11:r<19?15:19;let dep=bench;const into=clamp(1-(r-edge)/1.3,0,1);if(bench<0&&r>edge-1.3){const up=r<11?-12:r<15?-9:r<19?-6:-3;dep=lerp(bench,up+ (up===bench?0:0),0)}
+  // haul ramp: a straight 4 m wide road from the rim to the floor along the chosen direction
+  const along=dx*dir.x+dz*dir.y,side=Math.abs(dx*dir.y-dz*dir.x);if(side<2.2&&along>6&&along<R){dep=Math.max(dep,-12*(1-(along-6)/(R-6)))}
+  dep=Math.max(dep,floorMin);const base=heightNoTerra(gx,gz);const target=Math.min(h0+dep,base+(terraV(terraMap(),gx,gz)||0));if(r>R-1.5)continue;list.push([gx,gz,clamp(target-base,-14,4)])}
+ terraApply(list,true);for(let cz=Math.floor((z-R)/CH);cz<=Math.floor((z+R)/CH);cz++)for(let cx=Math.floor((x-R)/CH);cx<=Math.floor((x+R)/CH);cx++){const k=chunkKey(cx,cz);const ch=chunks.get(k);if(ch){disposeChunk(ch,WORLD.scene);chunks.delete(k)}}toast('⛏ 노천광 굴착 완료 — 계단식 벤치와 운반로가 생겼습니다. 굴착기와 덤프트럭을 배치하면 광석이 자동 생산됩니다',1)}
+function texTrack(){return archTex('track',128,0.5,(x,S)=>{x.fillStyle='#2a2a2a';x.fillRect(0,0,S,S);for(let i=0;i<8;i++){x.fillStyle=i%2?'#3a3a3a':'#1e1e1e';x.fillRect(0,i*S/8,S,S/16)}})}
+const PIT_MESH={
+ openpit(g){const M=AM();const K=archKit(g);const sg=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.8,0.08),new THREE.MeshStandardMaterial({map:textTex('노천광 · 발파주의'),roughness:0.7}));sg.position.set(0,1.6,24.5);g.add(sg);K.box(0.12,2,0.12,M.beam,-1.1,1,24.45);K.box(0.12,2,0.12,M.beam,1.1,1,24.45);
+  for(let i=0;i<28;i++){const a=i/28*6.283;const p=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1,6),archMat('berm',()=>new THREE.MeshStandardMaterial({color:'#e86a1a',roughness:0.6})));p.position.set(Math.cos(a)*23.2,0.5,Math.sin(a)*23.2);g.add(p)}},
+ excavator(g){const yel=archMat('cat',()=>new THREE.MeshStandardMaterial({color:'#e8b020',roughness:0.45,metalness:0.2})),blk=archMat('catb',()=>new THREE.MeshStandardMaterial({map:texTrack(),roughness:0.8})),dk=AM().iron,gl=archMat('cabgl',()=>new THREE.MeshStandardMaterial({color:'#7aa0b8',roughness:0.05,metalness:0.4}));
+  const K=archKit(g);for(const s of[-1,1])K.box(0.8,0.9,4.4,blk,s*1.3,0.45,0);K.box(2.0,0.5,3.0,dk,0,0.9,0);const up=new THREE.Group();up.position.y=1.15;g.add(up);const ku=archKit(up);ku.box(2.8,1.1,3.2,yel,0,0.55,-0.3);ku.box(1.1,1.4,1.2,yel,-0.8,1.65,0.6);ku.box(1.0,1.0,1.1,gl,-0.8,1.75,0.62);ku.box(2.6,0.5,0.9,dk,0,0.9,-1.85);
+  const boom=new THREE.Group();boom.position.set(0.4,1.3,1.2);up.add(boom);const kb=archKit(boom);kb.box(0.45,0.55,3.8,yel,0,0,1.9);const stick=new THREE.Group();stick.position.set(0,0,3.8);boom.add(stick);const ks=archKit(stick);ks.box(0.35,0.4,2.6,yel,0,0,1.3);const bk=new THREE.Group();bk.position.set(0,0,2.6);stick.add(bk);archKit(bk).box(1.1,0.8,0.8,dk,0,-0.3,0.2);
+  for(const s of[-1,1]){const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,2.4,8),AM().trim);cyl.rotation.x=Math.PI/2;cyl.position.set(s*0.3,0.45,1.3);boom.add(cyl)}
+  g.userData.anim=(t)=>{up.rotation.y=Math.sin(t*0.35)*1.1;boom.rotation.x=-0.45+Math.sin(t*0.7)*0.25;stick.rotation.x=0.9+Math.sin(t*0.7+1)*0.35;bk.rotation.x=0.6+Math.sin(t*0.7+2)*0.6}},
+ dumptruck(g){const yel=archMat('cat',()=>new THREE.MeshStandardMaterial({color:'#e8b020',roughness:0.45,metalness:0.2})),dk=AM().iron,tire=archMat('tire',()=>new THREE.MeshStandardMaterial({color:'#1a1a1a',roughness:0.9}));const body=new THREE.Group();g.add(body);const K=archKit(body);
+  K.box(2.6,0.6,6.2,dk,0,1.25,0);K.box(2.4,1.6,1.7,yel,0,2.3,2.2);K.box(2.2,0.8,1.0,archMat('cabgl',()=>new THREE.MeshStandardMaterial({color:'#7aa0b8',roughness:0.05,metalness:0.4})),0,2.6,2.3);
+  const bed=new THREE.Group();bed.position.set(0,1.6,-2.9);body.add(bed);const kb=archKit(bed);kb.box(2.9,0.15,4.4,yel,0,0,2.2);for(const s of[-1,1])kb.box(0.12,1.3,4.4,yel,s*1.4,0.65,2.2);kb.box(2.9,1.3,0.12,yel,0,0.65,4.35);const load=new THREE.Mesh(icoBlob(mulberry(4),1,0.3,2,1),new THREE.MeshStandardMaterial({color:'#6a5a4a',roughness:1,flatShading:true}));load.scale.set(1.3,0.5,1.8);load.position.set(0,0.9,2.2);bed.add(load);
+  const wh=[];for(const[x,z]of[[-1.35,2.1],[1.35,2.1],[-1.35,-1.4],[1.35,-1.4],[-1.35,-2.7],[1.35,-2.7]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.75,0.6,16),tire);w.rotation.z=Math.PI/2;w.position.set(x,0.75,z);w.castShadow=true;body.add(w);wh.push(w)}
+  g.userData.anim=(t,o,s)=>{const R=11,w=t*0.12;const a=w%(6.283);const cx=s.x,cz=s.z;const x=cx+Math.cos(a)*R,z=cz+Math.sin(a)*R;body.position.set(x-o.position.x,heightFast(x,z)-o.position.y,z-o.position.z);body.rotation.y=-a-o.rotation.y;wh.forEach(q=>q.rotation.x=t*2);const dumpPh=(t*0.05)%1;bed.rotation.x=dumpPh>0.9?-Math.sin((dumpPh-0.9)*31)*0.7:0;load.visible=dumpPh<0.92}},
+ crusher(g){const M=AM();const K=archKit(g);const steel=archMat('crs',()=>new THREE.MeshStandardMaterial({color:'#5a6a7a',metalness:0.6,roughness:0.4}));for(const x of[-1.2,1.2])for(const z of[-1.2,1.2])K.box(0.25,3.2,0.25,steel,x,1.6,z);K.box(2.8,1.4,2.8,steel,0,3.6,0);
+  const hop=new THREE.Mesh(new THREE.CylinderGeometry(2.0,0.9,1.6,4,1,true),archMat('hop',()=>new THREE.MeshStandardMaterial({color:'#e8b020',side:THREE.DoubleSide,roughness:0.5})));hop.rotation.y=Math.PI/4;hop.position.y=5.1;g.add(hop);
+  const belt=new THREE.Group();belt.position.set(0,1.2,2);belt.rotation.x=-0.35;g.add(belt);archKit(belt).box(0.9,0.12,7,AM().iron,0,0,3.5);const pile=new THREE.Mesh(new THREE.ConeGeometry(2.2,1.8,14),new THREE.MeshStandardMaterial({color:'#7a6a58',roughness:1}));pile.position.set(0,0.9,8.6);g.add(pile);
+  const dust=null;g.userData.anim=(t)=>{hop.position.y=5.1+Math.sin(t*20)*0.01}}};
+let _pitT=0,_animT=0;
+function pitTick(dt){if(!SAVE||MODE!=='world')return;_animT+=dt;if(WORLD.structs)for(const o of WORLD.structs.children){const a=o.userData.anim;if(a){const s=(SAVE.structs||[]).find(q=>q.id===o.userData.sid)||{x:o.position.x,z:o.position.z};a(_animT,o,s)}}
+ if((_pitT+=dt)<120)return;_pitT=0;const me=NET.on?NET.id:'me';const S=SAVE.structs||[];
+ for(const pit of S.filter(s=>s.type==='openpit')){const L=landOf(...pit.k.split(',').map(Number));if(!L||L.owner!==me)continue;const near=t=>S.filter(s=>s.type===t&&Math.hypot(s.x-pit.x,s.z-pit.z)<45).length;const ex=near('excavator'),tr=near('dumptruck'),cr=near('crusher');if(!ex||!tr)continue;
+  const info=chunkInfo(...pit.k.split(',').map(Number));const ores=MINERALS.filter(m=>ORE[m.en]&&info.p.envs.includes(m.envs[0]));const om=ores.length?ores[Math.floor(Math.random()*ores.length)]:MBY.Hematite;const kg=Math.round(900*Math.min(ex,2)*Math.min(tr,3)*(0.8+Math.random()*0.4));
+  const lot={ore:om.en,kg,grade:+((0.18+Math.random()*0.22)*(cr?1.35:1)).toFixed(2)};SAVE.ores.push(lot);toast(`🚛 노천광 산출: ${MBY[om.en].ko} 광석 ${(kg/1000).toFixed(1)} t (품위 ${oreGradeText(lot)}) → 창고`,1);saveGame()}}
 
 
 </script>

@@ -64,7 +64,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
    case 'transfer':{const k=(m.cx|0)+','+(m.cz|0);const L=S.lands[k];if(!L||L.owner!==c.id)return;const tw=byId(m.to);if(!tw){send(ws,{t:'err',msg:'상대가 접속 중이 아닙니다'});return}const oid='O'+Date.now();offers.set(oid,{k,from:c.id,to:m.to,price:Math.max(0,+m.price||0)});send(tw,{t:'offer',id:oid,k,fromName:c.name,price:Math.max(0,+m.price||0)});send(ws,{t:'err',msg:'소유권 이전 제안을 보냈습니다'});break}
    case 'accept':{const o=offers.get(m.id);if(!o||o.to!==c.id)return;offers.delete(m.id);const L=S.lands[o.k];if(!L||L.owner!==o.from)return;L.owner=c.id;L.ownerName=c.name;L.perms=[];if(o.price>0){send(ws,{t:'charge',amount:o.price,msg:`[${o.k}] 토지 대금 ₩${o.price.toLocaleString()} 지불`});credit(o.from,o.price,`[${o.k}] 토지 매각 대금 입금`)}all({t:'lands',lands:S.lands});save();break}
    case 'mineget':case 'minesave':case 'mineop':{// shared adit: everyone allowed into a claim digs the same tunnels
-    const k=String(m.k||'').slice(0,24);const L=k&&S.lands[k];if(!L||(L.owner!==c.id&&!(L.perms||[]).includes(c.id)))break;S.mines=S.mines||{};
+    const k=String(m.k||'').slice(0,32);const pub=/^(cave|exp):/.test(k);const L=k&&S.lands[k];if(!pub&&(!L||(L.owner!==c.id&&!(L.perms||[]).includes(c.id))))break;S.mines=S.mines||{};
     if(m.t==='mineget'){send(ws,{t:'mine',k,data:S.mines[k]||null});break}
     if(m.t==='minesave'){if(m.data&&JSON.stringify(m.data).length<600000)S.mines[k]=m.data;break}
     const o=JSON.stringify({t:'mineop',k,from:c.id,c:Array.isArray(m.c)?m.c.slice(0,20000):[],p:m.p||null});const sc='mine:'+k;for(const[w2,c2]of clients)if(w2!==ws&&c2.scene===sc&&w2.readyState===1)w2.send(o);break}
@@ -72,6 +72,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
     const k=String(m.k||'').slice(0,24);if(!/^-?\d+,-?\d+$/.test(k)||!Array.isArray(m.d))break;const L=S.lands[k];if(L&&L.owner!==c.id&&!(L.perms||[]).includes(c.id))break;S.terra=S.terra||{};const o=S.terra[k]||(S.terra[k]={});
     for(const e of m.d.slice(0,600)){const i=e[0]|0,v=+e[1];if(i<0||i>=4096||!isFinite(v))continue;if(Math.abs(v)<0.005)delete o[i];else o[i]=Math.max(-5,Math.min(4,Math.round(v*100)/100))}if(!Object.keys(o).length)delete S.terra[k];
     all({t:'terra',k,d:m.d.slice(0,600)},ws);break}
+   case 'exp':all({t:'exp',id:c.id,name:c.name,k:String(m.k||'').slice(0,32),x:+m.x||0,z:+m.z||0},ws);break;
    case 'galsave':S.galleries[c.id]={name:c.name,data:m.data};break;
    case 'galget':{const g=S.galleries[m.id];send(ws,{t:'gallery',name:g?g.name:'',data:g?g.data:null});break}
   }});
