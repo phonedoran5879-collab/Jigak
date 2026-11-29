@@ -2822,7 +2822,7 @@ function mineUpdate(dt){const m=MINE.mine;embTick(dt);const coll=m.update(dt,(x,
  if(m.stress.size&&Math.random()<dt*0.8){sfx('dig');}
  // lamp
  const eye=PL.obj.position.clone().add(new THREE.Vector3(0,1.55,0));const d=new THREE.Vector3();camera.getWorldDirection(d);MINE.lamp.position.copy(eye);MINE.lamp.target.position.copy(eye).add(d);{// keep the headlamp from blowing out walls right in front of you (eye adapts): dim with distance to the lit face
- const hr=voxelRay(eye,d,9);const ld=hr.miss?9:Math.max(0.6,eye.distanceTo(new THREE.Vector3(hr.x+0.5,hr.y+0.5,hr.z+0.5))-0.5);MINE._ld=MINE._ld?MINE._ld+(ld-MINE._ld)*Math.min(1,dt*6):ld;MINE.lamp.intensity=flashApply(MINE.lamp,55)*clamp(Math.pow(MINE._ld/4.5,1.5),0.1,1)}
+ const hr=voxelRay(eye,d,9);const ld=hr.miss?9:Math.max(0.6,eye.distanceTo(new THREE.Vector3(hr.x+0.5,hr.y+0.5,hr.z+0.5))-0.5);MINE._ld=MINE._ld?MINE._ld+(ld-MINE._ld)*Math.min(1,dt*6):ld;MINE.lamp.intensity=flashApply(MINE.lamp,30)*clamp(Math.pow(MINE._ld/6,1.6),0.06,1)}
  MINE.day.position.set(20.5,MY-6.5,-0.5);
  // lanterns: nearest 6
  const ls=(m.lights||[]).slice().sort((a,b)=>a.distanceTo(eye)-b.distanceTo(eye));MINE.pl.forEach((l,i)=>{if(ls[i]){l.position.copy(ls[i]);l.intensity=6}else l.intensity=0});
@@ -2835,7 +2835,7 @@ function mineUpdate(dt){const m=MINE.mine;embTick(dt);const coll=m.update(dt,(x,
    if(res){const rk=res.mt.rock?res.mt.rock.en:'';if(res.mt.kind==='rubble'||res.mt.kind==='ox')matAdd('stone',1);else if(/Limestone|Marble|Dolostone|Travertine|Carbonatite/.test(rk))matAdd('limestone',1);else if(/Shale|Tuff|Breccia|Slate|Phyllite/.test(rk)){matAdd('clay',0.5);matAdd('stone',0.5)}else if(res.mt.kind==='rock'||res.mt.kind==='vein')matAdd('stone',1)}
    if(res)for(const o of res.out){if(!o.ore){embSpawn(m,tg.x,tg.y,tg.z,o);continue}const kg=o.ore?o.kg/1000*10:specimenMass(o)/1000;const cur=PL.sack.reduce((a,g)=>a+(g.ore?g.kg/100:specimenMass(g)/1000),0);if(cur+kg>sackCap()){toast('자루가 가득 찼습니다! 광차에 싣거나 밖으로 나가세요.');break}PL.sack.push(o);if(o.ore)toast(`${MBY[o.ore].ko} 광석 ${o.kg} kg (품위 ${o.grade})`);else{toast(`채굴: ${displayName(o)} ${fmtSize(o.size)}`,1);revealCard(o)}}}}else if(!KEY.Mouse0){digT=0}
  // prompts
- const p=PL.obj.position;let pr='';if(p.z<2.2&&Math.abs(p.x-20.5)<2)pr='E: 갱도 밖으로 나가기';const it=nearPocketItem();if(it)pr='E: 결정 채집 — '+(it.gen.ident?displayName(it.gen):'미확인 결정')+' '+fmtSize(it.gen.size);{const dr=nearDropped();if(dr&&!PL.carry)pr=(dr.g.size<EMB_BIG?'E: 자루에 담기 — ':'E: 표본 들기 — ')+(dr.g.ident?displayName(dr.g):'미확인 표본')+' '+fmtSize(dr.g.size)}if(PL.tool==='pick'&&!tg.miss){const e=embAt(m,tg.x,tg.y,tg.z);if(e){const T=Math.min(1.2,EMB.tension);pr=`조심 채굴 ${e.hits}/${e.need} · 충격 ${'●'.repeat(Math.round(T*5))}${'○'.repeat(Math.max(0,5-Math.round(T*5)))}${T>0.75?' — 잠깐 쉬세요!':''}`}}if(m.cart&&Math.hypot(m.cart.x+0.5-p.x,m.cart.z+0.5-p.z)<1.6)pr=PL.carry?'E: 광차에 표본 싣기':'E: 광차에 자루 싣기 / 밀기';
+ const p=PL.obj.position;let pr='';if(p.z<2.2&&Math.abs(p.x-20.5)<2)pr='E: 갱도 밖으로 나가기';const it=nearPocketItem();if(it)pr='E: 결정 채집 — '+(it.gen.ident?displayName(it.gen):'미확인 결정')+' '+fmtSize(it.gen.size);{const dr=nearDropped();if(dr&&!PL.carry)pr=(dr.g.size<EMB_BIG?'E: 자루에 담기 — ':'E: 표본 들기 — ')+(dr.g.ident?displayName(dr.g):'미확인 표본')+' '+fmtSize(dr.g.size)}if(!pr){const ne=nearEmbLook();if(ne)pr=`✨ 근처 벽에 표본이 박혀 있습니다 (${ne.gen.ident?displayName(ne.gen):'미확인'} ${fmtSize(ne.gen.size)}) — 반짝이는 곳을 곡괭이로 조심히`}if(PL.tool==='pick'&&!tg.miss){const e=embAt(m,tg.x,tg.y,tg.z);if(e){const T=Math.min(1.2,EMB.tension);pr=`조심 채굴 ${e.hits}/${e.need} · 충격 ${'●'.repeat(Math.round(T*5))}${'○'.repeat(Math.max(0,5-Math.round(T*5)))}${T>0.75?' — 잠깐 쉬세요!':''}`}}if(m.cart&&Math.hypot(m.cart.x+0.5-p.x,m.cart.z+0.5-p.z)<1.6)pr=PL.carry?'E: 광차에 표본 싣기':'E: 광차에 자루 싣기 / 밀기';
  if(PL.tool==='build')pr=(pr?pr+' · ':'')+`건설: ${({support:'목재 지보',rail:'레일',lantern:'등',cart:'광차',tray:'표본 트레이',fill:'되메우기(평탄화)'})[MINE.buildKind]} (${MINE.buildKind==='fill'?'1칸 ₩'+FILL_COST.toLocaleString():MINE.buildKind==='cart'?(m.cart?'설치됨':'₩450,000'):MINE.buildKind==='tray'?'판재 3':MINE.buildKind==='support'?((SAVE.stock.support||0)+'개 · 판재 '+(SAVE.mat.plank||0)):(SAVE.stock[MINE.buildKind]||0)+'개'}) · Q 변경`;setPrompt(pr);
  updateCart(dt)}
 function nearPocketItem(){const m=MINE.mine;const p=PL.obj.position.clone().add(new THREE.Vector3(0,1,0));let best=null,bd=2.0;for(const pk of m.pockets){if(!pk.open||!pk.items)continue;for(const it of pk.items){if(m.taken.has(it.id))continue;const d=p.distanceTo(new THREE.Vector3(...it.p));if(d<bd){bd=d;best=it}}}return best}
@@ -3870,13 +3870,15 @@ function embFacePos(e){// centre of the host cell's face that looks into the tun
  const t1=Math.abs(n.y)>0.5?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);const t2=new THREE.Vector3().crossVectors(n,t1);p.addScaledVector(t1,e.o[0]*0.6).addScaledVector(t2,e.o[1]*0.6);return{p,n}}
 function syncEmb(m){if(!m.embGroup)return;const live=new Set((m.emb||[]).map(e=>e.id));
  for(const[id,o]of m._embMesh){if(!live.has(id)){m.embGroup.remove(o);if(o.userData.lumpObj){m.embGroup.remove(o.userData.lumpObj)}disposeObj(o);m._embMesh.delete(id)}}
- for(const e of m.emb||[]){if(m._embMesh.has(e.id))continue;const o=buildSpecimen(e.gen,'lo');o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const h=bb.max.y-bb.min.y;
+ for(const e of m.emb||[]){if(m._embMesh.has(e.id))continue;const o=buildSpecimen(e.gen,'lo');{const sm=(e.gen.size||40)/1000;o.scale.multiplyScalar(clamp(0.3/Math.max(sm,0.01),1,4.5))}// small finds are drawn a little larger so they read at tunnel distance
+  o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const h=bb.max.y-bb.min.y;
   const{p,n}=embFacePos(e);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),n);o.rotateY(e.o[2]);
   // sunk well into the rock: only the crystals and a lip of matrix stick out of the wall
-  o.position.copy(p).addScaledVector(n,-Math.min(h*0.32,0.02+h*0.22));o.userData.emb=e.id;o.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true}});
+  const wq=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z,0.16);o.position.copy(p).addScaledVector(n,wq*0.2-Math.min(h*0.25,0.015+h*0.15));// sits in the bulge: crystals poke out, the base stays locked ino.userData.emb=e.id;o.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true}});
   // a bulge of fractured host rock around the base, so it reads as still locked in the wall
-  const w=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z,0.05);const rc=m.matOf(m.get(e.x,e.y,e.z)).col||new THREE.Color('#777');const lump=new THREE.Mesh(fragGeos()[(e.id.charCodeAt(2)||0)%6],new THREE.MeshStandardMaterial({color:new THREE.Color(rc).multiplyScalar(0.8),roughness:1,flatShading:true}));
-  lump.scale.set(w*0.95,Math.max(0.02,w*0.28),w*0.95);lump.position.set(0,0,0);const L=new THREE.Group();L.add(lump);L.position.copy(p);L.quaternion.copy(o.quaternion);L.userData.lump=1;o.userData.lumpObj=L;m.embGroup.add(L);
+  const w=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z,0.16);const rc=m.matOf(m.get(e.x,e.y,e.z)).col||new THREE.Color('#777');// pale vein-quartz bulge: stands out against the dark host rock
+  const lump=new THREE.Mesh(fragGeos()[(e.id.charCodeAt(2)||0)%6],new THREE.MeshStandardMaterial({color:new THREE.Color(rc).lerp(new THREE.Color('#e4ddd0'),0.6),roughness:0.85,flatShading:true}));
+  lump.scale.set(w*1.35,Math.max(0.05,w*0.24),w*1.35);lump.position.set(0,0,0);const L=new THREE.Group();L.add(lump);{const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glintTex(),color:'#fff6d8',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.setScalar(0.35);gl.position.set(w*0.3,w*0.35,0);gl.userData.glint=1;L.add(gl)}L.position.copy(p);L.quaternion.copy(o.quaternion);L.userData.lump=1;o.userData.lumpObj=L;m.embGroup.add(L);
   m.embGroup.add(o);m._embMesh.set(e.id,o)}}
 // one careful blow on the matrix around the specimen
 function embChip(m,e){const now=performance.now()/1000;const g=e.gen;e.hits=(e.hits||0)+1;
@@ -3900,7 +3902,7 @@ function sackAdd(g){const kg=specimenMass(g)/1000;const cur=PL.sack.reduce((a,q)
 function embFall(f,m){const o=f.mesh||buildSpecimen(f.gen,'lo');if(!f.mesh)o.position.copy(f.pos);MINE.scene.add(o);
  const n=new THREE.Vector3(...f.n);const v=n.clone().multiplyScalar(n.y>0.5?0.6:1.3).add(new THREE.Vector3((Math.random()-.5)*0.4,n.y<-0.5?0:0.9,(Math.random()-.5)*0.4));
  EMB.falls.push({o,v,w:new THREE.Vector3((Math.random()-.5)*7,(Math.random()-.5)*4,(Math.random()-.5)*7),gen:f.gen,key:MINE.key,rest:0,b:0})}
-function embTick(dt){const m=MINE.mine;EMB.tension=Math.max(0,EMB.tension-dt*0.55);
+function embTick(dt){const m=MINE.mine;if(m&&m.embGroup){const t=Date.now()/1000;m.embGroup.traverse(o=>{if(o.userData.glint){o.material.opacity=0.35+0.6*Math.max(0,Math.sin(t*2.2+o.parent.position.x*3));o.material.rotation=t*0.5}})}EMB.tension=Math.max(0,EMB.tension-dt*0.55);
  // host rock gone (collapse, other player) → the specimen drops out on its own
  if(m&&m.emb&&m.emb.length){for(const e of [...m.emb])if(!m.solid(e.x,e.y,e.z))embRelease(m,e)}
  for(let i=EMB.falls.length-1;i>=0;i--){const f=EMB.falls[i];const o=f.o;if(MODE!=='mine'||MINE.key!==f.key){embSettle(f,true);EMB.falls.splice(i,1);continue}
@@ -3914,6 +3916,9 @@ function embTick(dt){const m=MINE.mine;EMB.tension=Math.max(0,EMB.tension-dt*0.5
 function embSettle(f,away){const o=f.o;const p=o.position;o.parent&&o.parent.remove(o);disposeObj(o);
  let x=p.x,y=p.y,z=p.z;if(away){const m=MINE.mine;x=Math.floor(x)+0.5;z=Math.floor(z)+0.5}
  SAVE.dropped=SAVE.dropped||[];SAVE.dropped.push({g:f.gen,x,y,z,mine:f.key});if(MODE==='mine'&&MINE.key===f.key)buildDropped();saveGame()}
+
+let _glint=null;function glintTex(){if(_glint)return _glint;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.15,'rgba(255,240,200,.6)');g.addColorStop(1,'rgba(255,220,150,0)');x.fillStyle=g;x.fillRect(0,0,64,64);x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;x.beginPath();x.moveTo(32,4);x.lineTo(32,60);x.moveTo(4,32);x.lineTo(60,32);x.stroke();_glint=new THREE.CanvasTexture(c);return _glint}
+function nearEmbLook(){const m=MINE.mine;if(!m||!m.emb||!m.emb.length)return null;const p=PL.obj.position;let best=null,bd=5;for(const e of m.emb){const d=Math.hypot(e.x+0.5-p.x,e.y+0.5-p.y-1,e.z+0.5-p.z);if(d<bd){bd=d;best=e}}return best}
 
 // ================= MOTORCYCLE (trail bike) =================
 // Bought at the shop, parked in the world. E to get on/off. W/S throttle & brake, A/D steer (stick on mobile), Shift = boost.
