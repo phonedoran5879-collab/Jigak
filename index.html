@@ -1242,9 +1242,9 @@ function mineralMaterial(m,gen,lod='hi'){
   uPara:{value:gen.para?1:0},uParaN:{value:new THREE.Vector3(...(gen.paraN||[0,1,0]))},uParaD:{value:gen.paraD||0},uParaCol:{value:new THREE.Color(gen.paraCol||'#888')},uScl:{value:1},uRim:{value:(trans==='tr'&&!metal)?0.22:trans==='tl'?0.1:0},uRimC:{value:col.clone().lerp(new THREE.Color(1,1,1),0.6)},uCrk:{value:trans!=='op'&&!metal&&!gen.cut?crack:0},uCoat:{value:gen.cut?0:coat*0.8}};
  mat.userData.U=U;
  mat.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uUV:GU.uUV,uInc:GU.uInc,uTime:GU.uTime});
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;varying vec3 vON;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;vON=normal;');
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;varying vec3 vON;attribute float aBR;varying float vBR;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;vON=normal;vBR=aBR;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vOP;varying vec3 vON;uniform vec3 uCam,uAx,uPl1,uPl2,uCC1,uCC2,uFl,uFlSW,uZCol,uParaN,uParaCol;uniform float uPlOn,uCCOn,uUV,uInc,uTime,uZone,uZMode,uBand,uPara,uParaD,uScl,uSW,uRim,uCrk,uCoat;uniform vec3 uRimC;uniform vec4 uEf;uniform vec3 uEf2;
+varying vec3 vOP;varying vec3 vON;varying float vBR;uniform vec3 uCam,uAx,uPl1,uPl2,uCC1,uCC2,uFl,uFlSW,uZCol,uParaN,uParaCol;uniform float uPlOn,uCCOn,uUV,uInc,uTime,uZone,uZMode,uBand,uPara,uParaD,uScl,uSW,uRim,uCrk,uCoat;uniform vec3 uRimC;uniform vec4 uEf;uniform vec3 uEf2;
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}`)
   .replace('#include <color_fragment>',`#include <color_fragment>
@@ -1252,7 +1252,7 @@ vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}`)
  if(uPlOn>.5){float t=abs(dot(V_,uAx));diffuseColor.rgb=mix(diffuseColor.rgb,mix(uPl2,uPl1,t*t)*1.1,0.75);}
  if(uCCOn>.5){diffuseColor.rgb=mix(uCC1,uCC2,uInc)*1.15;}
  if(uZone>.5){float z=uZMode<.5?smoothstep(-.1,.15,vOP.y/uScl):(uZMode<1.5?smoothstep(.12,.2,length(vOP.xz)/uScl):step(.5,fract(vOP.y/uScl*4.)));diffuseColor.rgb=mix(diffuseColor.rgb,uZCol,z);}
- if(uBand>.5){float rr=length(vOP.xy/uScl)+0.03*sin(atan(vOP.y,vOP.x)*7.+vOP.z*40.);float b=sin(rr*70.+sin(rr*13.)*3.);float b2=sin(rr*230.);diffuseColor.rgb=mix(diffuseColor.rgb*0.5,mix(diffuseColor.rgb,vec3(.93,.92,.9),.55),smoothstep(-.35,.35,b))*(0.9+0.1*b2);}
+ if(uBand>.5){float rr=(vBR>0.0001?vBR/uScl:length(vOP.xy/uScl))+0.03*sin(atan(vOP.y,vOP.x)*7.+vOP.z*40.);float b=sin(rr*70.+sin(rr*13.)*3.);float b2=sin(rr*230.);diffuseColor.rgb=mix(diffuseColor.rgb*0.5,mix(diffuseColor.rgb,vec3(.93,.92,.9),.55),smoothstep(-.35,.35,b))*(0.9+0.1*b2);}
  if(uPara>.5&&dot(vOP/uScl,uParaN)>uParaD){diffuseColor.rgb=uParaCol;}
  if(uCoat>0.){float cn=h31(floor(vOP/uScl*7.))*.6+h31(floor(vOP/uScl*23.))*.4;float cm=smoothstep(.55,.9,cn)*uCoat;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.33,.14),cm);}
  diffuseColor.rgb*=1.-uUV*.96;`)
@@ -1488,6 +1488,18 @@ function applyTrims(geo,trims){if(!trims||!trims.length)return;const p=geo.attri
   c.set(...t.p);const chip=t.chip;for(let i=0;i<p.count;i++){v.set(p.getX(i),p.getY(i),p.getZ(i));const d=v.distanceTo(c);if(d<t.r){let f=Math.pow(1-d/t.r,t.flat?0.6:1.5)*t.d;if(chip)f*=0.6+0.8*Math.abs(noise3(v.x*25+chip,v.y*25,v.z*25));const dir=t.flat?N.set(...t.flat):N.set(n.getX(i),n.getY(i),n.getZ(i));if(t.flat){const k=v.clone().sub(c).dot(N);if(k<=0)continue;f=Math.min(f,k)}v.addScaledVector(dir,-f);p.setXYZ(i,v.x,v.y,v.z)}}}
  geo.computeVertexNormals()}
 // ---------- geode ----------
+function geodeFace(outer,Rin){const NB=120,rad=new Float32Array(NB).fill(-1);const P=outer.attributes.position;
+ for(let i=0;i<P.count;i++){if(P.getZ(i)<-1e-5)continue;const x=P.getX(i),y=P.getY(i);const b=((Math.round((Math.atan2(y,x)/(Math.PI*2))*NB)%NB)+NB)%NB;const d=Math.hypot(x,y);if(d>rad[b])rad[b]=d}
+ // fill gaps, then a light smoothing so the outline has no spikes
+ for(let k=0;k<3;k++)for(let b=0;b<NB;b++)if(rad[b]<0){let a=1;while(rad[(b-a+NB)%NB]<0&&rad[(b+a)%NB]<0&&a<NB/2)a++;const l=rad[(b-a+NB)%NB],r2=rad[(b+a)%NB];rad[b]=l<0?r2:r2<0?l:(l+r2)/2}
+ const R2=new Float32Array(NB);for(let b=0;b<NB;b++)R2[b]=Math.max(rad[b],(rad[(b+1)%NB]+rad[(b+NB-1)%NB])/2);
+ const NJ=28,pos=[],br=[],nor=[],idx=[];const ell=a=>Rin/Math.sqrt(Math.cos(a)**2+(Math.sin(a)/0.83)**2);
+ for(let b=0;b<=NB;b++){const a=b/NB*Math.PI*2;const ro=R2[b%NB]*1.006,ri=Rin>0?ell(a):0;for(let j=0;j<=NJ;j++){const t=j/NJ;const rr=ri+(ro-ri)*t;pos.push(Math.cos(a)*rr,Math.sin(a)*rr,0.002);nor.push(0,0,1);
+   // band coordinate: the same fraction of the way from cavity to rind everywhere, so agate rings follow the outline
+   br.push(Math.max(0.0002,(Rin>0?Rin:0)+(0.9-(Rin>0?Rin:0))*t))}}
+ for(let b=0;b<NB;b++)for(let j=0;j<NJ;j++){const a=b*(NJ+1)+j,c=a+NJ+1;idx.push(a,a+1,c,a+1,c+1,c)}
+ const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));gg.setAttribute('aBR',new THREE.Float32BufferAttribute(br,1));
+ {const uv=[];for(let i=0;i<pos.length;i+=3)uv.push(pos[i]/1.8+0.5,pos[i+1]/1.8+0.5);gg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))}gg.setIndex(idx);return gg}
 function buildGeode(g,grp,m,mat,r,addMesh){const rind=RBY[g.geode.rind]||RBY['Basalt'];const rmat=rockMaterial(rind,1.4,0.01);
  if(!g.geode.open){const geo=icoBlob(r,4,0.18,1.8,g.seed%1000);geo.scale(1,0.85,0.95);addMesh(geo,rmat,false);return}
  const bandMat=mineralMaterial(MBY[g.geode.band?'Agate':'Chalcedony'],{...g,sp:g.geode.band?MBY.Agate.id:MBY.Chalcedony.id,col:g.geode.band?Math.floor(r()*3):0,zone:-1,para:0,eff:null,cut:null,fl:0},'hi');
@@ -1496,7 +1508,8 @@ function buildGeode(g,grp,m,mat,r,addMesh){const rind=RBY[g.geode.rind]||RBY['Ba
   let outer=icoBlob(mulberry(g.seed),4,0.16,1.8,g.seed%1000);outer.scale(1,0.85,0.95);outer=outer.toNonIndexed();{const p=outer.attributes.position,n=outer.attributes.normal;const keep=[],kn=[];for(let t=0;t<p.count;t+=3){let pos=0;for(let k=0;k<3;k++)if(p.getZ(t+k)>0)pos++;if(pos===3)continue;for(let k=0;k<3;k++){keep.push(p.getX(t+k),p.getY(t+k),Math.min(0,p.getZ(t+k)));kn.push(n.getX(t+k),n.getY(t+k),n.getZ(t+k))}}outer=new THREE.BufferGeometry();outer.setAttribute('position',new THREE.Float32BufferAttribute(keep,3));outer.setAttribute('normal',new THREE.Float32BufferAttribute(kn,3))}
   const om=new THREE.Mesh(outer,rmat);om.castShadow=om.receiveShadow=true;half.add(om);
   // polished cut face (agate / chalcedony bands)
-  const ring=new THREE.RingGeometry(g.geode.hollow?0.62-shell*0.2:0,0.9,72,1);ring.scale(1,0.83,1);ring.translate(0,0,0.003);const dm=new THREE.Mesh(ring,bandMat);dm.receiveShadow=true;attachCam(dm);half.add(dm);
+  // polished face cut exactly to the shell's own cross-section, bands running parallel to the rind
+  const ring=geodeFace(outer,g.geode.hollow?0.62-shell*0.2:0);const dm=new THREE.Mesh(ring,bandMat);dm.receiveShadow=true;attachCam(dm);half.add(dm);
   if(g.geode.hollow){const R=0.62-shell*0.2;const cav=new THREE.Mesh(new THREE.SphereGeometry(R,40,24,0,Math.PI*2,Math.PI/2,Math.PI/2),new THREE.MeshStandardMaterial({color:new THREE.Color(m.colors[g.col].hex).multiplyScalar(0.55),side:THREE.BackSide,roughness:0.7}));cav.rotation.x=-Math.PI/2;cav.scale.set(1,0.83,1);half.add(cav);
    const geos=[];const rr=mulberry(g.seed+side*17);const hb=m.habits.find(h=>!['druz','bot','mas','nod'].includes(h))||'qtz';
    for(let k=0;k<230;k++){const th=rr()*Math.PI*2,ph=Math.acos(rr());const dv=new THREE.Vector3(Math.sin(ph)*Math.cos(th),Math.sin(ph)*Math.sin(th)*0.83,-Math.cos(ph));
