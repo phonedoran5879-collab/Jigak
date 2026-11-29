@@ -1,1 +1,10 @@
-{"name":"jigak-mineral-server","version":"1.0.0","private":true,"main":"server.js","scripts":{"start":"node server.js"},"engines":{"node":">=18"},"dependencies":{"ws":"^8.18.0"}}
+{
+  "name": "jigak-mineral-world",
+  "version": "1.0.0",
+  "private": true,
+  "description": "지각 · 광물 표본 시뮬레이터 Render 멀티플레이 서버",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.3" }
+}

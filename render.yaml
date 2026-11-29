@@ -1,11 +1,12 @@
 services:
   - type: web
-    name: jigak-mineral
+    name: jigak-mineral-world
     runtime: node
-    plan: free
+    plan: starter
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /healthz
-    envVars:
-      - key: WORLD_SEED
-        value: 지각-온라인
+    healthCheckPath: /health
+    disk:
+      name: jigak-world-data
+      mountPath: /var/data
+      sizeGB: 1

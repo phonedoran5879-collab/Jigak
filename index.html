@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="geo-server" content="0">
+<meta name="geo-server" content="1">
 <title>지각 · 광물 표본 시뮬레이터</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -2588,10 +2588,10 @@ const TOOLS=[['hammer','지질 망치 (바위·노두 깨기)',150000],['pan','�
 const BUILD={adit:['갱도 입구 건설',1800000],support:['목재 지보 1조',35000],rail:['레일 1m',9000],lantern:['카바이드 등',18000],cart:['광차',450000]};
 function renderShop(B,T){T.textContent='상점';let h='<h3>현장 장비</h3>'+TOOLS.map(([k,n,p])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${n}</span>${SAVE.tools[k]?'<small style="color:var(--ok)">보유</small>':`<button class="sm" data-t="${k}">${fmtMoney(p)}</button>`}</div>`).join('');
  h+=`<h3>탈것</h3><div class="row" style="justify-content:space-between;padding:4px 0"><span>🏍 트레일 오토바이<br><small style="color:var(--mut)">최고 약 70 km/h (부스트 97 km/h) · E로 타고 내리기</small></span>${SAVE.moto?'<button class="sm" id="motocall">내 곁으로 가져오기</button>':`<button class="sm" id="motobuy">${fmtMoney(MOTO_PRICE)}</button>`}</div>`;
- h+=flashShopHTML();
+ h+=`<h3>비상·구조 장비</h3><div class="row" style="justify-content:space-between;padding:6px 0"><span>🚨 심부 갱도 비상귀환 장치 ×${SAVE.emergencyEscape||0}<br><small style="color:var(--mut)">갱도 안에서 X 키로 즉시 지상 귀환 · 1회용</small></span><button class="sm" id="buyescape">₩250,000,000</button></div>`;h+=flashShopHTML();
  h+='<h3>연구실 장비</h3>'+INSTR.filter(i=>i[2]).map(([k,n,p,d])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${n}<br><small style="color:var(--mut)">${d}</small></span>${SAVE.lab[k]?'<small style="color:var(--ok)">보유</small>':`<button class="sm" data-i="${k}">${fmtMoney(p)}</button>`}</div>`).join('');
  h+='<h3>광산 자재 (보유 수량)</h3>'+Object.entries(BUILD).filter(([k])=>k!=='adit').map(([k,[n,p]])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${n} · ${SAVE.stock[k]||0}개</span><span><button class="sm" data-b="${k}" data-n="1">${fmtMoney(p)}</button> <button class="sm" data-b="${k}" data-n="10">×10</button></span></div>`).join('');
- B.innerHTML=h;flashShopBind(B);{const mb=B.querySelector('#motobuy');if(mb)mb.onclick=()=>{if(MODE!=='world')return toast('지상에서 구매하세요');if(spend(MOTO_PRICE)){motoBring();toast('🏍 오토바이를 샀습니다! 옆에 세워 두었어요 — 가까이 가서 E',1);renderPanel()}};const mc=B.querySelector('#motocall');if(mc)mc.onclick=()=>{if(MODE!=='world'||MOTO.riding)return toast('지상에서 걸어 다닐 때 가져올 수 있습니다');motoBring();toast('🏍 오토바이를 옆으로 가져왔습니다',1)}}B.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=TOOLS.find(x=>x[0]===b.dataset.t);if(spend(t[2])){SAVE.tools[t[0]]=1;buildBar();renderPanel();toast(t[1]+' 구매',1)}});
+ B.innerHTML=h;const eb=B.querySelector('#buyescape');if(eb)eb.onclick=()=>{if(spend(250000000)){SAVE.emergencyEscape=(SAVE.emergencyEscape||0)+1;toast('🚨 비상귀환 장치를 구매했습니다. 갱도 안에서 X 키로 사용하세요.',1);renderPanel();saveGame()}};flashShopBind(B);{const mb=B.querySelector('#motobuy');if(mb)mb.onclick=()=>{if(MODE!=='world')return toast('지상에서 구매하세요');if(spend(MOTO_PRICE)){motoBring();toast('🏍 오토바이를 샀습니다! 옆에 세워 두었어요 — 가까이 가서 E',1);renderPanel()}};const mc=B.querySelector('#motocall');if(mc)mc.onclick=()=>{if(MODE!=='world'||MOTO.riding)return toast('지상에서 걸어 다닐 때 가져올 수 있습니다');motoBring();toast('🏍 오토바이를 옆으로 가져왔습니다',1)}}B.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=TOOLS.find(x=>x[0]===b.dataset.t);if(spend(t[2])){SAVE.tools[t[0]]=1;buildBar();renderPanel();toast(t[1]+' 구매',1)}});
  B.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const t=INSTR.find(x=>x[0]===b.dataset.i);if(spend(t[2])){SAVE.lab[t[0]]=1;renderPanel();toast(t[1]+' 구매',1)}});
  B.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const k=b.dataset.b,n=+b.dataset.n;if(spend(BUILD[k][1]*n)){SAVE.stock[k]=(SAVE.stock[k]||0)+n;renderPanel()}})}
 // ---------- map / land ----------
@@ -2684,7 +2684,7 @@ const WORLD={},MINE={};
 let SAVE=null;
 const PL={obj:null,vel:new THREE.Vector3(),onGround:false,speed:0,tool:'hand',act:0,sack:[],chunk(){return[Math.floor(this.obj.position.x/CH),Math.floor(this.obj.position.z/CH)]}};
 function genBcode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';const u=new Uint32Array(8);try{crypto.getRandomValues(u)}catch(e){for(let i=0;i<8;i++)u[i]=Math.random()*4e9}for(let i=0;i<8;i++)c+=A[u[i]%A.length];return c}
-function defaultSave(){return{v:1,bcode:genBcode(),name:'탐사자',pid:uid(),seed:'지각-'+Math.floor(Math.random()*9999),money:3000000,inv:[],ores:[],picked:{},lands:{},mines:{},surveys:{},gallery:{items:[],furn:[{id:'f0',t:'case',p:[0,0,-6],ry:0},{id:'f1',t:'plinth',p:[-4,0,-3],ry:0},{id:'f2',t:'plinth',p:[4,0,-3],ry:0}]},tools:{hand:1,pan:1,pick:1,build:1,axe:1},mat:{log:0,plank:0,stone:0,clay:0,charcoal:4,limestone:0,sand:0},ingots:[],items:[],structs:[],dropped:[],lab:{},stock:{support:6,rail:10,lantern:3},tod:9.5,pos:null,stats:{},mkt:null,panSpots:{}}}
+function defaultSave(){return{v:1,bcode:genBcode(),name:'탐사자',pid:uid(),seed:'지각-'+Math.floor(Math.random()*9999),money:3000000,inv:[],ores:[],picked:{},lands:{},mines:{},surveys:{},gallery:{items:[],furn:[{id:'f0',t:'case',p:[0,0,-6],ry:0},{id:'f1',t:'plinth',p:[-4,0,-3],ry:0},{id:'f2',t:'plinth',p:[4,0,-3],ry:0}]},tools:{hand:1,pan:1,pick:1,build:1,axe:1},emergencyEscape:0,mat:{log:0,plank:0,stone:0,clay:0,charcoal:4,limestone:0,sand:0},ingots:[],items:[],structs:[],dropped:[],lab:{},stock:{support:6,rail:10,lantern:3},tod:9.5,pos:null,stats:{},mkt:null,panSpots:{}}}
 // ---------- height cache ----------
 const HC=new Map();
 function heightGrid(cx,cz){const k=cx+','+cz;let a=HC.get(k);if(!a){a=new Float32Array(65*65);for(let j=0;j<65;j++)for(let i=0;i<65;i++)a[j*65+i]=heightAt(cx*CH+i,cz*CH+j);HC.set(k,a);if(HC.size>140){HC.delete(HC.keys().next().value)}}return a}
@@ -2736,7 +2736,7 @@ function placePlaza(){const p=SAVE.spawn;let x=p[0]+14,z=p[2]+10;// find dry, ge
 function refreshStalls(){if(!WORLD.stalls)return;for(const s of WORLD.stalls){if(s.userData.spec){s.remove(s.userData.spec);disposeObj(s.userData.spec);s.userData.spec=null}s.userData.listing=null}
  MKT.listings.slice(0,Math.min(8,WORLD.stalls.length)).forEach((l,i)=>{const s=WORLD.stalls[i];if(!s||!l.gen)return;const o=buildSpecimen(l.gen,'lo');o.position.set(0,0.93,0);const sc=Math.max(1,0.12/(l.gen.size/1000));o.scale.setScalar(Math.min(sc,6));s.add(o);s.userData.spec=o;s.userData.listing=l})}
 // ---------- mode switching ----------
-function setMode(m){const prev=MODE;MODE=m;document.body.dataset.mode=m;const field=m==='world'||m==='mine';$('#hud').style.display=field?'block':'none';$('#mini').style.display=m==='world'?'block':'none';$('#bar').style.display=field?'flex':'none';$('#menu').style.display=field?'flex':'none';
+function setMode(m){const prev=MODE;MODE=m;document.body.dataset.mode=m;const field=m==='world'||m==='mine';$('#chat').style.display=field?'block':'none';$('#hud').style.display=field?'block':'none';$('#mini').style.display=m==='world'?'block':'none';$('#bar').style.display=field?'flex':'none';$('#menu').style.display=field?'flex':'none';
  $('#view').style.display=(m==='view'||m==='gal')?'block':'none';if(m==='view'){$('#vlabel').style.display='';$('#ruler').style.display=''}$('#prompt').style.display='none';
  if(m==='world'){WORLD.scene.add(PL.obj);PL.obj.visible=true;if(INP.pitch<0.1)INP.pitch=0.3;renderPass.scene=WORLD.scene;renderPass.camera=camera;camera.near=0.05;camera.far=900;camera.updateProjectionMatrix()}
  $('#xhair').style.display=m==='mine'?'block':'none';if(m==='mine'){MINE.scene.add(PL.obj);INP.pitch=0;renderPass.scene=MINE.scene;renderPass.camera=camera}
@@ -2923,10 +2923,20 @@ function updateCamera(dt){const p=PL.obj.position;const tgt=p.clone().add(new TH
   for(let k=0;k<6&&inTree();k++){dist*=0.75;camera.position.copy(tgt).addScaledVector(off,dist)}
   const g=heightFast(camera.position.x,camera.position.z)+0.35;if(camera.position.y<g)camera.position.y=g}
  if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake*0.3;camera.position.y+=(Math.random()-.5)*shake*0.3}camera.lookAt(tgt)}
+// ---------- emergency mine escape consumable ----------
+function useEmergencyEscape(){
+ if(MODE!=='mine')return false;
+ if(!(SAVE.emergencyEscape>0)){toast('비상귀환 장치가 없습니다. 상점에서 구매하세요.');return true}
+ SAVE.emergencyEscape--;
+ const back=MINE.ret&&MINE.ret.clone?MINE.ret.clone():new THREE.Vector3(...(SAVE.spawn||[0,20,0]));
+ if(MOTO.riding)motoDismount();
+ PL.obj.position.copy(back);PL.obj.position.y=Math.max(back.y,heightFast(back.x,back.z)+1.2);
+ PL.vel.set(0,0,0);MINE.ret=null;setMode('world');toast('🚨 비상귀환 성공! 지상으로 탈출했습니다.',1);saveGame();return true
+}
 // ---------- key handling ----------
 onKey=e=>{if(!STARTED)return;const c=e.code;
- if(c==='Enter'&&NET.on){const ci=$('#chatin');if(document.activeElement===ci){if(ci.value.trim())NET.send({t:'chat',text:ci.value.trim()});ci.value='';ci.blur()}else ci.focus();return}
- if(c==='Escape'){if($('#modal').style.display==='flex')return closeModal();if(PAN.on)return closePan();if(PANEL)return closePanel();if(MODE==='view')return closeViewer();if(GAL.placing){cancelPlace();return}if(GAL.inspect){endInspect();return}if(MODE==='gal'&&GAL.sel){selectGal(null);return}}
+ if(c==='Enter'){const ci=$('#chatin');if(document.activeElement===ci){const msg=ci.value.trim();if(msg){if(NET.on)NET.send({t:'chat',text:msg});toast(NET.on?`💬 나: ${msg}`:`💬 ${SAVE.name||'나'}: ${msg}`,1)}ci.value='';ci.blur()}else if(MODE==='world'||MODE==='mine')ci.focus();return}
+ if(c==='KeyX'&&MODE==='mine'){useEmergencyEscape();return}if(c==='Escape'){if($('#modal').style.display==='flex')return closeModal();if(PAN.on)return closePan();if(PANEL)return closePanel();if(MODE==='view')return closeViewer();if(GAL.placing){cancelPlace();return}if(GAL.inspect){endInspect();return}if(MODE==='gal'&&GAL.sel){selectGal(null);return}}
  if(MODE==='view')return;
  if(c==='KeyF'&&(MODE==='world'||MODE==='mine')){flashToggle();return}const map={KeyI:'inv',KeyL:'lab',KeyK:'mkt',KeyM:'map',KeyB:'shop',KeyJ:'grow'};if(map[c]){PANEL===map[c]?closePanel():openPanel(map[c]);return}if(c==='KeyG'){if(MODE==='gal')exitGallery();else if(MODE==='world')enterGallery();return}
  if(/^Digit[1-8]$/.test(c)){const L=TOOLDEF.filter(([k])=>SAVE.tools[k]||k==='cart');const t=L[+c.slice(5)-1];if(t)selectTool(t[0]);return}
@@ -3503,11 +3513,11 @@ function enterShow(g){const S=showWeek();SAVE.show=SAVE.show||{};if(SAVE.show.w=
  achCheck();saveGame();modal(`<h3 style="margin-top:0">🏅 품평회 결과 — ${esc(S.t[1])}</h3><p>${esc(displayName(g))}: <b>${sc}점</b> · <b>${rank}위</b> / ${S.rivals.length+1}명</p>${prize?`<p>상금 <b class="price">${fmtMoney(prize)}</b></p>`:'<p>입상하지 못했습니다. 다음 주를 노려보세요!</p>'}<p style="font-size:12px;color:var(--mut)">출품한 표본은 그대로 돌려받습니다.</p><button class="pri" id="sok">확인</button>`,b=>b.querySelector('#sok').onclick=()=>{closeModal();renderPanel()})}
 // ---------- meteor showers (some nights, 21–03 h game time) ----------
 const METEORS=[];let _metT=0;
-function meteorNight(){const day=Math.floor(Date.now()/(EH*0.67));return erng('met',day)()<0.35}
+function meteorNight(){const day=Math.floor(Date.now()/(EH*0.67));return erng('met',day)()<0.12}
 function meteorTick(dt){if(MODE!=='world'||!WORLD.scene)return;const h=SAVE.tod;const on=(h>21||h<3)&&meteorNight();
  for(const m of METEORS){if(m.fall){m.fall.t+=dt;const k=Math.min(1,m.fall.t/1.4);m.streak.position.lerpVectors(m.fall.a,m.fall.b,k);m.streak.material.opacity=1-k*0.3;if(k>=1){WORLD.scene.remove(m.streak);m.fall=null;spawnDust(m.pos.clone(),'#ffcc88');sfxSafe('rumble');m.mesh.visible=true}}}
  if(!on)return;if(!SAVE._metAnn||Date.now()-SAVE._metAnn>EH){SAVE._metAnn=Date.now();toast('🌠 유성우가 내립니다! 떨어진 곳을 찾아가 운석을 주워보세요 (E).',1)}
- _metT+=dt;if(_metT<25||METEORS.filter(m=>!m.taken).length>=5)return;_metT=0;if(Math.random()>0.55)return;
+ _metT+=dt;if(_metT<90||METEORS.filter(m=>!m.taken).length>=2)return;_metT=0;if(Math.random()>0.22)return;
  const p=PL.obj.position;const a=Math.random()*6.28,d=25+Math.random()*60;const x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;const y=heightFast(x,z);if(y<0.3)return;
  const mesh=new THREE.Mesh(icoBlob(mulberry(Date.now()%1e6),2,0.35,2,3),new THREE.MeshStandardMaterial({color:'#3a3632',roughness:0.55,metalness:0.6,emissive:'#ff6a20',emissiveIntensity:0.6}));mesh.scale.setScalar(0.12);mesh.position.set(x,y+0.05,z);mesh.visible=false;mesh.castShadow=true;WORLD.scene.add(mesh);
  const glow=new THREE.PointLight('#ff9a50',6,6,2);glow.position.set(0,1.5,0);mesh.add(glow);
@@ -4470,7 +4480,7 @@ const MIN=60000;
 function volcState(t=Date.now()){const P=45*MIN;const s=Math.floor(t/P);const act=ehash(s,1)<0.7;const off=t-s*P;return{slot:s,on:act&&off<200000,phase:off/200000,since:act?off:1e12,next:(s+1)*P}}
 function quakeState(t=Date.now()){const P=17*MIN;const s=Math.floor(t/P);if(ehash(s,2)>=0.55)return{on:false,slot:s};const st=s*P+ehash(s,3)*P*0.8;const off=t-st;return{slot:s,on:off>=0&&off<10000,t:off,epi:{a:ehash(s,4)*6.283,d:200+ehash(s,5)*1100},mag:4+ehash(s,6)*2.6,start:st}}
 function rainState(t=Date.now()){const P=12*MIN;const s=Math.floor(t/P);return{slot:s,on:ehash(s,7)<0.3,after:ehash(s-1,7)<0.3&&!(ehash(s,7)<0.3)}}
-function impactAt(s){const P=100*MIN;if(ehash(s,8)>=0.3)return null;const t=s*P+ehash(s,9)*P*0.7;const L=EARTH.lf||lfInit();if(!L||!SAVE.spawn)return null;const a=ehash(s,10)*6.283,d=280+ehash(s,11)*700;const x=SAVE.spawn[0]+Math.cos(a)*d,z=SAVE.spawn[2]+Math.sin(a)*d;
+function impactAt(s){const P=100*MIN;if(ehash(s,8)>=0.08)return null;const t=s*P+ehash(s,9)*P*0.7;const L=EARTH.lf||lfInit();if(!L||!SAVE.spawn)return null;const a=ehash(s,10)*6.283,d=280+ehash(s,11)*700;const x=SAVE.spawn[0]+Math.cos(a)*d,z=SAVE.spawn[2]+Math.sin(a)*d;
  if(Math.hypot(x-L.volc.x,z-L.volc.z)<L.volc.R+30)return null;return{s,t,x,z,r:9+ehash(s,12)*9,dp:2.5+ehash(s,13)*2.5,rim:0.9+ehash(s,14)*0.8}}
 function craterList(){const L=EARTH.lf;if(!L)return;const now=Date.now(),P=100*MIN;const s0=Math.floor(now/P);const out=[];for(let s=s0-14;s<=s0;s++){const c=impactAt(s);if(c&&c.t<=now)out.push(c)}L.craters=out;const sig=out.map(c=>c.s).join(',');const changed=EARTH.craterSig!==undefined&&EARTH.craterSig!==''&&sig!==EARTH.craterSig;EARTH.craterSig=sig;return changed}
 function relandform(x,z,r){if(typeof HC==='undefined')return;for(let cz=Math.floor((z-r)/CH);cz<=Math.floor((z+r)/CH);cz++)for(let cx=Math.floor((x-r)/CH);cx<=Math.floor((x+r)/CH);cx++){const k=cx+','+cz;HC.delete(k);if(chunks.has(k))terraRebuild(k)}if(typeof TERRA_ANY!=='undefined')grassCenter.set(1e9,0,0)}
@@ -5065,7 +5075,7 @@ function thbPump(){THB.busy=true;const t0=performance.now();while(THB.queue.leng
 function resetDataBtnHTML(){return `<div style="margin-top:22px;padding-top:12px;border-top:1px solid var(--line)"><h3 style="color:var(--acc)">⚠ 내 데이터 초기화</h3><p style="font-size:12px;color:var(--mut)">돈·표본·토지·갱도·성장 등 이 기기의 진행 상황을 모두 지우고 처음부터 시작합니다. 되돌릴 수 없습니다.</p><button class="sm" data-reset style="border-color:var(--acc);color:var(--acc)">데이터 초기화…</button></div>`}
 function bindResetBtn(B){B.querySelectorAll('[data-reset]').forEach(b=>b.onclick=resetMyData)}
 function resetMyData(){modal(`<h3 style="margin-top:0;color:var(--acc)">정말 초기화할까요?</h3><p style="font-size:13px;line-height:1.6">모든 돈, 표본, 토지, 갱도, 강화·연구·사업, 업적이 사라집니다.<br>확인하려면 아래 칸에 <b>초기화</b>라고 입력하세요.</p><input id="rsq" placeholder="초기화" style="width:100%;margin-bottom:8px"><div class="row"><button id="rsy" class="pri" disabled>영구 삭제하고 새로 시작</button><button id="rsn">취소</button></div>`,b=>{const q=b.querySelector('#rsq'),y=b.querySelector('#rsy');q.oninput=()=>{y.disabled=q.value.trim()!=='초기화'};b.querySelector('#rsn').onclick=closeModal;
- y.onclick=()=>{if(q.value.trim()!=='초기화')return;RESETTING=true;try{localStorage.removeItem('jigak_save_v1')}catch(e){}y.disabled=true;y.textContent='초기화 중…';setTimeout(()=>location.reload(),300)}})}
+ y.onclick=()=>{if(q.value.trim()!=='초기화')return;RESETTING=true;try{localStorage.removeItem('jigak_save_v1');localStorage.removeItem('jigak_save_v1_tmp')}catch(e){}try{SAVE.pid=uid();SAVE.lands={};SAVE.structs=[];SAVE.mines={};SAVE.dropped=[]}catch(e){}y.disabled=true;y.textContent='초기화 중…';setTimeout(()=>location.reload(),300)}})}
 {const _rs=renderSys;renderSys=function(B,T){_rs(B,T);B.insertAdjacentHTML('beforeend',resetDataBtnHTML());bindResetBtn(B)}}
 {const _rg=renderGrow;renderGrow=function(B,T){_rg(B,T);B.insertAdjacentHTML('beforeend',resetDataBtnHTML());bindResetBtn(B)}}
 
@@ -5104,6 +5114,12 @@ SITE_BUILD.cave=function(S){const g=S.grp;const G=caveGeom(S);const r=mulberry(h
  const mat=archMat('caveLime',()=>{const m=rockMaterial(rk,0.9,0.035).clone();m.color=new THREE.Color('#aaa494');m.roughness=0.92;return m});
  const matD=archMat('caveLimeD',()=>{const m=rockMaterial(rk,0.9,0.035).clone();m.color=new THREE.Color('#77736a');return m});
  const W=(u,v)=>({x:S.x+u*G.ca-v*G.sa,z:S.z+u*G.sa+v*G.ca});const hy=(u,v)=>{const w=W(u,v);return heightFast(w.x,w.z)-S.y};
+ // Clearly visible sinkhole throat from above: dark recessed disc and a pale mineral rim.
+ {const throat=new THREE.Mesh(new THREE.CircleGeometry(G.R*0.88,48),new THREE.MeshBasicMaterial({color:'#080706',side:THREE.DoubleSide}));
+  throat.rotation.x=-Math.PI/2;throat.position.set(0,-0.22,0);g.add(throat);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(G.R*0.96,0.22,10,64),new THREE.MeshStandardMaterial({color:'#c6b99a',emissive:'#6b5532',emissiveIntensity:0.55,roughness:0.82}));
+  rim.rotation.x=Math.PI/2;rim.position.set(0,-0.08,0);rim.castShadow=true;g.add(rim);
+  const marker=new THREE.PointLight('#e8b96a',1.4,13,2);marker.position.set(0,-1.2,0);g.add(marker)}
  S.col=[];const rock=(u,v,s,sy,m,collide,tilt)=>{const geo=icoBlob(mulberry(Math.floor(r()*1e6)),2,0.36,1.3+r()*0.8,Math.floor(r()*50));{const P=geo.attributes.position;for(let i=0;i<P.count;i++){const y=P.getY(i);P.setY(i,y>0.15?0.15+(y-0.15)*0.55:y)}geo.computeVertexNormals()}const o=new THREE.Mesh(geo,m||mat);const p=W(u,v);let gy=hy(u,v);for(const[a,b]of[[0.6,0],[-0.6,0],[0,0.6],[0,-0.6]])gy=Math.min(gy,hy(u+a*s,v+b*s));o.position.set(p.x-S.x,gy+s*sy*0.05,p.z-S.z);o.scale.set(s*(0.9+r()*0.5),s*sy,s*(0.9+r()*0.5));o.rotation.set((r()-.5)*(tilt||0.5),r()*6.28,(r()-.5)*(tilt||0.5));o.castShadow=o.receiveShadow=true;g.add(o);if(collide)S.col.push({x:p.x,z:p.z,r:s*0.95});return o};
  // rim of broken limestone blocks — a solid ring except where the scree ramp comes in
  const NR=17;for(let i=0;i<NR;i++){const th=i/NR*6.283+(r()-.5)*0.15;const u=Math.cos(th),v=Math.sin(th);if(u>0.55&&Math.abs(v)<0.75)continue;// ramp gap
