@@ -6018,14 +6018,19 @@ function lpDropRemote(){const m=MINE.mine;if(!m||!m.emb||!m.emb.length)return;le
 // ================= RAIL SLOPES: cart rides up/down the ramps =================
 function railEdgeH(m,x,y,z,dir){const sh=railShape(m,x,y,z);if(sh.slope){const d=sh.slope;if(d[0]===dir[0]&&d[1]===dir[1])return y+1;if(d[0]===-dir[0]&&d[1]===-dir[1])return y;return y+0.5}return y}
 function railCenterH(m,x,y,z){return y+(railShape(m,x,y,z).slope?0.5:0)}
-{const _uc=updateCart;updateCart=function(dt){_uc(dt);const m=MINE.mine;const c=m&&m.cart;if(!c||!m.cartMesh||!m.rails.has(c.x+','+c.y+','+c.z))return;const dir=c.dir||[0,1];const pr=c.v?(c.prog||0):0;
- const sh=railShape(m,c.x,c.y,c.z);const h0=railCenterH(m,c.x,c.y,c.z),hb=railEdgeH(m,c.x,c.y,c.z,dir);let h=h0;
- if(pr>0){const nx=c.x+dir[0],nz=c.z+dir[1];const ny=[c.y,c.y+1,c.y-1].find(y=>m.rails.has(nx+','+y+','+nz));const h1=ny!==undefined?railCenterH(m,nx,ny,nz):h0;h=pr<0.5?lerp(h0,hb,pr*2):lerp(hb,h1,(pr-0.5)*2)}
- m.cartMesh.position.y=h;
- // gravity on ramps: slows going up, speeds going down
- if(sh.slope&&c.v){const up=sh.slope[0]===dir[0]&&sh.slope[1]===dir[1];c.v=up?Math.max(0,c.v-dt*1.6):Math.min(7,c.v+dt*2.2)}
- {const tilt=sh.slope?((sh.slope[0]===dir[0]&&sh.slope[1]===dir[1])?1:-1)*0.6:0;const ax=dir[0]?'z':'x';const sg=dir[0]?-dir[0]:dir[1];const want=-tilt*sg*(dir[0]?-1:1);m.cartMesh.rotation[ax]+=(want-m.cartMesh.rotation[ax])*Math.min(1,dt*8)}}}
-
+const _cq=new THREE.Quaternion(),_cqY=new THREE.Quaternion(),_cqX=new THREE.Quaternion(),_cY=new THREE.Vector3(0,1,0),_cX=new THREE.Vector3(1,0,0);
+{const _uc=updateCart;updateCart=function(dt){const m=MINE.mine;const c=m&&m.cart;const cm=m&&m.cartMesh;const q0=cm?cm.quaternion.clone():null;_uc(dt);if(!c||!cm)return;cm.quaternion.copy(q0);// the original yaw-lerp is replaced below
+ const dir=c.dir||[0,1];const pr=clamp(c.prog||0,0,1);const onRail=m.rails.has(c.x+','+c.y+','+c.z);
+ let h=c.y,g=0;if(onRail){const sh=railShape(m,c.x,c.y,c.z);const h0=railCenterH(m,c.x,c.y,c.z),hb=railEdgeH(m,c.x,c.y,c.z,dir);
+  const nx=c.x+dir[0],nz=c.z+dir[1];const ny=[c.y,c.y+1,c.y-1].find(y=>m.rails.has(nx+','+y+','+nz));const h1=ny!==undefined?railCenterH(m,nx,ny,nz):hb;
+  if(pr<0.5){h=lerp(h0,hb,pr*2);g=(hb-h0)*2}else{h=lerp(hb,h1,(pr-0.5)*2);g=(h1-hb)*2}
+  if(sh.slope&&c.v){const up=sh.slope[0]===dir[0]&&sh.slope[1]===dir[1];c.v=up?Math.max(0,c.v-dt*1.6):Math.min(7,c.v+dt*2.2)}}
+ cm.position.set(c.x+0.5+dir[0]*pr,h,c.z+0.5+dir[1]*pr);
+ // heading + pitch as one quaternion (the cart's long axis is local z)
+ const yaw=Math.atan2(dir[0],dir[1]);const pitch=-Math.atan(clamp(g,-1.2,1.2));_cqY.setFromAxisAngle(_cY,yaw);_cqX.setFromAxisAngle(_cX,pitch);_cq.copy(_cqY).multiply(_cqX);
+ if(cm.quaternion.dot(_cq)<0)_cq.set(-_cq.x,-_cq.y,-_cq.z,-_cq.w);cm.quaternion.slerp(_cq,Math.min(1,dt*(c.v?10:6)))}}
+// moving cart: don't push a props sync (and a full prop rebuild on everyone else's screen) every 0.25 s while it rolls
+{const _mp=msProps;msProps=function(m){const c=m.cart;if(c&&c.v>0){if(m._cartSnap===undefined)m._cartSnap=JSON.stringify({x:c.x,y:c.y,z:c.z,n:(c.load||[]).length});const keep=m.cart;m.cart={snap:m._cartSnap};const r=_mp(m);m.cart=keep;return r}m._cartSnap=undefined;if(c){const keep=m.cart;m.cart={x:c.x,y:c.y,z:c.z,dir:c.dir,load:c.load};const r=_mp(m);m.cart=keep;return r}return _mp(m)}}
 // ================= SHARED STORAGE BOX (anyone with mining rights on the land) =================
 const CHS={map:{},objs:[],open:null};const CHEST_REQ={plank:6};const CHEST_MAX=20;
 function chestMineW(){return 'mine:'+MINE.land+(MINE.lvl?'#L'+MINE.lvl:'')}
@@ -6078,6 +6083,16 @@ function chestOpen(c){CHS.open=c.id;chestUI()}
 {const _sp=setPrompt;setPrompt=function(t){if(!t&&(MODE==='world'||MODE==='mine')&&!(typeof MOTO!=='undefined'&&MOTO.riding)){const c=nearChest();if(c)t=`E: 📦 공유 보관함 (${c.items.length}/${CHEST_MAX})`}return _sp(t)}}
 setInterval(()=>{if(STARTED&&MODE==='world'&&CHS.objs.length===0&&Object.values(chestAll()).some(c=>c.w==='world'))chestRebuild()},4000);
 {const _rb=renderBuild;renderBuild=function(B,T){_rb(B,T);const h=B.querySelector('h3');if(!h)return;const d=document.createElement('div');d.className='card';d.style.cursor='pointer';d.innerHTML=`<div class="sw" style="background:#7a5232"></div><div><b>📦 공유 보관함</b><small>채굴권이 있는 사람들끼리 표본을 넣고 꺼내는 상자 (최대 ${CHEST_MAX}점) · 판재 6 · 갱도 안은 건설 도구 Q로</small></div><div></div>`;d.onclick=chestPlaceWorld;h.after(d)}}
+// ================= REMOVE MINE PROPS (build tool + X): rails, supports, lanterns → back into stock =================
+function mineRemoveProp(){const m=MINE.mine;if(!m)return;const[cx,cz]=(MINE.land||'0,0').split(',').map(Number);if(!MINE.ill&&!canMine(cx,cz)){toast('채굴권이 있어야 철거할 수 있습니다');return}
+ const tg=mineTarget();const cells=[];if(tg.prev){let[x,y,z]=tg.prev;while(y>0&&!m.solid(x,y-1,z))y--;cells.push([x,y,z])}if(!tg.miss)cells.push([tg.x,tg.y+1,tg.z],[tg.x,tg.y,tg.z]);
+ for(const[x,y,z]of cells){const k=x+','+y+','+z;
+  if(m.rails.has(k)){if(m.cart&&m.cart.x===x&&m.cart.y===y&&m.cart.z===z){toast('광차가 올라가 있는 레일은 철거할 수 없습니다');return}m.rails.delete(k);SAVE.stock.rail=(SAVE.stock.rail||0)+1;m.rebuildProps();sfxSafe('clink');toast('레일 1m를 걷어 냈습니다 (레일 재고 +1)');saveGame();return}
+  const si=m.supports.findIndex(s=>s.x===x&&s.y===y&&s.z===z);if(si>=0){m.supports.splice(si,1);SAVE.stock.support=(SAVE.stock.support||0)+1;m.rebuildProps();if(m.checkStability){m.stress.clear();m.checkStability(x,y,z)}sfxSafe('clink');toast('⚠ 목재 지보를 뜯어냈습니다 (지보 재고 +1) — 천장이 약해질 수 있습니다');saveGame();return}
+  const li=m.lanterns.findIndex(s=>s.x===x&&s.y===y&&s.z===z);if(li>=0){m.lanterns.splice(li,1);SAVE.stock.lantern=(SAVE.stock.lantern||0)+1;m.rebuildProps();sfxSafe('clink');toast('등을 떼어 냈습니다 (등 재고 +1)');saveGame();return}}
+ toast('조준한 칸에 철거할 레일·지보·등이 없습니다')}
+addEventListener('keydown',e=>{if(e.code!=='KeyX'||e.repeat||!STARTED||MODE!=='mine'||PL.tool!=='build'||PANEL)return;if(document.activeElement&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;mineRemoveProp()});
+{const _sp=setPrompt;setPrompt=function(t){if(MODE==='mine'&&PL.tool==='build'&&t&&t.includes('건설:'))t+=' · X: 철거';return _sp(t)}}
 
 
 </script>
