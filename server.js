@@ -29,7 +29,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
   if(m.t==='bkput'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8||typeof m.data!=='string'||m.data.length>6e6)return send(ws,{t:'bk',ok:false,msg:'invalid'});S.backups=S.backups||{};S.backups[code]={t:Date.now(),data:m.data};send(ws,{t:'bk',ok:true});save();return}
   if(m.t==='bkget'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const b=(S.backups||{})[code];send(ws,b?{t:'bk',ok:true,data:b.data}:{t:'bk',ok:false,msg:'해당 코드의 저장 기록이 없습니다'});return}
   if(m.t==='hello'){c.id=clean(m.pid)||('p'+Math.random().toString(36).slice(2));c.name=clean(m.name)||'탐사자';S.names[c.id]=c.name;if(m.gallery)S.galleries[c.id]={name:c.name,data:m.gallery};
-   send(ws,{t:'welcome',epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{},chests:S.chests||{}});
+   send(ws,{t:'welcome',epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{},chests:S.chests||{},gifts:(S.gifts&&S.gifts[c.id])||[]});if(S.gifts&&S.gifts[c.id]){delete S.gifts[c.id];save()}
    for(const cr of S.credits[c.id]||[])send(ws,{t:'paid',amount:cr.amount,msg:cr.msg});delete S.credits[c.id];for(const pm of S.pending[c.id]||[])send(ws,pm);delete S.pending[c.id];if((S.jail[c.id]||0)>Date.now())send(ws,{t:'jail',until:S.jail[c.id],msg:'수감 기간이 남아 있습니다.'});all({t:'players',list:playersList()});return}
   if(!c.id)return;
   switch(m.t){
@@ -101,6 +101,11 @@ wss.on('connection',ws=>{clients.set(ws,{});
     if(m.t==='chestTake'){const i=ch.items.findIndex(q=>q.id===m.gid);if(i<0){send(ws,{t:'err',msg:'이미 누가 가져갔습니다'});break}const[g]=ch.items.splice(i,1);delete g._put;send(ws,{t:'chestGot',gen:g});all({t:'chest',c:ch});save();break}
     if(m.t==='chestDel'){const L=S.lands[ch.k];if(ch.items.length){send(ws,{t:'err',msg:'비어 있는 보관함만 철거할 수 있습니다'});break}if(ch.by!==c.id&&!(L&&L.owner===c.id))break;delete S.chests[ch.id];all({t:'chestDel',id:ch.id});save();break}
     break}
+   case 'donate':{// a specimen given to another player's museum
+    const to=clean(m.to);const g=m.gen;const js=JSON.stringify(g||null);if(!to||to===c.id||!g||!g.id||js.length>60000){send(ws,{t:'donateRes',ok:false,gen:g,msg:'기증할 수 없습니다'});break}
+    const owner=S.galleries[to];const tname=owner?owner.name:'';g.donor=c.name;g.donorId=c.id;g.donorMsg=String(m.msg||'').slice(0,80).replace(/[<>]/g,'');g.donorT=Date.now();
+    const tw=byId(to);if(tw)send(tw,{t:'donated',gifts:[g]});else{S.gifts=S.gifts||{};(S.gifts[to]=S.gifts[to]||[]).push(g);if(S.gifts[to].length>60)S.gifts[to].shift()}
+    send(ws,{t:'donateRes',ok:true,gid:g.id,to:tname});feed({k:'donate',a:c.name,b:tname||'다른 탐사자',what:clean(m.what||'').slice(0,40)});save();break}
    case 'wpick':{// shared world props: a boulder broken / outcrop quarried out / tree felled by anyone is gone for everyone
     const k=String(m.k||'').slice(0,32);if(!/^-?\d+,-?\d+[bot]\d{1,4}$/.test(k))break;S.wpick=S.wpick||{};const now=Date.now();S.wpick[k]=now;
     const ks=Object.keys(S.wpick);if(ks.length>6000){for(const q of ks)if(now-S.wpick[q]>6*3600e3)delete S.wpick[q]}
@@ -111,7 +116,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
     all({t:'terra',k,d:m.d.slice(0,600)},ws);break}
    case 'exp':all({t:'exp',id:c.id,name:c.name,k:String(m.k||'').slice(0,32),x:+m.x||0,z:+m.z||0},ws);break;
    case 'galsave':S.galleries[c.id]={name:c.name,data:m.data};break;
-   case 'galget':{const g=S.galleries[m.id];send(ws,{t:'gallery',name:g?g.name:'',data:g?g.data:null});break}
+   case 'galget':{const g=S.galleries[m.id];send(ws,{t:'gallery',id:clean(m.id),name:g?g.name:'',data:g?g.data:null});break}
   }});
  ws.on('close',()=>{const c=clients.get(ws);clients.delete(ws);if(c&&c.id){all({t:'leave',id:c.id});all({t:'players',list:playersList()})}})});
 // market: mean reversion + noise, broadcast every 20 s
