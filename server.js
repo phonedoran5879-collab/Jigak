@@ -29,7 +29,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
   if(m.t==='bkput'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8||typeof m.data!=='string'||m.data.length>6e6)return send(ws,{t:'bk',ok:false,msg:'invalid'});S.backups=S.backups||{};S.backups[code]={t:Date.now(),data:m.data};send(ws,{t:'bk',ok:true});save();return}
   if(m.t==='bkget'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const b=(S.backups||{})[code];send(ws,b?{t:'bk',ok:true,data:b.data}:{t:'bk',ok:false,msg:'해당 코드의 저장 기록이 없습니다'});return}
   if(m.t==='hello'){c.id=clean(m.pid)||('p'+Math.random().toString(36).slice(2));c.name=clean(m.name)||'탐사자';S.names[c.id]=c.name;if(m.gallery)S.galleries[c.id]={name:c.name,data:m.gallery};
-   send(ws,{t:'welcome',epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{}});
+   send(ws,{t:'welcome',epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{},chests:S.chests||{}});
    for(const cr of S.credits[c.id]||[])send(ws,{t:'paid',amount:cr.amount,msg:cr.msg});delete S.credits[c.id];for(const pm of S.pending[c.id]||[])send(ws,pm);delete S.pending[c.id];if((S.jail[c.id]||0)>Date.now())send(ws,{t:'jail',until:S.jail[c.id],msg:'수감 기간이 남아 있습니다.'});all({t:'players',list:playersList()});return}
   if(!c.id)return;
   switch(m.t){
@@ -92,6 +92,15 @@ wss.on('connection',ws=>{clients.set(ws,{});
     const n={code,name,finder:c.name,fid:c.id,t:Date.now(),base:m.base|0,hex:clean(m.hex).slice(0,7),cls:clean(m.cls).slice(0,16),formula:clean(m.formula).slice(0,30)};S.novels.push(n);all({t:'novels',list:S.novels});all({t:'notice',msg:`🎉 신종 광물 등재! ${c.name}님이 새로운 광물 「${name}」을(를) 발견했습니다.`});save();break}
    case 'legend':{S.legends=S.legends||{};const mo=clean(m.month).slice(0,7);if(!/^\d{4}-\d{2}$/.test(mo))break;if(S.legends[mo]){send(ws,{t:'legendRes',ok:false,month:mo});break}
     S.legends[mo]={finder:c.name,fid:c.id,t:Date.now(),title:clean(m.title).slice(0,24),sp:m.sp|0};send(ws,{t:'legendRes',ok:true,month:mo});all({t:'legends',map:S.legends});all({t:'notice',msg:`👑 이달의 전설 표본 「${S.legends[mo].title}」이(가) ${c.name}님에게 발견되었습니다! 이번 달에는 더 이상 나오지 않습니다.`});save();break}
+   case 'chestNew':case 'chestPut':case 'chestTake':case 'chestDel':{// shared storage boxes: anyone with mining rights on the land can put / take
+    S.chests=S.chests||{};const okL=k=>{const L=S.lands[k];return L&&(L.owner===c.id||(L.perms||[]).includes(c.id))};
+    if(m.t==='chestNew'){const k=String(m.k||'');if(!/^-?\d+,-?\d+$/.test(k)||!okL(k)){send(ws,{t:'err',msg:'채굴권이 있는 땅에만 보관함을 놓을 수 있습니다'});break}if(Object.values(S.chests).filter(q=>q.k===k).length>=12){send(ws,{t:'err',msg:'한 땅에 보관함은 12개까지입니다'});break}
+     const id='C'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const ch={id,k,w:String(m.w||'world').slice(0,40),x:+m.x||0,y:+m.y||0,z:+m.z||0,ry:+m.ry||0,by:c.id,byName:c.name,items:[]};S.chests[id]=ch;all({t:'chest',c:ch});save();break}
+    const ch=S.chests[String(m.id||'')];if(!ch)break;if(!okL(ch.k)){send(ws,{t:'err',msg:'이 보관함을 쓸 채굴권이 없습니다'});if(m.t==='chestPut'&&m.gen)send(ws,{t:'chestRej',gen:m.gen});break}
+    if(m.t==='chestPut'){const g=m.gen;const js=JSON.stringify(g||null);if(!g||!g.id||js.length>60000||ch.items.length>=20||ch.items.some(q=>q.id===g.id)){send(ws,{t:'chestRej',gen:g,msg:ch.items.length>=20?'보관함이 가득 찼습니다 (20점)':'넣을 수 없습니다'});break}g._put=c.name;ch.items.push(g);all({t:'chest',c:ch});save();break}
+    if(m.t==='chestTake'){const i=ch.items.findIndex(q=>q.id===m.gid);if(i<0){send(ws,{t:'err',msg:'이미 누가 가져갔습니다'});break}const[g]=ch.items.splice(i,1);delete g._put;send(ws,{t:'chestGot',gen:g});all({t:'chest',c:ch});save();break}
+    if(m.t==='chestDel'){const L=S.lands[ch.k];if(ch.items.length){send(ws,{t:'err',msg:'비어 있는 보관함만 철거할 수 있습니다'});break}if(ch.by!==c.id&&!(L&&L.owner===c.id))break;delete S.chests[ch.id];all({t:'chestDel',id:ch.id});save();break}
+    break}
    case 'wpick':{// shared world props: a boulder broken / outcrop quarried out / tree felled by anyone is gone for everyone
     const k=String(m.k||'').slice(0,32);if(!/^-?\d+,-?\d+[bot]\d{1,4}$/.test(k))break;S.wpick=S.wpick||{};const now=Date.now();S.wpick[k]=now;
     const ks=Object.keys(S.wpick);if(ks.length>6000){for(const q of ks)if(now-S.wpick[q]>6*3600e3)delete S.wpick[q]}
