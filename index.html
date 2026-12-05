@@ -2670,7 +2670,7 @@ function modal(html,bind){$('#mbox').innerHTML=html;$('#modal').style.display='f
 function closeModal(){$('#modal').style.display='none'}
 // ---------- shop ----------
 const TOOLS=[['hammer','지질 망치 (바위·노두 깨기)',150000],['pan','사금 접시',0],['detector','금속 탐지기',850000],['uv','UV 램프 (장파·단파)',320000],['pick','곡괭이',0],['build','건설 도구',0],['sluice','슬루스 박스 (패닝 효율↑)',600000],['bigsack','대형 표본 자루 (적재 40kg)',250000],['shovel','삽 (지형 깎기·쌓기·평탄화 → 길·도로 터 닦기)',90000]];
-const BUILD={adit:['갱도 입구 건설',1800000],support:['목재 지보 1조',35000],rail:['레일 1m',9000],lantern:['카바이드 등',18000],cart:['광차',450000]};
+const BUILD={adit:['갱도 입구 건설',1800000],support:['목재 지보 1조',35000],rail:['레일 1m',9000],lantern:['카바이드 등',18000],cart:['광차',450000],sign:['글 표지판',20000]};
 function renderShop(B,T){T.textContent='상점';let h='<h3>현장 장비</h3>'+TOOLS.map(([k,n,p])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${n}</span>${SAVE.tools[k]?'<small style="color:var(--ok)">보유</small>':`<button class="sm" data-t="${k}">${fmtMoney(p)}</button>`}</div>`).join('');
  h+=`<h3>탈것</h3><div class="row" style="justify-content:space-between;padding:4px 0"><span>🏍 트레일 오토바이<br><small style="color:var(--mut)">최고 약 70 km/h (부스트 97 km/h) · E로 타고 내리기</small></span>${SAVE.moto?'<button class="sm" id="motocall">내 곁으로 가져오기</button>':`<button class="sm" id="motobuy">${fmtMoney(MOTO_PRICE)}</button>`}</div>`;
  h+=flashShopHTML();
@@ -2957,7 +2957,7 @@ function mineUpdate(dt){const m=MINE.mine;embTick(dt);const coll=m.update(dt,(x,
    if(res)for(const o of res.out){if(!o.ore){embSpawn(m,tg.x,tg.y,tg.z,o);continue}const kg=o.ore?o.kg/1000*10:specimenMass(o)/1000;const cur=PL.sack.reduce((a,g)=>a+(g.ore?g.kg/100:specimenMass(g)/1000),0);if(cur+kg>sackCap()){toast('자루가 가득 찼습니다! 광차에 싣거나 밖으로 나가세요.');break}PL.sack.push(o);if(o.ore)toast(`${MBY[o.ore].ko} 광석 ${o.kg} kg (품위 ${o.grade})`);else{toast(`채굴: ${displayName(o)} ${fmtSize(o.size)}`,1);revealCard(o)}}}}else if(!KEY.Mouse0){digT=0}
  // prompts
  const p=PL.obj.position;let pr='';if(p.z<2.2&&Math.abs(p.x-20.5)<2&&Math.abs(p.y-(MY-8))<1.3)pr='E: 갱도 밖으로 나가기';const it=nearPocketItem();if(it)pr='E: 결정 채집 — '+(it.gen.ident?displayName(it.gen):'미확인 결정')+' '+fmtSize(it.gen.size);{const dr=nearDropped();if(dr&&!PL.carry)pr=(dr.g.size<EMB_BIG?'E: 자루에 담기 — ':'E: 표본 들기 — ')+(dr.g.ident?displayName(dr.g):'미확인 표본')+' '+fmtSize(dr.g.size)}if(!pr){const ne=nearEmbLook();if(ne)pr=`✨ 근처 벽에 표본이 박혀 있습니다 (${ne.gen.ident?displayName(ne.gen):'미확인'} ${fmtSize(ne.gen.size)}) — 반짝이는 곳을 곡괭이로 조심히`}if(PL.tool==='pick'&&!tg.miss){const e=embAt(m,tg.x,tg.y,tg.z);if(e){const T=Math.min(1.2,EMB.tension);pr=`조심 채굴 ${e.hits}/${e.need} · 충격 ${'●'.repeat(Math.round(T*5))}${'○'.repeat(Math.max(0,5-Math.round(T*5)))}${T>0.75?' — 잠깐 쉬세요!':''}`}}if(m.cart&&Math.hypot(m.cart.x+0.5-p.x,m.cart.z+0.5-p.z)<1.6)pr=PL.carry?'E: 광차에 표본 싣기':'E: 광차에 자루 싣기 / 밀기';
- if(PL.tool==='build')pr=(pr?pr+' · ':'')+`건설: ${({support:'목재 지보',rail:'레일',lantern:'등',cart:'광차',tray:'표본 트레이',fill:'되메우기(평탄화)'})[MINE.buildKind]} (${MINE.buildKind==='fill'?'1칸 ₩'+FILL_COST.toLocaleString():MINE.buildKind==='cart'?(m.cart?'설치됨':'₩450,000'):MINE.buildKind==='tray'?'판재 3':MINE.buildKind==='support'?((SAVE.stock.support||0)+'개 · 판재 '+(SAVE.mat.plank||0)):(SAVE.stock[MINE.buildKind]||0)+'개'}) · Q 변경`;setPrompt(pr);
+ if(PL.tool==='build')pr=(pr?pr+' · ':'')+`건설: ${({support:'목재 지보',rail:'레일',lantern:'등',cart:'광차',tray:'표본 트레이',sign:'글 표지판',fill:'되메우기(평탄화)'})[MINE.buildKind]} (${MINE.buildKind==='fill'?'1칸 ₩'+FILL_COST.toLocaleString():MINE.buildKind==='cart'?(m.cart?'설치됨':'₩450,000'):MINE.buildKind==='tray'?'판재 3':MINE.buildKind==='support'?((SAVE.stock.support||0)+'개 · 판재 '+(SAVE.mat.plank||0)):(SAVE.stock[MINE.buildKind]||0)+'개'}) · Q 변경`;setPrompt(pr);
  updateCart(dt)}
 function nearPocketItem(){const m=MINE.mine;const p=PL.obj.position.clone().add(new THREE.Vector3(0,1,0));let best=null,bd=2.0;for(const pk of m.pockets){if(!pk.open||!pk.items)continue;for(const it of pk.items){if(m.taken.has(it.id))continue;const d=p.distanceTo(new THREE.Vector3(...it.p));if(d<bd){bd=d;best=it}}}return best}
 function mineInteract(){const m=MINE.mine;const p=PL.obj.position;if(p.z<2.2&&Math.abs(p.x-20.5)<2&&Math.abs(p.y-(MY-8))<1.3){exitMine();return}
@@ -2968,6 +2968,7 @@ function mineInteract(){const m=MINE.mine;const p=PL.obj.position;if(p.z<2.2&&Ma
   const f=new THREE.Vector3();camera.getWorldDirection(f);m.cart.dir=Math.abs(f.x)>Math.abs(f.z)?[Math.sign(f.x),0]:[0,Math.sign(f.z)];m.cart.v=4.5;return}}
 function mineBuild(){const m=MINE.mine;const tg=mineTarget();if(!tg.prev)return;let[x,y,z]=tg.prev;while(y>0&&!m.solid(x,y-1,z))y--;const k=MINE.buildKind;
  if(k==='fill'){mineFill(m,x,y,z);return}
+ if(k==='sign'){mineSignPlace(m,x,y,z);return}
  if(k==='cart'){if(m.cart){toast('광차는 이미 있습니다');return}if(!m.rails.has(x+','+y+','+z)){toast('레일 위에 설치하세요');return}if(!spend(BUILD.cart[1]))return;m.cart={x,y,z,load:[]};m.rebuildProps();return}
  if(k==='tray'){if(!matUse(STRUCT.tray.req))return;SAVE.structs.push({id:uid(),type:'tray',mine:MINE.key,x:x+0.5,y,z:z+0.5,ry:0,items:[]});m.rebuildProps();toast('트레이 설치');return}
  if(k==='support'&&!(SAVE.stock.support>0)){if(!matUse(STRUCT.support.req))return}else if(!(SAVE.stock[k]>0)){toast(k==='rail'?'레일이 없습니다 (상점 또는 모루에서 철로 제작)':'자재가 없습니다. 상점(B)에서 구매하세요.');return}else SAVE.stock[k]--;
@@ -3024,7 +3025,7 @@ onKey=e=>{if(!STARTED)return;const c=e.code;
  if(c==='KeyE'){if(MODE==='world')worldInteract();else if(MODE==='mine')mineInteract();else if(MODE==='mkt')mktInteract();return}
  if(c==='KeyQ'&&PL.carry&&(MODE==='world'||MODE==='mine')){const g=PL.carry;setCarry(null);dropSpecimen(g);toast('표본을 내려놓았습니다 (E로 다시 들기)');return}
   if(c==='KeyQ'&&MODE==='world'&&PL.tool==='shovel'&&!PL.carry){const ks=Object.keys(SHOVEL_MODES);SHOVEL.mode=ks[(ks.indexOf(SHOVEL.mode)+1)%ks.length];toast('삽 모드: '+SHOVEL_MODES[SHOVEL.mode]);return}
- if(c==='KeyQ'&&MODE==='mine'&&PL.tool==='build'){const ks=['support','rail','lantern','cart','fill'];MINE.buildKind=ks[(ks.indexOf(MINE.buildKind)+1)%ks.length];return}
+ if(c==='KeyQ'&&MODE==='mine'&&PL.tool==='build'){const ks=['support','rail','lantern','cart','sign','fill'];MINE.buildKind=ks[(ks.indexOf(MINE.buildKind)+1)%ks.length];return}
  if(MODE==='gal'&&GAL.sel){if(c==='KeyT'){GAL.tcMode='translate';GAL.tc.setMode('translate')}if(c==='KeyR'){GAL.tcMode='rotate';GAL.tc.setMode('rotate')}}};
 onPointer=(type,e)=>{if(!STARTED)return false;if(PLACEW&&MODE==='world'&&(type==='down'&&!e.touch||type==='click'&&e.touch)){placePointer(e);return false}if(MODE==='view')return viewPointer(type,e);if(MODE==='gal')return galPointer(type,e);
  if(type==='down'&&!e.touch){KEY.Mouse0=true;if(MODE==='world')worldUse();if(MODE==='mine'&&PL.tool==='build')mineBuild();if(MODE==='mine'&&PL.tool==='hand')mineInteract()}
@@ -3896,10 +3897,10 @@ function pinMenu(pn){modal(`<h3 style="margin-top:0"><i style="display:inline-bl
 function netSceneFor(sc){if(sc==='world')return WORLD.scene||null;if(MODE==='mine'&&MINE.scene&&!MINE.ill&&sc==='mine:'+MINE.land+(MINE.lvl?'#L'+MINE.lvl:''))return MINE.scene;return null}
 const MS={k:null,cells:null,props:'',t:0,saveT:0,dirty:false};
 function msKey(){return NET.on&&MODE==='mine'&&!MINE.ill&&MINE.land?MINE.land+(MINE.lvl?'#L'+MINE.lvl:''):null}
-function msProps(m){return JSON.stringify({s:m.supports,r:[...m.rails],l:m.lanterns,c:m.cart,t:[...m.taken],e:(m.emb||[]).map(e=>e.id)})}
+function msProps(m){return JSON.stringify({s:m.supports,r:[...m.rails],l:m.lanterns,c:m.cart,t:[...m.taken],e:(m.emb||[]).map(e=>e.id),g:m.signs||[]})}
 function msSnap(){const m=MINE.mine;MS.cells=m.cells.slice();MS.props=msProps(m)}
 function msEnter(){MS.k=msKey();if(!MS.k)return;msSnap();MS.dirty=false;NET.send({t:'mineget',k:MS.k})}
-function msRebuild(data){const m0=MINE.mine;const[cx,cz]=MINE.land.split(',').map(Number);if(m0&&m0.group)MINE.scene.remove(m0.group);const m=new Mine(MINE.land,chunkInfo(cx,cz));m.load(data);MINE.mine=m;m.buildAll(MINE.scene);SAVE.mines[MINE.key]=data;if(typeof buildDropped==='function')buildDropped();
+function msRebuild(data){const m0=MINE.mine;const[cx,cz]=MINE.land.split(',').map(Number);if(m0&&m0.group)MINE.scene.remove(m0.group);const m=new Mine(MINE.land,chunkInfo(cx,cz),MINE.lvl||0);m.load(data);MINE.mine=m;m.buildAll(MINE.scene);SAVE.mines[MINE.key]=data;if(typeof buildDropped==='function')buildDropped();
  // don't leave anyone stuck in rock that was still solid in the other copy
  const p=PL.obj.position;const X=Math.floor(p.x),Y=Math.floor(p.y),Z=Math.floor(p.z);if(m.solid(X,Y,Z)||m.solid(X,Y+1,Z)){p.set(20.5,MY-8,1.6);PL.vel.set(0,0,0)}msSnap()}
 function msRecv(msg){if(msg.k!==msKey())return;if(!msg.data){MS.dirty=true;return}// first one in: upload my copy
@@ -3907,13 +3908,13 @@ function msRecv(msg){if(msg.k!==msKey())return;if(!msg.data){MS.dirty=true;retur
 function msOp(msg){if(msg.k!==msKey())return;const m=MINE.mine;let n=0;const c=msg.c||[];
  for(let j=0;j+1<c.length;j+=2){const i=c[j]|0,v=c[j+1]|0;if(i<0||i>=m.cells.length||m.cells[i]===v)continue;m.cells[i]=v;const x=i%MX,z=Math.floor(i/MX)%MZ,y=Math.floor(i/(MX*MZ));m.markDirty(x,y,z);n++}
  if(n){m.flush();if(m.revealPockets)m.revealPockets()}
- if(msg.p){const p=msg.p;m.supports=p.s||[];m.rails=new Set(p.r||[]);m.lanterns=p.l||[];m.cart=p.c||null;m.taken=new Set(p.t||[]);if(p.e)m.emb=p.e.map(embPlain);m.rebuildProps();syncEmb(m)}
+ if(msg.p){const p=msg.p;m.supports=p.s||[];m.rails=new Set(p.r||[]);m.lanterns=p.l||[];m.cart=p.c||null;m.taken=new Set(p.t||[]);if(p.e)m.emb=p.e.map(embPlain);if(p.g)m.signs=p.g;m.rebuildProps();syncEmb(m)}
  msSnap()}
 function msTick(dt){const k=msKey();if(k!==MS.k){if(MS.k&&MS.dirty&&MINE.mine&&MINE.mine.key===MS.k){MS.dirty=false;NET.send({t:'minesave',k:MS.k,data:MINE.mine.serialize()})}if(k)msEnter();else MS.k=null;return}if(!k)return;
  if((MS.t+=dt)<0.25)return;MS.t=0;const m=MINE.mine;if(!MS.cells||MS.cells.length!==m.cells.length){msSnap();return}
  const c=[];for(let i=0;i<m.cells.length;i++)if(m.cells[i]!==MS.cells[i]){c.push(i,m.cells[i]);MS.cells[i]=m.cells[i]}
  const pr=msProps(m);const pch=pr!==MS.props;MS.props=pr;
- if(c.length||pch){NET.send({t:'mineop',k,c,p:pch?{s:m.supports,r:[...m.rails],l:m.lanterns,c:m.cart,t:[...m.taken],e:(m.emb||[]).map(embPlain)}:null});MS.dirty=true}
+ if(c.length||pch){NET.send({t:'mineop',k,c,p:pch?{s:m.supports,r:[...m.rails],l:m.lanterns,c:m.cart,t:[...m.taken],e:(m.emb||[]).map(embPlain),g:m.signs||[]}:null});MS.dirty=true}
  if(MS.dirty&&(MS.saveT+=0.25)>3){MS.saveT=0;MS.dirty=false;NET.send({t:'minesave',k,data:m.serialize()})}}
 
 // ================= BACKGROUND MUSIC (procedural, WebAudio) =================
@@ -5783,6 +5784,45 @@ document.addEventListener('mousedown',e=>{if(!e.target||e.target.tagName!=='CANV
  if(e.button===0&&!KEY.Mouse0){KEY.Mouse0=true;if(typeof onPointer==='function')onPointer('down',e)}if(e.button===2&&!INP.drag){INP.drag=true;INP.lx=e.clientX;INP.ly=e.clientY}},true);
 document.addEventListener('mouseup',e=>{if(!e.buttons)return;// last button up → pointerup handles it
  if(e.button===0&&KEY.Mouse0){KEY.Mouse0=false;if(typeof onPointer==='function')onPointer('up',e)}if(e.button===2)INP.drag=false},true);
+
+// ================= WRITTEN SIGNS IN THE ADIT · LAND MEMOS (everyone passing by can read them) =================
+// ---------- signs in the mine ----------
+function signTex(text){const W=512,H=256;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const r=mulberry(hashStr(text)+3);
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#a27a4e');g.addColorStop(1,'#8a6440');x.fillStyle=g;x.fillRect(0,0,W,H);
+ for(let i=0;i<5;i++){x.fillStyle='rgba(60,36,18,.35)';x.fillRect(0,i*H/5,W,2)}for(let i=0;i<220;i++){x.strokeStyle=`rgba(70,44,22,${0.08+r()*0.12})`;x.beginPath();const y=r()*H;x.moveTo(0,y);x.bezierCurveTo(W*0.3,y+(r()-.5)*10,W*0.6,y+(r()-.5)*10,W,y+(r()-.5)*6);x.stroke()}
+ x.strokeStyle='#4a2e16';x.lineWidth=10;x.strokeRect(5,5,W-10,H-10);
+ // hand-painted text, wrapped
+ x.fillStyle='#1e140c';x.textAlign='center';x.textBaseline='middle';let fs=46;const words=[...String(text)];let lines=[];
+ for(;fs>=22;fs-=4){x.font=`bold ${fs}px "Noto Sans KR",sans-serif`;lines=[];let cur='';for(const ch of words){if(ch==='\n'){lines.push(cur);cur='';continue}if(x.measureText(cur+ch).width>W-60){lines.push(cur);cur=ch}else cur+=ch}if(cur)lines.push(cur);if(lines.length*fs*1.2<H-40)break}
+ lines.forEach((l,i)=>x.fillText(l,W/2,H/2+(i-(lines.length-1)/2)*fs*1.2));
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function mineSignMesh(s){const g=new THREE.Group();const wood=archMat('signWood',()=>new THREE.MeshStandardMaterial({map:texPlanks('#6a4a2c','sgw'),roughness:0.85}));
+ const post=new THREE.Mesh(new THREE.BoxGeometry(0.09,1.15,0.09),wood);post.position.y=0.575;g.add(post);
+ const face=new THREE.MeshStandardMaterial({map:signTex(s.text),roughness:0.8});const board=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.45,0.05),[wood,wood,wood,wood,face,face]);board.position.set(0,1.18,0.05);board.rotation.x=-0.08;g.add(board);
+ for(const sx of[-0.38,0.38]){const n=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.02,6),archMat('nail',()=>new THREE.MeshStandardMaterial({color:'#555',metalness:0.8,roughness:0.4})));n.rotation.x=Math.PI/2;n.position.set(sx,1.33,0.085);g.add(n)}
+ g.position.set(s.x+0.5,s.y,s.z+0.5);g.rotation.y=s.ry||0;g.userData.mineSign=s;return g}
+{const P=Mine.prototype;const _ser=P.serialize,_load=P.load,_rp=P.rebuildProps;
+ P.serialize=function(){const o=_ser.call(this);o.signs=this.signs||[];return o};
+ P.load=function(s){_load.call(this,s);this.signs=(s&&s.signs)||this.signs||[]};
+ P.rebuildProps=function(){_rp.call(this);if(!this.propGroup)return;for(const s of this.signs||[])this.propGroup.add(mineSignMesh(s))}}
+function signDialog(title,init,cb){modal(`<h3 style="margin-top:0">${title}</h3><textarea id="sgt" maxlength="60" rows="3" style="width:100%;resize:none" placeholder="예: 이 아래 자수정 광맥 있음 ↓">${esc(init||'')}</textarea><p style="font-size:12px;color:var(--mut);margin:4px 0">최대 60자 · 같은 갱도에 들어오는 모든 사람이 볼 수 있습니다</p><div class="row"><button class="pri" id="sgok">저장</button><button id="sgno">취소</button></div>`,b=>{const t=b.querySelector('#sgt');setTimeout(()=>t.focus(),50);t.addEventListener('keydown',e=>e.stopPropagation());b.querySelector('#sgno').onclick=closeModal;b.querySelector('#sgok').onclick=()=>{const v=t.value.replace(/[<>]/g,'').trim().slice(0,60);if(!v)return toast('내용을 입력하세요');closeModal();cb(v)}})}
+function mineSignPlace(m,x,y,z){if((m.signs||[]).length>=40)return toast('한 갱도에 표지판은 40개까지입니다');if((m.signs||[]).some(s=>s.x===x&&s.z===z&&Math.abs(s.y-y)<1))return toast('이미 표지판이 있습니다');
+ signDialog('📜 표지판 글쓰기','',text=>{if(!spend(BUILD.sign[1]))return;m.signs=m.signs||[];m.signs.push({id:uid(),x,y,z,ry:INP.yaw,text,by:SAVE.name||'나',bid:NET.on?NET.id:'me',t:Date.now()});m.rebuildProps();sfxSafe('dig');toast('표지판을 세웠습니다');saveGame()})}
+function nearMineSign(){const m=MINE.mine;if(!m||!m.signs)return null;const p=PL.obj.position;let best=null,bd=1.9;for(const s of m.signs){const d=Math.hypot(s.x+0.5-p.x,s.z+0.5-p.z);if(d<bd&&Math.abs(s.y-p.y)<2){bd=d;best=s}}return best}
+{const _mi=mineInteract;mineInteract=function(){const s=PL.tool==='hand'?nearMineSign():null;if(!s)return _mi();const mine=s.bid===(NET.on?NET.id:'me');const L=landOf(...MINE.land.split(',').map(Number));const can=mine||isOwner(L);
+ modal(`<h3 style="margin-top:0">📜 표지판</h3><p style="font-size:16px;white-space:pre-wrap">${esc(s.text)}</p><p style="font-size:12px;color:var(--mut)">${esc(s.by)} · ${new Date(s.t).toLocaleDateString()}</p><div class="row">${can?'<button id="sge">고쳐 쓰기</button><button id="sgd">뽑기</button>':''}<button id="sgx">닫기</button></div>`,b=>{b.querySelector('#sgx').onclick=closeModal;
+  const e=b.querySelector('#sge');if(e)e.onclick=()=>{closeModal();signDialog('📜 표지판 고쳐 쓰기',s.text,v=>{s.text=v;s.t=Date.now();MINE.mine.rebuildProps();saveGame()})};
+  const d=b.querySelector('#sgd');if(d)d.onclick=()=>{MINE.mine.signs=MINE.mine.signs.filter(q=>q!==s);MINE.mine.rebuildProps();closeModal();toast('표지판을 뽑았습니다');saveGame()}})}}
+{const _sp=setPrompt;setPrompt=function(t){if(MODE==='mine'&&PL.tool==='hand'&&!t){const s=nearMineSign();if(s)t='E: 표지판 읽기 — '+s.text.slice(0,18)+(s.text.length>18?'…':'')}return _sp(t)}}
+
+// ---------- land memo: the owner leaves a note; anyone standing on the claim sees it ----------
+function setLandMemo(k,text){const[cx,cz]=k.split(',').map(Number);text=String(text||'').replace(/[<>]/g,'').trim().slice(0,140);if(NET.on){NET.send({t:'lmemo',cx,cz,text});const L=landOf(cx,cz);if(L){L.memo=text;L.memoT=Date.now()}}else{const L=SAVE.lands[k];if(L){L.memo=text;L.memoT=Date.now()}}saveGame()}
+{const _rd=renameDialog;renameDialog=function(k){_rd(k);const[cx,cz]=k.split(',').map(Number);const L=landOf(cx,cz);if(!isOwner(L))return;const ok=document.querySelector('#rok');if(!ok)return;
+ ok.closest('.row').insertAdjacentHTML('beforebegin',`<label style="display:block;margin-top:8px">📝 땅 메모 <small style="color:var(--mut)">(이 땅에 들어온 모든 사람에게 보입니다 · 최대 140자)</small><textarea id="rnm" maxlength="140" rows="3" style="width:100%;resize:none" placeholder="예: 채굴 허가 원하시면 귓속말 주세요 / 동쪽 노두는 건드리지 마세요">${esc(L.memo||'')}</textarea></label>`);
+ const ta=document.querySelector('#rnm');ta.addEventListener('keydown',e=>e.stopPropagation());const h=ok.onclick;ok.onclick=()=>{setLandMemo(k,ta.value);h()}}}
+const LMEMO={k:null};
+{const _uh=updHUD;updHUD=function(){_uh();if(!SAVE||MODE!=='world'||jailed())return;const[cx,cz]=PL.chunk();const L=landOf(cx,cz);const o=$('#own');if(L&&L.memo&&o){o.insertAdjacentHTML('beforeend',`<div style="margin-top:4px;font-size:12px;line-height:1.45;padding:4px 6px;border-radius:6px;background:rgba(255,240,200,.08);border-left:3px solid #e8c060;max-width:260px;white-space:pre-wrap">📝 ${esc(L.memo)}</div>`)}
+ const k=cx+','+cz;if(k!==LMEMO.k){LMEMO.k=k;if(L&&L.memo&&!isOwner(L))toast(`📝 ${landTitle(L,k)} — ${L.memo}`,1)}}}
 
 
 </script>

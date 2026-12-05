@@ -40,6 +40,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
     if(Array.isArray(m.records)&&m.records.length&&!(S.records[c.id]||[]).length)S.records[c.id]=m.records.map(clean).slice(0,50);if(+m.jail>Date.now()&&!(S.jail[c.id]>Date.now()))S.jail[c.id]=+m.jail;
     if(n){landsOut();save()}break}
    case 'mlv':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id){L.mlv=Math.max(L.mlv||0,Math.min(4,m.lv|0));landsOut();save()}break}
+   case 'lmemo':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id){L.memo=String(m.text||'').slice(0,140).replace(/[<>]/g,'');L.memoT=Date.now();landsOut();save()}break}
    case 'landname':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id){L.name=clean(m.name).slice(0,24);landsOut();save()}break}
    case 'aditname':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.adit&&(L.owner===c.id||(L.perms||[]).includes(c.id))){L.adit.name=clean(m.name).slice(0,20);landsOut();save()}break}
    case 'landsec':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id){const q=m.sec||{};L.sec={sensor:!!q.sensor,siren:!!q.siren,camera:!!q.camera};landsOut()}break}
