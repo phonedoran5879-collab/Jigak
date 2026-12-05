@@ -1700,7 +1700,7 @@ function* terrainGeoGen(cx,cz,seg){const x0=cx*CH,z0=cz*CH,st=CH/seg,n=seg+1;
   const slope=1-1/l;const wx=x0+i*st,wz=z0+j*st;const nn=fbm2(wx/25,wz/25,3);
   soilAt(wx,wz,tc);{const gr=1-Math.min(1,Math.abs(tc.g-COL.grass.g)*8+Math.abs(tc.r-COL.grass.r)*8);tc.lerp(COL.dry,clamp(0.5+nn,0,1)*0.45*gr);tc.lerp(COL.soil,clamp(nn*2,0,1)*0.35*gr)}
   if(typeof lfTint==='function')lfTint(wx,wz,tc,h);if(h<1.2)tc.lerp(h<0?COL.mud:COL.sand,clamp((1.2-h)/1.2,0,1));if(h>48)tc.lerp(COL.snow,clamp((h-48)/8,0,1));
-  {const O=provW(wx,wz);let ds=0,ar=0,ot=0;for(let q=0;q<O.n;q++){const k2=PROV[O.pi[q]].k,w2=O.w[q];if(k2==='desert'||k2==='evaporite')ds+=w2;if(k2==='alpine'||k2==='gossan')ar+=w2;if(O.pi[q]!==ownPi)ot+=w2}r2[v]=ot;sd[v]=clamp(ds*0.85+(h<1.3?(1.3-h)/1.0:0),0,1);var _arb=ar*0.25}col[v*3]=tc.r;col[v*3+1]=tc.g;col[v*3+2]=tc.b;rk[v]=clamp((slope-0.22)*3.2+_arb+nn*0.3+(typeof lfRock==='function'?lfRock(wx,wz):0),0,1)}}
+  {const O=provW(wx,wz);let ds=0,ar=0,ot=0;for(let q=0;q<O.n;q++){const k2=PROV[O.pi[q]].k,w2=O.w[q];if(k2==='desert'||k2==='evaporite')ds+=w2;if(k2==='alpine'||k2==='gossan')ar+=w2;if(O.pi[q]!==ownPi)ot+=w2}r2[v]=ot;sd[v]=clamp(ds*0.85+(h<1.3?(1.3-h)/1.0:0)+(typeof lfSand==='function'?lfSand(wx,wz):0),0,1);var _arb=ar*0.25}col[v*3]=tc.r;col[v*3+1]=tc.g;col[v*3+2]=tc.b;rk[v]=clamp((slope-0.22)*3.2+_arb+nn*0.3+(typeof lfRock==='function'?lfRock(wx,wz):0),0,1)}}
  for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d)}
  // skirts
  let v=n*n;const edge=(list)=>{const s0=v;for(const e of list){pos[v*3]=pos[e*3];pos[v*3+1]=pos[e*3+1]-4;pos[v*3+2]=pos[e*3+2];nor.set([0,1,0],v*3);col[v*3]=col[e*3];col[v*3+1]=col[e*3+1];col[v*3+2]=col[e*3+2];rk[v]=1;sd[v]=sd[e];r2[v]=r2[e];v++}for(let k=0;k<list.length-1;k++){const a=list[k],b=list[k+1],c=s0+k,d=s0+k+1;idx.push(a,b,c,b,d,c,a,c,b,b,c,d)}};
@@ -4679,7 +4679,7 @@ const SITE_BUILD={
     col.push(c.r,c.g,c.b)}}
   for(let j=0;j<RR;j++)for(let i=0;i<RS;i++){const a=j*RS+i,b=j*RS+(i+1)%RS,d=(j+1)*RS+i,e=(j+1)*RS+(i+1)%RS;idx.push(a,b,d,b,e,d)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
-  const apron=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6,metalness:0.0,map:sinterTex()}));{const uv=[];const P=geo.attributes.position;for(let i=0;i<P.count;i++)uv.push(P.getX(i)/3,P.getZ(i)/3);geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))}apron.receiveShadow=true;g.add(apron);
+  const apron=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6,metalness:0.0,map:sinterTex()}));{const uv=[];const P=geo.attributes.position;for(let i=0;i<P.count;i++)uv.push(P.getX(i)/3,P.getZ(i)/3);geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))}apron.receiveShadow=true;apron.userData.apron=1;g.add(apron);
   // the pool surface: glassy, slightly emissive turquoise with a vivid ring
   const pg=new THREE.CircleGeometry(1,48);{const P=pg.attributes.position;for(let i=1;i<P.count;i++){const a=Math.atan2(P.getY(i),P.getX(i));const k=pr(a)*0.97;P.setXY(i,P.getX(i)*k,P.getY(i)*k)}}
   pg.rotateX(-Math.PI/2);{const P=pg.attributes.position;const e=[];for(let i=0;i<P.count;i++){const rr=Math.hypot(P.getX(i),P.getZ(i));const a=Math.atan2(-P.getZ(i),P.getX(i));e.push(Math.pow(clamp(rr/(pr(a)*0.97),0,1),1.5))}pg.setAttribute('aEdge',new THREE.Float32BufferAttribute(e,1))}
@@ -5823,6 +5823,54 @@ function setLandMemo(k,text){const[cx,cz]=k.split(',').map(Number);text=String(t
 const LMEMO={k:null};
 {const _uh=updHUD;updHUD=function(){_uh();if(!SAVE||MODE!=='world'||jailed())return;const[cx,cz]=PL.chunk();const L=landOf(cx,cz);const o=$('#own');if(L&&L.memo&&o){o.insertAdjacentHTML('beforeend',`<div style="margin-top:4px;font-size:12px;line-height:1.45;padding:4px 6px;border-radius:6px;background:rgba(255,240,200,.08);border-left:3px solid #e8c060;max-width:260px;white-space:pre-wrap">📝 ${esc(L.memo)}</div>`)}
  const k=cx+','+cz;if(k!==LMEMO.k){LMEMO.k=k;if(L&&L.memo&&!isOwner(L))toast(`📝 ${landTitle(L,k)} — ${L.memo}`,1)}}}
+
+// ================= GEYSER BASIN IN THE TERRAIN ITSELF =================
+// The pool basin, its sinter rim/dam and the apron are now part of the heightfield (solid ground you walk on, never a floating sheet),
+// coloured by lfTint; the water is a surface cut exactly to where the ground rises above the water line.
+const GEY={c:new Map()};
+const _ldBase=landformDelta;// landforms before the geyser basin (volcano, craters, caves…)
+function geyGeom(S){let G=GEY.c.get(S.id);if(G)return G;const r=mulberry(hashStr(S.id));const flow=r()*6.283;const ph=[r()*6,r()*6,r()*6];
+ const base=heightAtBase(S.x,S.z)+_ldBase(S.x,S.z);
+ // level: a bit above the natural centre, but never above the lowest natural ground just outside the pool (so the rim can be built up modestly)
+ let lowRim=1e9;for(let i=0;i<16;i++){const a=i/16*6.283;lowRim=Math.min(lowRim,heightAtBase(S.x+Math.cos(a)*4,S.z+Math.sin(a)*4)+_ldBase(S.x+Math.cos(a)*4,S.z+Math.sin(a)*4))}
+ const L0=Math.min(base+0.25,Math.max(lowRim+0.15,base-0.6));
+ G={x:S.x,z:S.z,flow,ph,L0,P:2.7+r()*0.7};GEY.c.set(S.id,G);if(GEY.c.size>300)GEY.c.clear();return G}
+function geyPR(G,a){return G.P*(1+0.14*Math.sin(a*3+G.ph[0])+0.09*Math.sin(a*5+G.ph[1])+0.06*Math.sin(a*7+G.ph[2]))}
+function geyNear(x,z){const cx=Math.floor(x/CH),cz=Math.floor(z/CH);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)for(const q of siteAt(cx+dx,cz+dz))if(q.t==='geyser'&&Math.abs(q.x-x)<16&&Math.abs(q.z-z)<16)return geyGeom(q);return null}
+function geyDelta(G,x,z,nat){const dx=x-G.x,dz=z-G.z,r=Math.hypot(dx,dz);if(r>15)return 0;const a=Math.atan2(dz,dx);const p=geyPR(G,a);
+ let tgt;
+ if(r<p){const q=r/p;tgt=G.L0-0.12-0.85*(1-q*q)*(1-q*0.3)}// bowl, deepest in the throat
+ else{// sinter rim just above the water, then an apron that steps gently down to the natural ground (downhill it forms a low terrace dam)
+  const d=r-p;const rim=G.L0+0.1+0.06*Math.sin(d*6+a*2);const apron=rim-d*0.32-0.05*Math.max(0,Math.sin(d*3.1+a))*d*0.2;tgt=Math.max(apron,Math.min(nat,rim));
+  // never pile more than ~1.4 m above the natural slope; beyond that let the ground win
+  tgt=Math.min(tgt,nat+1.4*Math.max(0,1-d/9))}
+ const w=r<p?1:clamp(1-(r-p-6)/6,0,1);// fade into natural ground
+ return (tgt-nat)*w}
+{const _ld=landformDelta;landformDelta=function(x,z){const d=_ld(x,z);const G=geyNear(x,z);if(!G)return d;const nat=heightAtBase(x,z)+d;return d+geyDelta(G,x,z,nat)}}
+// sinter colours painted onto the terrain: white silica rim, cream apron, yellow→orange→brown microbial mats down the run-off, green algae at the edge
+{const _lt=lfTint;const cW=new THREE.Color('#ece8de'),cC=new THREE.Color('#ddd2b8'),cY=new THREE.Color('#e0b84a'),cO=new THREE.Color('#c8702a'),cB=new THREE.Color('#7a4a2a'),cG=new THREE.Color('#6a7a3a'),cD=new THREE.Color('#9a9488');
+ lfTint=function(x,z,tc,h){_lt(x,z,tc,h);const G=geyNear(x,z);if(!G)return;const dx=x-G.x,dz=z-G.z,r=Math.hypot(dx,dz);if(r>14)return;const a=Math.atan2(dz,dx);const p=geyPR(G,a);const d=Math.max(0,r-p);
+  const run=Math.max(Math.exp(-Math.pow(Math.atan2(Math.sin(a-G.flow),Math.cos(a-G.flow)),2)*1.4),0.5*clamp(noise3(x*0.25,z*0.25,9)+0.35,0,1));const k=clamp(1-(d-6)/6,0,1);
+  const c=new THREE.Color();if(r<p)c.copy(cD).lerp(cW,r/p);else{c.copy(cW).lerp(cC,clamp(d/3,0,1));c.lerp(cY,clamp(d*0.32*run,0,0.8));c.lerp(cO,clamp((d-2)*0.35*run,0,0.75));c.lerp(cB,clamp((d-4.5)*0.3*run,0,0.6));c.lerp(cG,clamp((d-7)*0.3,0,0.6))}
+  c.multiplyScalar(0.92+0.16*noise3(x*0.9,z*0.9,4));tc.lerp(c,k)}}
+// sinter is bare mineral crust: use the fine 'sand' ground texture under the tint, no grass
+function lfSand(x,z){const G=geyNear(x,z);if(!G)return 0;const r=Math.hypot(x-G.x,z-G.z);const p=geyPR(G,Math.atan2(z-G.z,x-G.x));return clamp(1-(r-p-6)/5,0,1)}
+{const _gb=SITE_BUILD.geyser;SITE_BUILD.geyser=function(S){_gb(S);const g=S.grp;const G=geyGeom(S);
+ // remove the old draped apron sheet and the old flat pool
+ for(const o of[...g.children]){if(!o.isMesh)continue;const isPool=o.material&&o.material.isShaderMaterial;const isApron=!!o.userData.apron;if(isPool||isApron){g.remove(o);o.geometry.dispose()}}
+ // water cut to the basin
+ const geo=fittedSurface(S.x,S.z,G.L0,G.P*1.6,heightAt,72,16);const pool=new THREE.Mesh(geo,waterMaterial('#04306a','#10a0c8','#bfe8d8'));pool.position.set(0,G.L0-S.y,0);g.add(pool);
+ // deep throat: a dark hole under the water so the centre reads as a vent, not a painted floor
+ const th=new THREE.Mesh(new THREE.CircleGeometry(0.55,20),new THREE.MeshBasicMaterial({color:'#021428'}));th.rotation.x=-Math.PI/2;th.position.set(0,heightFast(S.x,S.z)-S.y+0.03,0);g.add(th);
+ if(S.em&&S.em[0]&&S.em[0].pos)S.em[0].pos.set(S.x,G.L0+0.1,S.z);if(S.em&&S.em[1]&&S.em[1].pos)S.em[1].pos.set(S.x,G.L0+0.02,S.z)}}
+// geysers only form on gentle ground (no more basins hanging off cliffs)
+{const _s0=siteAt0;siteAt0=function(cx,cz){return _s0(cx,cz).filter(q=>{if(q.t!=='geyser')return true;const h=heightAtBase(q.x,q.z);let mx=0;for(let i=0;i<8;i++){const a=i/8*6.283;mx=Math.max(mx,Math.abs(heightAtBase(q.x+Math.cos(a)*9,q.z+Math.sin(a)*9)-h))}return mx<2.6})}}
+
+// ================= HOTKEYS: V = call the motorbike to you · + / − (or = / -) = zoom =================
+addEventListener('keydown',e=>{if(document.activeElement&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;if(!STARTED)return;
+ if(e.code==='KeyV'&&!e.repeat){if(MODE!=='world')return toast('지상에서만 부를 수 있습니다');if(!SAVE.moto)return toast('오토바이가 없습니다. 상점(B)에서 구매하세요');if(MOTO.riding)return;if(PL.carry)return toast('대형 표본을 든 채로는 탈 수 없습니다');motoBring();sfxSafe('dig');toast('🏍 오토바이를 불렀습니다 — E로 탑승');return}
+ if(e.code==='Equal'||e.code==='NumpadAdd'||e.code==='PageUp'){INP.dist=clamp(INP.dist*0.85,1.6,40);e.preventDefault()}
+ if(e.code==='Minus'||e.code==='NumpadSubtract'||e.code==='PageDown'){INP.dist=clamp(INP.dist*1.18,1.6,40);e.preventDefault()}});
 
 
 </script>
