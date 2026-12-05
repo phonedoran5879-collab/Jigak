@@ -2240,7 +2240,7 @@ function updateRuler(){const g=VW.gen;if(!g)return;const d=VW.cam.position.dista
 function realSize(){const g=VW.gen;const pxPerM=3780;const h=innerHeight/pxPerM;const d=h/(2*Math.tan(VW.cam.fov*D2R/2));const dir=VW.cam.position.clone().sub(VW.ctl.target).normalize();VW.cam.position.copy(VW.ctl.target).addScaledVector(dir,d);toast('실물 크기(1:1, 96dpi 기준)로 맞췄습니다.')}
 // ---------- label & tools UI ----------
 function specLabel(g){const m=MINERALS[g.sp];const id=g.ident;const mass=specimenMass(g);const rows=[];
- rows.push(['크기',fmtSize(g.size)+(g.mx>=0?` · 모암 ${ROCKS[g.mx].ko}`:'')],['무게',mass>=1000?(mass/1000).toFixed(2)+' kg':mass+' g'+(g.cut?` (${(g.ct||0).toFixed(2)} ct)`:'')],['산출',({surface:'노면 탐사',pan:'패닝(사광)',geode:'정동',mine:'갱도 채굴',pocket:'포켓(정동 공동)',shop:'딜러 구매',market:'플레이어 거래'})[g.method]||g.method],['산지',(PROV.find(p=>p.k===g.prov)||{}).ko+' '+(g.loc?`[${g.loc}]`:'')]);if(g.round)rows.push(['원마도',g.round]);rows.push(['표면 상태',dirtText(g)]);if(g.T)rows.push(['생성 조건',`약 ${g.T}°C · ${g.P} kbar · ${ENV[g.env]||''}`]);
+ rows.push(['크기',fmtSize(g.size)+(g.mx>=0?` · 모암 ${ROCKS[g.mx].ko}`:'')],['무게',mass>=1000?(mass/1000).toFixed(2)+' kg':mass+' g'+(g.cut?` (${(g.ct||0).toFixed(2)} ct)`:'')],['산출',({surface:'노면 탐사',pan:'패닝(사광)',geode:'정동',mine:'갱도 채굴',pocket:'포켓(정동 공동)',shop:'딜러 구매',market:'플레이어 거래'})[g.method]||g.method],['산지',(PROV.find(p=>p.k===g.prov)||{}).ko+' '+(g.loc?`[${g.loc}]`:'')],...(g.mineLoc?[['산출 갱도',mineLocText(g)]]:[]));if(g.round)rows.push(['원마도',g.round]);rows.push(['표면 상태',dirtText(g)]);if(g.T)rows.push(['생성 조건',`약 ${g.T}°C · ${g.P} kbar · ${ENV[g.env]||''}`]);
  if(id){rows.unshift(['화학식',m.formula],['분류',m.cls],['결정계',SYS[m.sys]]);rows.push(['경도',m.h[0]===m.h[1]?m.h[0]:m.h.join('–')],['비중',m.sg],['광택',LUS[m.lus]],['벽개',m.clv],['조흔',m.streak]);if(m.ri)rows.push(['굴절률',m.ri.join('–')+(m.bi?` (복굴절 ${m.bi})`:'')]);if(m.disp)rows.push(['분산',m.disp]);if(m.fl.pl)rows.push(['다색성','있음']);if(m.fl.cc)rows.push(['변색효과','일광↔백열등']);if(m.fl.fl&&m.fl.fl!=='-/-')rows.push(['형광',g.fl?'반응함':'이 표본은 비반응'])}
  const notes=[];if(g.twin)notes.push('쌍정');if(g.para)notes.push(`일부 ${MINERALS[g.para].ko}(으)로 동질이상 전이`);if(g.zone>=0)notes.push('색 누대(조닝)');if(g.eff==='star')notes.push('성채 효과');if(g.eff==='chat')notes.push('묘안 효과');if(g.inc)notes.push({rutile:'금홍석 침상 내포',horsetail:'말꼬리 내포물',insect:'곤충 내포'}[g.inc]);if(g.assoc&&g.assoc.length)notes.push('공생: '+g.assoc.map(a=>MINERALS[a.sp].ko).join(', '));if(g.dmg>0.01)notes.push(`손상 ${(g.dmg*100).toFixed(0)}%`);if(g.geode&&!g.geode.open)notes.push('미개봉 정동 — 연구실에서 절단');
  return `<div class="nm">${esc(g.name||displayName(g))}</div><div style="color:var(--mut);font-size:12.5px;margin-bottom:6px">${id?esc(m.en):'동정 전 — 연구실 시험으로 광물을 판별하세요'} · 추정가 <b style="color:var(--ink)">${fmtMoney(specimenValue(g,MKT.idx))}</b></div>
@@ -2607,7 +2607,7 @@ function swatch(g){const m=MINERALS[g.sp];const c=m.colors[g.col]?.hex||'#888';c
 function invList(filterFn){let L=SAVE.inv.slice();if(INV.q){const q=INV.q.toLowerCase();L=L.filter(g=>(displayName(g)+(g.name||'')+(g.ident?MINERALS[g.sp].en:'')).toLowerCase().includes(q))}
  if(INV.filter==='unid')L=L.filter(g=>!g.ident);if(INV.filter==='fav')L=L.filter(g=>g.fav);if(INV.filter==='gem')L=L.filter(g=>g.cut||g.cab);if(INV.filter==='geode')L=L.filter(g=>g.geode);
  if(filterFn)L=L.filter(filterFn);const s=INV.sort;L.sort((a,b)=>s==='v'?specimenValue(b,MKT.idx)-specimenValue(a,MKT.idx):s==='s'?b.size-a.size:s==='n'?displayName(a).localeCompare(displayName(b)):b.t-a.t);return L}
-function invCards(L,act){return L.slice(0,300).map(g=>`<div class="card ${(INV.multi?INV.pick.has(g.id):INV.sel===g.id)?'sel':''}" data-g="${g.id}">${INV.multi&&!act?`<span class="ck">${INV.pick.has(g.id)?'✓':''}</span>`:''}<div class="sw" style="${swatch(g)}"></div><div><b>${g.fav?'★ ':''}${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)} · ${({surface:'노면',pan:'패닝',geode:'정동',mine:'채굴',pocket:'포켓',shop:'구매',market:'거래'})[g.method]||''}${SAVE.gallery.items.some(i=>i.gid===g.id)?' · 전시중':''}</small></div><div class="price">${fmtMoney(specimenValue(g,MKT.idx))}${act?`<br><button class="sm" data-a="${g.id}">${act}</button>`:''}</div></div>`).join('')+(L.length>300?`<p style="color:var(--mut)">외 ${L.length-300}점 (검색으로 좁히세요)</p>`:'')}
+function invCards(L,act){return L.slice(0,300).map(g=>`<div class="card ${(INV.multi?INV.pick.has(g.id):INV.sel===g.id)?'sel':''}" data-g="${g.id}">${INV.multi&&!act?`<span class="ck">${INV.pick.has(g.id)?'✓':''}</span>`:''}<div class="sw" style="${swatch(g)}"></div><div><b>${g.fav?'★ ':''}${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)} · ${({surface:'노면',pan:'패닝',geode:'정동',mine:'채굴',pocket:'포켓',shop:'구매',market:'거래'})[g.method]||''}${g.mineLoc?' · '+esc(mineLocShort(g)):''}${SAVE.gallery.items.some(i=>i.gid===g.id)?' · 전시중':''}</small></div><div class="price">${fmtMoney(specimenValue(g,MKT.idx))}${act?`<br><button class="sm" data-a="${g.id}">${act}</button>`:''}</div></div>`).join('')+(L.length>300?`<p style="color:var(--mut)">외 ${L.length-300}점 (검색으로 좁히세요)</p>`:'')}
 // Korean/Japanese IME: don't re-render while a syllable is still being composed, or the half-typed jamo get committed/duplicated
 function imeInput(el,cb){let comp=false;el.addEventListener('compositionstart',()=>{comp=true});el.addEventListener('compositionend',()=>{comp=false;cb()});el.addEventListener('input',e=>{if(comp||e.isComposing)return;cb()})}
 function invToolbar(){return `<div class="row" style="margin-bottom:8px"><input id="iq" placeholder="검색" value="${esc(INV.q)}" style="flex:1"><select id="isort"><option value="t">최근</option><option value="v">가치순</option><option value="s">크기순</option><option value="n">이름순</option></select></div>
@@ -2974,7 +2974,7 @@ function mineInteract(){const m=MINE.mine;const p=PL.obj.position;if(p.z<2.2&&Ma
  const it=nearPocketItem();if(it){if(PL.carry&&it.gen.size>=250)return toast('손이 차 있습니다');m.taken.add(it.id);if(it.mesh){it.mesh.parent.remove(it.mesh);disposeObj(it.mesh)}const g=JSON.parse(JSON.stringify(it.gen));g.id=uid();g.src='pk'+MINE.key+it.id;receiveSpecimen(g,'sack');toast(`포켓 결정 채집: ${displayName(g)} ${fmtSize(g.size)}`,1);revealCard(g);return}
  if(m.cart&&Math.hypot(m.cart.x+0.5-p.x,m.cart.z+0.5-p.z)<1.6){if(PL.carry){PL.carry._by=cartMe();cartHoldAdd([PL.carry]);m.cart.load=(m.cart.load||[]).concat([PL.carry]);setCarry(null);toast('대형 표본을 광차에 실었습니다');m.cartMesh.userData.ore.visible=true}if(PL.sack.length){for(const g of PL.sack)g._by=cartMe();cartHoldAdd(PL.sack);m.cart.load=(m.cart.load||[]).concat(PL.sack);toast(`광차에 ${PL.sack.length}개를 실었습니다. 레일을 따라 입구 쪽으로 밀면 자동 하역됩니다.`);PL.sack=[];m.cartMesh.userData.ore.visible=true}
   // push along facing direction
-  const f=new THREE.Vector3();camera.getWorldDirection(f);m.cart.dir=Math.abs(f.x)>Math.abs(f.z)?[Math.sign(f.x),0]:[0,Math.sign(f.z)];m.cart.v=4.5;return}}
+  const f=new THREE.Vector3();camera.getWorldDirection(f);m.cart.dir=Math.abs(f.x)>Math.abs(f.z)?[Math.sign(f.x),0]:[0,Math.sign(f.z)];m.cart.v=4.5;m.cart.px=m.cart.py=m.cart.pz=undefined;m.cart._vis=null;return}}
 function mineBuild(){const m=MINE.mine;const tg=mineTarget();if(!tg.prev)return;let[x,y,z]=tg.prev;while(y>0&&!m.solid(x,y-1,z))y--;const k=MINE.buildKind;
  if(k==='fill'){mineFill(m,x,y,z);return}
  if(k==='sign'){mineSignPlace(m,x,y,z);return}
@@ -2983,10 +2983,16 @@ function mineBuild(){const m=MINE.mine;const tg=mineTarget();if(!tg.prev)return;
  if(k==='tray'){if(!matUse(STRUCT.tray.req))return;SAVE.structs.push({id:uid(),type:'tray',mine:MINE.key,x:x+0.5,y,z:z+0.5,ry:0,items:[]});m.rebuildProps();toast('트레이 설치');return}
  if(k==='support'&&!(SAVE.stock.support>0)){if(!matUse(STRUCT.support.req))return}else if(!(SAVE.stock[k]>0)){toast(k==='rail'?'레일이 없습니다 (상점 또는 모루에서 철로 제작)':'자재가 없습니다. 상점(B)에서 구매하세요.');return}else SAVE.stock[k]--;
  if(k==='support'){m.supports.push({x,y,z});m.rebuildProps();m.stress.clear();m.checkStability(x,y,z);toast('목재 지보를 세웠습니다')}else if(k==='rail'){m.rails.add(x+','+y+','+z);m.rebuildProps()}else if(k==='lantern'){m.lanterns.push({x,y,z});m.rebuildProps()}sfx('clink')}
-function updateCart(dt){const m=MINE.mine;const c=m.cart;if(c&&c.z<1){c.z=1;c.prog=0;if(m.cartMesh)m.cartMesh.position.set(c.x+0.5,c.y,c.z+0.5)}if(!c||!c.v)return;c.prog=(c.prog||0)+c.v*dt;c.v=Math.max(0,c.v-dt*0.6);
- if(c.z<1)c.z=1;while(c.prog>=1){c.prog-=1;{const sh=railShape(m,c.x,c.y,c.z);if(sh.corner){const ex=sh.corner.find(d=>!(d[0]===-c.dir[0]&&d[1]===-c.dir[1]));if(ex)c.dir=ex.slice()}}let nx=c.x+c.dir[0],nz=c.z+c.dir[1];if(nz<1){c.v=0;c.prog=0;break}if(!m.rails.has(nx+','+c.y+','+nz)){// try turns
-   const opts=[[c.dir[1],c.dir[0]],[-c.dir[1],-c.dir[0]]].filter(d=>m.rails.has((c.x+d[0])+','+c.y+','+(c.z+d[1])));const yu=[1,-1].find(dy=>m.rails.has(nx+','+(c.y+dy)+','+nz));
-   if(yu!==undefined){c.y+=yu}else if(opts.length){c.dir=opts[0];nx=c.x+c.dir[0];nz=c.z+c.dir[1]}else{c.v=0;c.prog=0;break}}c.x=nx;c.z=nz;{const sh=railShape(m,c.x,c.y,c.z);if(sh.corner){const ex=sh.corner.find(d=>!(d[0]===-c.dir[0]&&d[1]===-c.dir[1]));if(ex)c.dir=ex.slice()}}
+// next tile for the cart: never straight back, never into the tile it just left; corners follow their shape, junctions go straight first
+function cartNext(m,c){const dir=c.dir||[0,1];const sh=railShape(m,c.x,c.y,c.z);const back=d=>d[0]===-dir[0]&&d[1]===-dir[1];
+ let ds;if(sh.corner){ds=sh.corner.filter(d=>!back(d));if(!ds.length)ds=[]}else ds=[dir,[dir[1],dir[0]],[-dir[1],-dir[0]]];
+ for(const d of ds){if(back(d))continue;const X=c.x+d[0],Z=c.z+d[1];const ys=sh.slope&&sh.slope[0]===d[0]&&sh.slope[1]===d[1]?[c.y+1,c.y]:[c.y,c.y+1,c.y-1];
+  for(const Y of ys){if(!m.rails.has(X+','+Y+','+Z))continue;if(c.px===X&&c.py===Y&&c.pz===Z)continue;return{x:X,y:Y,z:Z,dir:[d[0],d[1]]}}}
+ return null}
+function updateCart(dt){const m=MINE.mine;const c=m.cart;if(c&&c.z<1){c.z=1;c.prog=0;if(m.cartMesh)m.cartMesh.position.set(c.x+0.5,c.y,c.z+0.5)}if(c&&!c.v)c._vis=null;if(!c||!c.v)return;c.prog=(c.prog||0)+c.v*dt;c.v=Math.max(0,c.v-dt*0.6);
+ if(c.z<1)c.z=1;while(c.prog>=1){c.prog-=1;const nx=cartNext(m,c);if(!nx){c.v=0;c.prog=0;break}
+   c._vis=c._vis||{};const sk=nx.x+','+nx.y+','+nx.z+','+nx.dir;if(c._vis[sk]){c.v=0;c.prog=0;c._vis={};toast('레일이 고리처럼 이어져 있어 광차를 멈췄습니다');break}c._vis[sk]=1;
+   c.px=c.x;c.py=c.y;c.pz=c.z;c.x=nx.x;c.y=nx.y;c.z=nx.z;c.dir=nx.dir;{const nn=cartNext(m,c);if(nn)c.dir=nn.dir}if(c.z<1){c.z=1;c.v=0;c.prog=0;break}
   if(c.z<=3&&Math.abs(c.x-20)<=1&&c.load&&c.load.length){// only what *I* loaded goes to my storage; other players' loads stay in the cart for them
    const me=cartMe();const own=g=>g._by===me||(!NET.on&&(!g._by||g._by==='me'));const held=cartHoldTake();const ids=new Set(held.map(g=>g.id));const mine=held.concat(c.load.filter(g=>own(g)&&!ids.has(g.id))),rest=c.load.filter(g=>!own(g)&&!ids.has(g.id));if(mine.length){let n=0,o=0;for(const g of mine){delete g._by;if(g.ore){SAVE.ores.push(g);o++}else{SAVE.inv.push(g);n++}}toast(`광차 하역: 표본 ${n}점${o?`·광석 ${o}건`:''}이 내 창고로 들어갔습니다.${rest.length?` (다른 사람 짐 ${rest.length}개는 광차에 남김)`:''}`,1);sfx('cash')}c.load=rest;m.cartMesh.userData.ore.visible=rest.length>0}}
  m.cartMesh.position.set(c.x+0.5+c.dir[0]*c.prog,c.y,c.z+0.5+c.dir[1]*c.prog);{const tr=c.dir[0]?Math.PI/2:0;let d=tr-m.cartMesh.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.cartMesh.rotation.y+=d*Math.min(1,dt*9)}}
@@ -5442,7 +5448,7 @@ function motoSwitch(kind){if(!SAVE.moto)return;if(MOTO.riding)motoDismount();SAV
 // ================= DISCOVERIES: brand-new mineral species (astronomically rare, named by the finder, server-wide registry) =================
 // ================= and the MONTHLY LEGENDARY SPECIMEN (hidden conditions that change every month, one per server per month) =================
 const NOVELS={list:[]};const LEG={map:{}};
-const NOVEL_P=1/250000;// per specimen you personally collect
+const NOVEL_P=1/100000;// per specimen you personally collect
 const LEGEND_P=1/1800;// per specimen collected while ALL of this month's hidden conditions hold
 function novList(){return NET.on?NOVELS.list:(SAVE.novelsLocal||[])}
 function legMap(){return NET.on?LEG.map:(SAVE.legendsLocal||{})}
@@ -5482,10 +5488,10 @@ function discRoll(g){if(!g||g._dr||g.ore||g.cut||g.cab||g.nov||g.legend)return;i
 function novelRegisterModal(g){const fee=5e6;modal(`<h3 style="margin-top:0">✨ 신종 광물 기재 신청</h3><p style="font-size:13px;line-height:1.6">정밀 분석 결과 이 광물은 <b>알려진 어떤 광물과도 일치하지 않습니다.</b></p><div class="p" style="padding:8px;font-size:13px">화학식 <b>${esc(g.nov.formula)}</b><br>분류 ${esc(g.nov.cls||'—')} · 결정계 ${esc({cub:'등축정계',tet:'정방정계',hex:'육방정계',tri:'삼방정계',ort:'사방정계',mon:'단사정계',tric:'삼사정계',amo:'비정질'}[MINERALS[g.sp].sys]||MINERALS[g.sp].sys||'—')}<br>색 <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${g.nov.hex};vertical-align:middle"></span></div><p style="font-size:12.5px;color:var(--mut)">발견자로서 이름을 붙일 수 있습니다. 등재되면 ${NET.on?'서버의 모든 플레이어 도감에':'도감에'} 발견자 이름과 함께 영구히 남습니다. (분석·심사비 ${fmtMoney(fee)})</p><input id="nvn" maxlength="14" placeholder="광물 이름 (예: 탐석석)" style="width:100%"><div class="row" style="margin-top:8px"><button class="pri" id="nvok">이 이름으로 등재 신청</button><button id="nvno">나중에</button></div>`,b=>{
  b.querySelector('#nvno').onclick=closeModal;b.querySelector('#nvok').onclick=()=>{const name=b.querySelector('#nvn').value.replace(/\s+/g,' ').trim();if(name.length<2)return toast('두 글자 이상 입력하세요');if(novList().some(n=>n.name===name))return toast('이미 있는 이름입니다');if(!spend(fee))return;
   g.nov.name=name;if(NET.on){g.nov.pending=1;g.ident=true;NET.send({t:'novel',code:g.nov.code,name,base:g.sp,hex:g.nov.hex,cls:g.nov.cls,formula:g.nov.formula});toast('신청을 보냈습니다. 등재되면 서버 전체에 알려집니다.',1)}
-  else{SAVE.novelsLocal=SAVE.novelsLocal||[];SAVE.novelsLocal.push({code:g.nov.code,name,finder:SAVE.name||'나',t:Date.now(),base:g.sp,hex:g.nov.hex,cls:g.nov.cls,formula:g.nov.formula});g.ident=true;toast(`🎉 신종 광물 「${name}」 등재!`,1)}
+  else{SAVE.novelsLocal=SAVE.novelsLocal||[];SAVE.novelsLocal.push({code:g.nov.code,name,finder:SAVE.name||'나',t:Date.now(),base:g.sp,hex:g.nov.hex,cls:g.nov.cls,formula:g.nov.formula});g.ident=true;novDexAdd(g);toast(`🎉 신종 광물 「${name}」 등재! 내 도감에 기록되었습니다`,1)}
   sfxSafe('cash');closeModal();saveGame();if(typeof renderViewUI==='function')try{renderViewUI()}catch(e){}}})}
 // once the server confirms, the pending flag clears
-setInterval(()=>{if(!SAVE||!NET.on)return;for(const g of SAVE.inv)if(g.nov&&g.nov.pending&&NOVELS.list.some(n=>n.code===g.nov.code)){g.nov.pending=0;toast(`🎉 「${g.nov.name}」이(가) 신종 광물로 등재되었습니다!`,1)}},3000);
+setInterval(()=>{if(!SAVE||!NET.on)return;for(const g of SAVE.inv)if(g.nov&&g.nov.pending&&NOVELS.list.some(n=>n.code===g.nov.code)){g.nov.pending=0;novDexAdd(g);toast(`🎉 「${g.nov.name}」이(가) 신종 광물로 등재되었습니다! 내 도감에 기록되었습니다`,1)}},3000);
 // ---------- 도감 tab: registry + this month's legend ----------
 {const _rg=renderGrow;renderGrow=function(B,T){_rg(B,T);if(GTAB!=='col')return;const mo=monthKey();const L=legMap()[mo];const C=legendCond(mo);const N=novList();const cand=SAVE.inv.filter(g=>g.nov&&!novName(g));
  const days=Math.ceil((new Date(mo+'-01T00:00:00+09:00').setMonth(new Date(mo+'-01T00:00:00+09:00').getMonth()+1)-Date.now())/864e5);
@@ -6169,6 +6175,156 @@ setInterval(()=>{if(!STARTED)return;let b=document.getElementById('donbtn');cons
 {const _pa=minePropAim;minePropAim=function(){const m=MINE.mine;if(!m)return null;const tg=mineTarget();const cells=[];if(tg.prev){let[x,y,z]=tg.prev;while(y>0&&!m.solid(x,y-1,z))y--;cells.push([x,y,z])}if(!tg.miss)cells.push([tg.x,tg.y+1,tg.z]);
  for(const[x,y,z]of cells){const k=x+','+y+','+z;if(m.rails.has(k))return{kind:'rail',k,x,y,z};const s=m.supports.findIndex(q=>q.x===x&&q.y===y&&q.z===z);if(s>=0)return{kind:'support',i:s,x,y,z};const l=m.lanterns.findIndex(q=>q.x===x&&q.y===y&&q.z===z);if(l>=0)return{kind:'lantern',i:l,x,y,z}}
  return _pa()}}
+// ================= 도감: a registered new species is recorded only in its discoverer's 도감 =================
+function novDexAdd(g){if(!g||!g.nov)return;SAVE.myNovels=SAVE.myNovels||[];if(SAVE.myNovels.some(n=>n.code===g.nov.code))return;const c=JSON.parse(JSON.stringify(g));delete c.donor;
+ SAVE.myNovels.push({code:g.nov.code,name:g.nov.name,hex:g.nov.hex,formula:g.nov.formula,cls:g.nov.cls,base:g.sp,t:Date.now(),g:c});saveGame()}
+// older saves: a specimen already registered by me before this update
+setInterval(()=>{if(!STARTED||!SAVE||!SAVE.inv)return;for(const g of SAVE.inv)if(g.nov&&g.nov.name&&!g.nov.pending&&novList().some(n=>n.code===g.nov.code&&(!NET.on||n.finder===SAVE.name||n.finderId===NET.id)))novDexAdd(g)},5000);
+{const _rg=renderGrow;renderGrow=function(B,T){_rg(B,T);if(GTAB!=='col')return;const L=SAVE.myNovels||[];
+ const h=`<div id="mynov"><h3>📗 내가 발견한 신종 <small style="color:var(--mut);font-weight:400">발견자 도감 전용 · ${L.length}종</small></h3>${L.length?L.map(n=>`<div class="card" style="cursor:default;align-items:center"><div class="sw" style="${swatch(n.g)}"></div><div style="flex:1;min-width:0"><b>✨ ${esc(n.name)}</b><small style="display:block">${esc(n.formula||'')} · ${esc(n.cls||'')} · 모종 ${esc((MINERALS[n.base]||{}).ko||'')}</small><small style="display:block;color:var(--mut)">발견·등재 ${new Date(n.t).toLocaleDateString()}</small></div><div style="width:12px;height:36px;border-radius:4px;background:${esc(n.hex||'#888')}"></div></div>`).join(''):'<p style="font-size:12.5px;color:var(--mut)">아직 없습니다. 신종 후보(✨ 하늘색 테두리)를 찾아 기재 신청하면 이곳에 기록됩니다 — 이 칸은 발견자에게만 생깁니다.</p>'}</div>`;
+ const first=B.querySelector('h3');if(first)first.insertAdjacentHTML('beforebegin',h);else B.insertAdjacentHTML('afterbegin',h)}}
+// new species: the body colour is its own vivid hue (it was washing out to the base mineral's pale tint)
+{const _mm=mineralMaterial;mineralMaterial=function(m,gen,lod){const mat=_mm(m,gen,lod);if(gen&&gen.nov&&gen.nov.hex&&mat&&mat.color&&lod!=='druse'){const H=new THREE.Color(gen.nov.hex);const hsl={};H.getHSL(hsl);H.setHSL(hsl.h,Math.min(1,hsl.s*1.15+0.1),clamp(hsl.l,0.32,0.58));
+ mat.color.copy(H).lerp(mat.color,0.18);if(mat.attenuationColor)mat.attenuationColor.copy(H);if(mat.transmission!==undefined)mat.transmission=Math.min(mat.transmission,0.18);if(mat.sheenColor)mat.sheenColor.copy(H);mat.needsUpdate=true}return mat}}
+// ================= ★ favourites can never be sold (dealer, multi-sell, stall, buy-requests, direct offers) =================
+const FAV_MSG='★ 즐겨찾기한 표본은 팔 수 없습니다 — 먼저 즐겨찾기를 해제하세요';
+{const _sd=sellToDealer;sellToDealer=function(g,quiet){if(g&&g.fav){if(!quiet)toast(FAV_MSG);return 0}return _sd.apply(this,arguments)}}
+{const _sa=stallAdd;stallAdd=function(g,price){if(g&&g.fav){toast(FAV_MSG);return}return _sa.apply(this,arguments)}}
+{const _ld=listDialog;listDialog=function(g){if(g&&g.fav){toast(FAV_MSG);return}return _ld.apply(this,arguments)}}
+{const _pk=pickSpecimenModal;pickSpecimenModal=function(title,filter,cb){return _pk(title,g=>!g.fav&&filter(g),cb)}}
+// multi-select: favourites can't be ticked
+{const _rp2=renderPanel;renderPanel=function(arg){const r=_rp2.apply(this,arguments);if(PANEL==='inv'&&typeof INV!=='undefined'&&INV.multi&&INV.pick){let n=0;for(const id of [...INV.pick]){const g=SAVE.inv.find(x=>x.id===id);if(g&&g.fav){INV.pick.delete(id);n++}}if(n){toast(FAV_MSG);return _rp2.apply(this,arguments)}}return r}}
+// ================= LOCALITY: mine specimens remember the adit and the land (claim) they came from =================
+function mineLocStamp(g){if(!g||g.mineLoc||g.ore||MODE!=='mine'||!MINE.land)return;if(!['mine','pocket'].includes(g.method)&&!(g.loc&&String(g.loc).startsWith(MINE.land)))return;
+ const[cx,cz]=MINE.land.split(',').map(Number);const L=landOf(cx,cz)||{};const il=MINE.ill?(myIllegal(L)||{}):null;
+ g.mineLoc={k:MINE.land,land:L.name||'',adit:il?(il.aname||'무단 갱도'):((L.adit&&L.adit.name)||''),lvl:MINE.lvl||0,owner:L.ownerName||L.oname||''}}
+function mineLocText(g){const m=g.mineLoc;if(!m)return '';const adit=(m.adit||'이름 없는 갱도')+(m.lvl?` 지하 ${m.lvl}층`:'');return `${adit} · ${m.land?'「'+m.land+'」 ':''}광구 [${m.k}]`}
+function mineLocShort(g){const m=g.mineLoc;if(!m)return '';return (m.land||('['+m.k+']'))+(m.adit?' '+m.adit:'')}
+{const _sa=sackAdd;sackAdd=function(g){try{mineLocStamp(g)}catch(e){}return _sa(g)}}
+{const _rs=receiveSpecimen;receiveSpecimen=function(g,where){try{mineLocStamp(g)}catch(e){}return _rs(g,where)}}
+{const _es=embSpawn;embSpawn=function(m,x,y,z,g){try{mineLocStamp(g)}catch(e){}return _es.apply(this,arguments)}}
+
+// ================= FAVOURITES (★) can't be sold or traded away — not even one by one =================
+function favBlock(g,what){if(g&&g.fav){toast(`★ 즐겨찾기한 표본은 ${what||'팔'} 수 없습니다 — 먼저 즐겨찾기를 해제하세요`);return true}return false}
+{const _sd=sellToDealer;sellToDealer=function(g,quiet){if(g&&g.fav){if(!quiet)favBlock(g);return false}return _sd.apply(this,arguments)}}
+{const _ld=listDialog;listDialog=function(g){if(favBlock(g,'가판대에 올릴'))return;return _ld.apply(this,arguments)}}
+{const _st=stallAdd;stallAdd=function(g,p){if(favBlock(g,'가판대에 올릴'))return;return _st.apply(this,arguments)}}
+{const _pm=pickSpecimenModal;pickSpecimenModal=function(title,filter,cb){return _pm(title,g=>!g.fav&&filter(g),cb)}}
+
+// ================= THUMBNAILS: true body colour for transparent crystals (new species included) =================
+{const _tk=thbKey;thbKey=function(g){return _tk(g)+'|v2'+(g.nov?'|n'+g.nov.code:'')}}
+{const _tr=thbRender;thbRender=function(g){const _bs=buildSpecimen;const saved=[];buildSpecimen=function(){const o=_bs.apply(this,arguments);o.traverse(x=>{if(!x.isMesh)return;const ms=Array.isArray(x.material)?x.material:[x.material];ms.forEach(m=>{if(m&&m.transmission>0){saved.push([m,m.transmission,m.opacity,m.transparent]);m.transmission=Math.min(m.transmission,0.15);if(m.transparent&&m.opacity<0.6)m.opacity=0.85}})});return o};
+ try{return _tr(g)}finally{buildSpecimen=_bs;for(const[m,t,o,tr]of saved){m.transmission=t;m.opacity=o;m.transparent=tr}}}}
+// ================= MINE EXIT = LIFT: surface, or straight to another level =================
+function mineExitModal(){const k=MINE.land,lv=mineLv(k),cur=MINE.lvl||0;const[cx,cz]=k.split(',').map(Number);const L=landOf(cx,cz);
+ let h=`<h3 style="margin-top:0">🛗 갱도 승강기</h3><p style="font-size:12.5px;color:var(--mut)">지금: ${cur?`${MLV[cur].ko} (지하 ${MLV[cur].d}m 추가)`:'주 갱도'} — 어디로 갈까요?</p><div style="display:grid;gap:6px"><button class="pri" data-xl="up">🏠 지상으로 나가기</button>`;
+ for(let i=0;i<=lv;i++){if(i===cur)continue;h+=`<button data-xl="${i}">${i===0?'⛏ 주 갱도 (지표 아래)':`${i>cur?'⬇':'⬆'} ${MLV[i].ko} · 지하 ${MLV[i].d}m 추가`}</button>`}
+ h+=`</div><p style="font-size:11.5px;color:var(--mut);margin:8px 0 0">다른 층으로 가도 자루 속 표본은 창고로 옮겨집니다.</p><div class="row" style="margin-top:8px"><button id="xlx">취소</button></div>`;
+ modal(h,b=>{b.querySelector('#xlx').onclick=closeModal;b.querySelectorAll('[data-xl]').forEach(x=>x.onclick=()=>{closeModal();const v=x.dataset.xl;exitMine();if(v!=='up')setTimeout(()=>{enterMine(k,false,+v)},60)})})}
+{const _mi=mineInteract;mineInteract=function(){const p=PL.obj.position;if(MINE.mine&&!MINE.ill&&p.z<2.2&&Math.abs(p.x-20.5)<2&&Math.abs(p.y-(MY-8))<1.3&&mineLv(MINE.land)>0&&canMine(...MINE.land.split(',').map(Number))){mineExitModal();return}return _mi()}}
+{const _sp=setPrompt;setPrompt=function(t){if(t&&MODE==='mine'&&!MINE.ill&&t.includes('E: 갱도 밖으로 나가기')&&MINE.land&&mineLv(MINE.land)>0)t=t.replace('E: 갱도 밖으로 나가기','E: 승강기 (지상 · 다른 층 선택)');return _sp(t)}}
+
+// ================= 광물 보관소: a shelf-lined storeroom behind the museum, unlimited storage in named categories =================
+const VLT={in:false,grp:null,x0:400,w:16,d:12,h:4.2,col:[],queue:[],door:null,desk:null};
+function vault(){SAVE.vault=SAVE.vault||{cats:[{id:'c0',name:'미분류'}],items:[]};if(!SAVE.vault.cats.length)SAVE.vault.cats.push({id:'c0',name:'미분류'});return SAVE.vault}
+function vaultCat(id){return vault().cats.find(c=>c.id===id)||vault().cats[0]}
+// ---------- the gallery door ----------
+function vaultDoorMesh(label){const g=new THREE.Group();const M=galMats();
+ const fr=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.5,0.14),M.walnut);fr.position.y=1.25;g.add(fr);
+ const lf=new THREE.Mesh(new THREE.BoxGeometry(1.24,2.3,0.06),M.panel||M.oak);lf.position.set(0,1.17,0.06);g.add(lf);
+ for(const y of[0.6,1.75]){const p=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.7,0.02),M.walnut);p.position.set(0,y,0.1);g.add(p)}
+ const kn=new THREE.Mesh(new THREE.SphereGeometry(0.045,12,8),M.brass);kn.position.set(0.48,1.1,0.13);g.add(kn);
+ const sg=labelSprite(label,'E 또는 버튼으로 입장');sg.scale.set(1.4,0.35,1);sg.position.set(0,2.85,0.1);g.add(sg);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
+function vaultAddDoor(){if(GAL.readonly||!GAL.scene)return;if(VLT.door){GAL.scene.remove(VLT.door)}const d=vaultDoorMesh('🗄 광물 보관소');d.position.set(GW/2-2.4,0,-GD/2+0.08);GAL.scene.add(d);VLT.door=d}
+{const _bs=buildGalShell;buildGalShell=function(lv,th){const r=_bs.apply(this,arguments);setTimeout(vaultAddDoor,0);return r}}
+{const _cg=clearGallery;clearGallery=function(){vaultClear();if(VLT.door&&GAL.scene){GAL.scene.remove(VLT.door);VLT.door=null}return _cg.apply(this,arguments)}}
+// ---------- the room ----------
+function vaultBoxMats(){if(VLT.bm)return VLT.bm;const mk=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.85});VLT.bm=[mk('#e9e2d2'),mk('#d8cdb4'),mk('#c7b48f'),mk('#f1ede4'),mk('#b9a27a'),mk('#8e7458'),mk('#dcd6c8')];return VLT.bm}
+function vaultBuild(){vaultClear();const s=GAL.scene;const G=new THREE.Group();VLT.grp=G;s.add(G);const M=galMats();const X=VLT.x0,W=VLT.w,D=VLT.d,H=VLT.h;VLT.col=[];
+ const add=(geo,mt,x,y,z,cast)=>{const m=new THREE.Mesh(geo,mt);m.position.set(x,y,z);m.receiveShadow=true;if(cast)m.castShadow=true;G.add(m);return m};
+ const fl=add(new THREE.PlaneGeometry(W,D),M.oak,X,0,0);fl.rotation.x=-Math.PI/2;
+ const ce=add(new THREE.PlaneGeometry(W,D),M.plaster,X,H,0);ce.rotation.x=Math.PI/2;
+ const wall=(w,x,z,ry)=>{const m=add(new THREE.PlaneGeometry(w,H),M.plaster,x,H/2,z);m.rotation.y=ry;const b=add(new THREE.BoxGeometry(w,0.14,0.03),M.walnut,x,0.07,z);b.rotation.y=ry;b.translateZ(0.015)};
+ wall(W,X,-D/2,0);wall(W,X,D/2,Math.PI);wall(D,X-W/2,0,Math.PI/2);wall(D,X+W/2,0,-Math.PI/2);
+ // exit door (front wall, centre)
+ const ex=vaultDoorMesh('🚪 전시장으로');ex.position.set(X,0,D/2-0.08);ex.rotation.y=Math.PI;G.add(ex);VLT.exit=new THREE.Vector3(X,0,D/2-1.2);
+ // lights: warm ceiling strips
+ G.add(new THREE.HemisphereLight(0xfff3e0,0x2a2520,0.55));for(const z of[-3,1.5]){for(const dx of[-4.5,0,4.5]){const L=new THREE.PointLight(0xffe7c4,9,9,1.6);L.position.set(X+dx,H-0.25,z);G.add(L);add(new THREE.BoxGeometry(1.2,0.04,0.18),M.led||M.white,X+dx,H-0.03,z)}}
+ // shelving bays all along the walls
+ const bays=[];const bw=1.9,bd=0.5,bh=3.3;
+ const nb=Math.floor((W-0.6)/bw);for(let i=0;i<nb;i++)bays.push({x:X-W/2+0.3+bw*(i+0.5),z:-D/2+bd/2+0.05,ry:0});
+ const ns=Math.floor((D-1.2)/bw);for(let i=0;i<ns;i++){const z=-D/2+0.9+bw*(i+0.5);bays.push({x:X-W/2+bd/2+0.05,z,ry:Math.PI/2});bays.push({x:X+W/2-bd/2-0.05,z,ry:-Math.PI/2})}
+ for(const sd of[-1,1]){bays.push({x:X+sd*(W/2-0.3-bw*1.5),z:D/2-bd/2-0.05,ry:Math.PI});bays.push({x:X+sd*(W/2-0.3-bw*0.5),z:D/2-bd/2-0.05,ry:Math.PI})}
+ const BM=vaultBoxMats();const boxGeo=new THREE.BoxGeometry(1,1,1);const rnd=mulberry(9091);const vs=vault();const cats=vs.cats;
+ const perCat={};for(const it of vs.items)(perCat[it.cat]=perCat[it.cat]||[]).push(it);
+ bays.forEach((b,bi)=>{const bg=new THREE.Group();bg.position.set(b.x,0,b.z);bg.rotation.y=b.ry;G.add(bg);
+  const post=(x)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(0.05,bh,bd),M.walnut);m.position.set(x,bh/2,0);m.castShadow=true;bg.add(m)};post(-bw/2+0.025);post(bw/2-0.025);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,0.02),M.walnut);back.position.set(0,bh/2,-bd/2+0.01);bg.add(back);
+  const levels=[0.12,0.75,1.38,2.01,2.64,3.27];for(const y of levels){const sh=new THREE.Mesh(new THREE.BoxGeometry(bw-0.06,0.035,bd-0.02),M.oak);sh.position.set(0,y,0.01);sh.receiveShadow=true;sh.castShadow=true;bg.add(sh)}
+  // the bay's category: one per bay (cycling), real specimens on the eye-level shelf, archive boxes everywhere else
+  const cat=cats[bi%cats.length];const list=(perCat[cat.id]||[]).slice().sort((a,b)=>b.t-a.t);const showN=bi<cats.length?Math.min(4,list.length):0;
+  if(bi<cats.length){const plaque=labelSprite(cat.name,`${(perCat[cat.id]||[]).length}점`);plaque.scale.set(1.3,0.325,1);plaque.position.set(0,bh+0.16,0.05);bg.add(plaque)}
+  levels.slice(0,5).forEach((y,li)=>{if(li===2&&showN)return;let x=-bw/2+0.1;while(x<bw/2-0.14){const w=0.16+rnd()*0.22,h=0.16+rnd()*0.3,d=0.26+rnd()*0.14;if(x+w>bw/2-0.06)break;if(rnd()<0.13){x+=w*0.7;continue}
+    const bx=new THREE.Mesh(boxGeo,BM[Math.floor(rnd()*BM.length)]);bx.scale.set(w,h,d);bx.position.set(x+w/2,y+0.018+h/2,0.02-rnd()*0.04);bx.castShadow=true;bx.receiveShadow=true;bg.add(bx);
+    if(rnd()<0.6){const lb=new THREE.Mesh(new THREE.PlaneGeometry(w*0.6,Math.min(0.07,h*0.3)),M.white);lb.position.set(x+w/2,y+0.018+h*0.55,bx.position.z+d/2+0.002);bg.add(lb)}x+=w+0.015}});
+  for(let k=0;k<showN;k++)VLT.queue.push({it:list[k],bg,x:-bw/2+bw*(k+0.5)/4,y:levels[2]+0.02});
+  // collision footprint
+  const cb=new THREE.Object3D();cb.position.copy(bg.position);cb.userData.bb=new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(b.x,1,b.z),b.ry===0||b.ry===Math.PI?new THREE.Vector3(bw,2,bd+0.1):new THREE.Vector3(bd+0.1,2,bw));VLT.col.push(cb)});
+ // the ledger desk in the middle
+ const desk=new THREE.Group();desk.position.set(X,0,0.4);G.add(desk);const top=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.06,1.0),M.walnut);top.position.y=0.86;top.castShadow=true;desk.add(top);
+ for(const sx of[-1,1])for(const sz of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.84,0.07),M.walnut);l.position.set(sx*1.0,0.42,sz*0.42);desk.add(l)}
+ const book=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.05,0.3),M.leather||M.velvet);book.position.set(-0.3,0.915,0);book.rotation.y=0.2;desk.add(book);const lamp=new THREE.PointLight(0xffd9a0,3,4,2);lamp.position.set(0.5,1.4,0);desk.add(lamp);
+ const dl=labelSprite('📒 보관 대장','E 또는 버튼 — 넣기 · 꺼내기 · 분류');dl.scale.set(1.5,0.375,1);dl.position.set(0,1.55,0);desk.add(dl);VLT.desk=desk;
+ const dc=new THREE.Object3D();dc.userData.bb=new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(X,1,0.4),new THREE.Vector3(2.3,2,1.1));VLT.col.push(dc)}
+function vaultClear(){if(VLT.grp&&GAL.scene){GAL.scene.remove(VLT.grp);VLT.grp.traverse(o=>{if(o.isMesh&&o.geometry&&!o.userData.keepGeo)o.geometry.dispose()})}VLT.grp=null;VLT.col=[];VLT.queue=[];if(VLT.in){VLT.in=false}}
+function vaultTick(){if(!VLT.in||!VLT.queue.length)return;const t0=performance.now();while(VLT.queue.length&&performance.now()-t0<10){const q=VLT.queue.shift();if(!q.it||!q.bg.parent)continue;try{const o=buildSpecimen(q.it.g,'lo');o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const sz=bb.getSize(new THREE.Vector3());const k=Math.min(0.36/Math.max(sz.x,sz.z,1e-4),0.42/Math.max(sz.y,1e-4));o.scale.multiplyScalar(k);o.position.set(q.x,q.y,0.04);o.rotation.y=(Math.random()-0.5)*0.6;q.bg.add(o)}catch(e){console.warn(e)}}}
+function vaultEnter(){if(GAL.readonly||MODE!=='gal')return;vaultBuild();VLT.in=true;PL.obj.position.copy(VLT.exit);PL.vel.set(0,0,0);INP.yaw=0;toast(`🗄 광물 보관소 — ${vault().items.length}점 보관 중`,1)}
+function vaultLeave(){VLT.in=false;vaultClear();PL.obj.position.set(GW/2-2.4,0,-GD/2+1.3);PL.vel.set(0,0,0);INP.yaw=Math.PI}
+function vaultNear(){if(MODE!=='gal'||GAL.readonly)return null;const p=PL.obj.position;if(VLT.in){if(p.distanceTo(VLT.exit)<1.6)return 'exit';if(Math.hypot(p.x-VLT.x0,p.z-0.4)<2.2)return 'desk';return null}if(VLT.door&&Math.hypot(p.x-VLT.door.position.x,p.z-VLT.door.position.z)<1.8)return 'door';return null}
+function vaultUse(){const n=vaultNear();if(n==='door')vaultEnter();else if(n==='exit')vaultLeave();else if(n==='desk')vaultUI();else if(VLT.in)vaultUI()}
+addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat||!STARTED||MODE!=='gal'||PANEL)return;if(document.activeElement&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;if($('#modal').style.display==='flex')return;if(vaultNear())vaultUse()});
+setInterval(()=>{if(!STARTED)return;let b=document.getElementById('vltbtn');const n=MODE==='gal'&&!PANEL&&!GAL.placing&&!GAL.inspect?vaultNear():null;const show=(n||(MODE==='gal'&&VLT.in&&!PANEL))&&$('#modal').style.display!=='flex';
+ if(!b){b=document.createElement('button');b.id='vltbtn';b.className='pri';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:30';b.onclick=vaultUse;document.body.appendChild(b)}
+ if(!show){b.style.display='none';return}b.style.display='block';b.textContent=n==='door'?'🗄 광물 보관소 들어가기':n==='exit'?'🚪 전시장으로 나가기':'📒 보관 대장 열기'},250);
+// ---------- player bounds inside the storeroom ----------
+{const _up=updatePlayer;updatePlayer=function(dt){if(MODE==='gal'&&VLT.in){const sv=GAL.furn;GAL.furn=VLT.col;const gw=GW,gd=GD;GW=2*(VLT.x0+VLT.w);GD=VLT.d+2;try{_up(dt)}finally{GAL.furn=sv;GW=gw;GD=gd}const p=PL.obj.position;p.x=clamp(p.x,VLT.x0-VLT.w/2+0.4,VLT.x0+VLT.w/2-0.4);p.z=clamp(p.z,-VLT.d/2+0.4,VLT.d/2-0.4);return}return _up(dt)}}
+// ---------- the ledger UI ----------
+const VUI={cat:'all',q:'',pick:new Set(),mode:'list'};
+function vaultUI(){const V=vault();const cats=V.cats;const byCat=id=>V.items.filter(i=>i.cat===id).length;
+ let L=V.items.slice();if(VUI.cat!=='all')L=L.filter(i=>i.cat===VUI.cat);if(VUI.q){const q=VUI.q.toLowerCase();L=L.filter(i=>(displayName(i.g)+' '+(MINERALS[i.g.sp]||{}).ko+' '+(i.g.name||'')).toLowerCase().includes(q))}L.sort((a,b)=>b.t-a.t);
+ const catOpts=sel=>cats.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
+ const row=i=>`<div class="card" style="align-items:center"><div class="sw" style="${swatch(i.g)}"></div><div style="flex:1;min-width:0"><b>${esc(i.g.name||displayName(i.g))}</b><small>${fmtSize(i.g.size)}${i.g.mineLoc?' · '+esc(mineLocShort(i.g)):''}</small></div><div style="display:flex;flex-direction:column;gap:4px;align-items:stretch;width:112px;flex:none"><select data-mv="${esc(i.g.id)}">${catOpts(i.cat)}</select><div style="display:flex;gap:4px"><button class="sm" style="flex:1" data-vw="${esc(i.g.id)}">보기</button><button class="sm pri" style="flex:1" data-out="${esc(i.g.id)}">꺼내기</button></div></div></div>`;
+ let h=`<h3 style="margin-top:0">📒 광물 보관소 대장 <small style="color:var(--mut);font-weight:400">${V.items.length}점 · 무제한</small></h3>
+ <div class="tabs" style="flex-wrap:wrap"><button class="sm ${VUI.cat==='all'?'on':''}" data-vc="all">전체 ${V.items.length}</button>${cats.map(c=>`<button class="sm ${VUI.cat===c.id?'on':''}" data-vc="${c.id}">${esc(c.name)} ${byCat(c.id)}</button>`).join('')}<button class="sm" id="vcnew">＋ 분류 만들기</button></div>
+ ${VUI.cat!=='all'?`<div class="row" style="gap:6px;margin:6px 0"><button class="sm" id="vcren">이름 바꾸기</button>${VUI.cat!=='c0'?'<button class="sm" id="vcdel">분류 삭제 (표본은 미분류로)</button>':''}</div>`:''}
+ <div class="row" style="gap:6px;margin:6px 0"><input id="vq" placeholder="검색" value="${esc(VUI.q)}" style="flex:1"><button class="pri" id="vput">＋ 창고에서 넣기</button></div>
+ <div style="max-height:46vh;overflow:auto">${L.slice(0,300).map(row).join('')||'<p style="color:var(--mut)">비어 있습니다. "창고에서 넣기"로 표본을 보관하세요.</p>'}${L.length>300?`<p style="color:var(--mut)">외 ${L.length-300}점 — 검색으로 좁히세요</p>`:''}</div>
+ <div class="row" style="justify-content:flex-end;margin-top:8px"><button id="vx">닫기</button></div>`;
+ modal(h,b=>{b.querySelector('#vx').onclick=closeModal;b.querySelectorAll('[data-vc]').forEach(x=>x.onclick=()=>{VUI.cat=x.dataset.vc;vaultUI()});
+  const q=b.querySelector('#vq');q.onchange=()=>{VUI.q=q.value;vaultUI()};
+  b.querySelector('#vcnew').onclick=()=>vaultCatDialog();const rn=b.querySelector('#vcren');if(rn)rn.onclick=()=>vaultCatDialog(VUI.cat);
+  const dl=b.querySelector('#vcdel');if(dl)dl.onclick=()=>{const c=vaultCat(VUI.cat);V.items.forEach(i=>{if(i.cat===c.id)i.cat='c0'});V.cats=V.cats.filter(x=>x.id!==c.id);VUI.cat='all';saveGame();vaultRefresh();vaultUI();toast(`분류 「${c.name}」를 지웠습니다`)};
+  b.querySelector('#vput').onclick=()=>vaultPutUI();
+  b.querySelectorAll('[data-out]').forEach(x=>x.onclick=()=>{const i=V.items.findIndex(q=>q.g.id===x.dataset.out);if(i<0)return;const[it]=V.items.splice(i,1);SAVE.inv.push(it.g);saveGame();vaultRefresh();toast(`${displayName(it.g)}을(를) 창고로 꺼냈습니다`);vaultUI()});
+  b.querySelectorAll('[data-mv]').forEach(x=>x.onchange=()=>{const it=V.items.find(q=>q.g.id===x.dataset.mv);if(it){it.cat=x.value;saveGame();vaultRefresh();vaultUI()}});
+  b.querySelectorAll('[data-vw]').forEach(x=>x.onclick=()=>{const it=V.items.find(q=>q.g.id===x.dataset.vw);if(!it)return;closeModal();VW.ret='gal';openViewer(it.g,'view')})})}
+function vaultCatDialog(id){const c=id?vaultCat(id):null;modal(`<h3 style="margin-top:0">${c?'분류 이름 바꾸기':'새 분류 만들기'}</h3><input id="vcn" maxlength="20" value="${c?esc(c.name):''}" placeholder="예: 석영류 · 광산별 · 형광 광물" style="width:100%"><div class="row" style="margin-top:8px;justify-content:flex-end"><button id="vcno">취소</button><button class="pri" id="vcok">저장</button></div>`,b=>{
+ const inp=b.querySelector('#vcn');setTimeout(()=>inp.focus(),50);b.querySelector('#vcno').onclick=()=>vaultUI();b.querySelector('#vcok').onclick=()=>{const n=inp.value.replace(/\s+/g,' ').trim();if(!n)return toast('이름을 입력하세요');const V=vault();if(V.cats.some(x=>x.name===n&&x!==c))return toast('같은 이름의 분류가 있습니다');
+  if(c)c.name=n;else{const nc={id:'c'+uid(),name:n};V.cats.push(nc);VUI.cat=nc.id}saveGame();vaultRefresh();vaultUI()}})}
+function vaultPutUI(){const shown=new Set((SAVE.gallery.items||[]).map(i=>i.gid));const L=SAVE.inv.filter(g=>!g.ore&&!shown.has(g.id)&&!g.listed).sort((a,b)=>(b.t||0)-(a.t||0));VUI.pick=new Set();const V=vault();
+ const tgt=VUI.cat!=='all'?VUI.cat:(V.cats[0].id);
+ modal(`<h3 style="margin-top:0">창고 → 보관소 <small style="color:var(--mut);font-weight:400">전시 중·판매 중 표본 제외</small></h3>
+ <div class="row" style="gap:6px;margin-bottom:6px"><span style="font-size:13px">넣을 분류</span><select id="vpc" style="flex:1">${V.cats.map(c=>`<option value="${c.id}" ${c.id===tgt?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="sm" id="vpa">전체 선택</button></div>
+ <div style="max-height:52vh;overflow:auto">${L.slice(0,400).map(g=>`<label class="card" style="align-items:center;cursor:pointer"><input type="checkbox" data-pk="${esc(g.id)}" style="margin-right:8px"><div class="sw" style="${swatch(g)}"></div><div style="flex:1;min-width:0"><b>${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)}${g.fav?' · ★':''}</small></div></label>`).join('')||'<p style="color:var(--mut)">넣을 표본이 없습니다.</p>'}</div>
+ <div class="row" style="justify-content:flex-end;margin-top:8px;gap:6px"><button id="vpn">뒤로</button><button class="pri" id="vpo">선택한 표본 넣기</button></div>`,b=>{
+  b.querySelector('#vpn').onclick=()=>vaultUI();b.querySelector('#vpa').onclick=()=>b.querySelectorAll('[data-pk]').forEach(x=>x.checked=true);
+  b.querySelector('#vpo').onclick=()=>{const ids=new Set([...b.querySelectorAll('[data-pk]:checked')].map(x=>x.dataset.pk));if(!ids.size)return toast('표본을 고르세요');const cat=b.querySelector('#vpc').value;const mv=SAVE.inv.filter(g=>ids.has(g.id));SAVE.inv=SAVE.inv.filter(g=>!ids.has(g.id));
+   for(const g of mv)V.items.push({g,cat,t:Date.now()});saveGame();vaultRefresh();toast(`🗄 ${mv.length}점을 「${vaultCat(cat).name}」에 보관했습니다`,1);VUI.cat=cat;vaultUI()}})}
+function vaultRefresh(){if(VLT.in&&MODE==='gal'){const p=PL.obj.position.clone();vaultBuild();VLT.in=true;PL.obj.position.copy(p)}}
+// the viewer returns to the museum: keep the storeroom
+setInterval(()=>{try{vaultTick();if(VLT.in&&MODE==='gal')INP.dist=Math.min(INP.dist,3.4)}catch(e){}},50);
+// a stored specimen is still mine: duplicates guard must see it, and nothing else may take it
+{const _dh=dedupeHoldings;dedupeHoldings=function(){const n=_dh();if(!SAVE||!SAVE.vault)return n;const vs=new Set(SAVE.vault.items.map(i=>specKey(i.g)));const before=SAVE.inv.length;SAVE.inv=SAVE.inv.filter(g=>!vs.has(specKey(g)));return n+(before-SAVE.inv.length)}}
 
 
 </script>
