@@ -2755,7 +2755,7 @@ function netMsg(m){if(tradeNetMsg(m))return;if(m.t==='wpick'){wpickRecv(m.p||{})
  case 'charge':SAVE.money-=m.amount;updHUD();toast(m.msg||('출금 '+fmtMoney(m.amount)));break;
  case 'gallery':if(m.data){enterGallery(m.name,m.data)}else toast('전시장이 비어 있습니다');break;
  case 'offer':modal(`<h3 style="margin-top:0">토지 소유권 이전 제안</h3><p>${esc(m.fromName)}님이 [${esc(m.k)}] 광구를 ${m.price?fmtMoney(m.price)+'에':'무상으로'} 넘기려 합니다.</p><div class="row"><button class="pri" id="oa">수락</button><button id="od">거절</button></div>`,b=>{b.querySelector('#oa').onclick=()=>{if(m.price&&SAVE.money<m.price){toast('잔액 부족');return}NET.send({t:'accept',id:m.id});closeModal()};b.querySelector('#od').onclick=closeModal});break;
- case 'err':toast(m.msg);break
+ case 'err':(typeof errToast==='function'?errToast:toast)(m.msg);break
  case 'mine':msRecv(m);break;case 'mineop':msOp(m);break}}
 function nameTag(name){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,8,256,48);x.fillStyle='#fff';x.font='600 30px "IBM Plex Sans KR",sans-serif';x.textAlign='center';x.fillText(name.slice(0,12),128,43);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(1.2,0.3,1);s.position.y=2.15;s.renderOrder=10;return s}
 let _netT=0,_netSw=0,_netPa=false;function netUpdate(dt){if(!NET.on)return;{const a=PL.act>0;if(a&&!_netPa)_netSw=(_netSw+1)%1000;_netPa=a}_netT+=dt;if(_netT>0.1){_netT=0;const p=PL.obj.position;NET.send({t:'pos',tl:PL.tool,sw:_netSw,md:PL.swim?'swim':PL.carry?'carry':'',pt:(SAVE.motoPaint||'#c8442a|gloss')+'|'+(typeof motoKind==='function'?motoKind():'trail'),x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),ry:+PL.obj.rotation.y.toFixed(2),scene:MODE==='world'?'world':MODE==='mine'?'mine:'+(MINE.ill?'ill:'+NET.id+':':'')+MINE.land+(MINE.lvl?'#L'+MINE.lvl:''):MODE,sp:+(PL.speed||0).toFixed(1),rd:MOTO.riding?1:0})}
@@ -2974,7 +2974,7 @@ function mineInteract(){const m=MINE.mine;const p=PL.obj.position;if(p.z<2.2&&Ma
  const it=nearPocketItem();if(it){if(PL.carry&&it.gen.size>=250)return toast('손이 차 있습니다');m.taken.add(it.id);if(it.mesh){it.mesh.parent.remove(it.mesh);disposeObj(it.mesh)}const g=JSON.parse(JSON.stringify(it.gen));g.id=uid();g.src='pk'+MINE.key+it.id;receiveSpecimen(g,'sack');toast(`포켓 결정 채집: ${displayName(g)} ${fmtSize(g.size)}`,1);revealCard(g);return}
  if(m.cart&&Math.hypot(m.cart.x+0.5-p.x,m.cart.z+0.5-p.z)<1.6){if(PL.carry){PL.carry._by=cartMe();cartHoldAdd([PL.carry]);m.cart.load=(m.cart.load||[]).concat([PL.carry]);setCarry(null);toast('대형 표본을 광차에 실었습니다');m.cartMesh.userData.ore.visible=true}if(PL.sack.length){for(const g of PL.sack)g._by=cartMe();cartHoldAdd(PL.sack);m.cart.load=(m.cart.load||[]).concat(PL.sack);toast(`광차에 ${PL.sack.length}개를 실었습니다. 레일을 따라 입구 쪽으로 밀면 자동 하역됩니다.`);PL.sack=[];m.cartMesh.userData.ore.visible=true}
   // push along facing direction
-  const f=new THREE.Vector3();camera.getWorldDirection(f);m.cart.dir=Math.abs(f.x)>Math.abs(f.z)?[Math.sign(f.x),0]:[0,Math.sign(f.z)];m.cart.v=4.5;m.cart.px=m.cart.py=m.cart.pz=undefined;m.cart._vis=null;return}}
+  const f=new THREE.Vector3();camera.getWorldDirection(f);m.cart.dir=Math.abs(f.x)>Math.abs(f.z)?[Math.sign(f.x),0]:[0,Math.sign(f.z)];m.cart.v=4.5;m.cart.pusher=cartMe();m.cart.px=m.cart.py=m.cart.pz=undefined;m.cart._vis=null;return}}
 function mineBuild(){const m=MINE.mine;const tg=mineTarget();if(!tg.prev)return;let[x,y,z]=tg.prev;while(y>0&&!m.solid(x,y-1,z))y--;const k=MINE.buildKind;
  if(k==='fill'){mineFill(m,x,y,z);return}
  if(k==='sign'){mineSignPlace(m,x,y,z);return}
@@ -2984,6 +2984,8 @@ function mineBuild(){const m=MINE.mine;const tg=mineTarget();if(!tg.prev)return;
  if(k==='support'&&!(SAVE.stock.support>0)){if(!matUse(STRUCT.support.req))return}else if(!(SAVE.stock[k]>0)){toast(k==='rail'?'레일이 없습니다 (상점 또는 모루에서 철로 제작)':'자재가 없습니다. 상점(B)에서 구매하세요.');return}else SAVE.stock[k]--;
  if(k==='support'){m.supports.push({x,y,z});m.rebuildProps();m.stress.clear();m.checkStability(x,y,z);toast('목재 지보를 세웠습니다')}else if(k==='rail'){m.rails.add(x+','+y+','+z);m.rebuildProps()}else if(k==='lantern'){m.lanterns.push({x,y,z});m.rebuildProps()}sfx('clink')}
 // next tile for the cart: never straight back, never into the tile it just left; corners follow their shape, junctions go straight first
+function cartUnload(m,c){if(!(c.z<=3&&Math.abs(c.x-20)<=1&&c.load&&c.load.length))return;// only what *I* loaded goes to my storage; other players' loads stay in the cart for them
+   const me=cartMe();const own=g=>g._by===me||((!g._by||g._by==='me')&&(!NET.on||!c.pusher||c.pusher===me));const held=cartHoldTake();const ids=new Set(held.map(g=>g.id));const mine=held.concat(c.load.filter(g=>own(g)&&!ids.has(g.id))),rest=c.load.filter(g=>!own(g)&&!ids.has(g.id));if(mine.length){let n=0,o=0;for(const g of mine){delete g._by;if(g.ore){SAVE.ores.push(g);o++}else{SAVE.inv.push(g);n++}}toast(`광차 하역: 표본 ${n}점${o?`·광석 ${o}건`:''}이 내 창고로 들어갔습니다.${rest.length?` (다른 사람 짐 ${rest.length}개는 광차에 남김)`:''}`,1);sfx('cash')}c.load=rest;m.cartMesh.userData.ore.visible=rest.length>0}
 function cartNext(m,c){const dir=c.dir||[0,1];const sh=railShape(m,c.x,c.y,c.z);const back=d=>d[0]===-dir[0]&&d[1]===-dir[1];
  let ds;if(sh.corner){ds=sh.corner.filter(d=>!back(d));if(!ds.length)ds=[]}else ds=[dir,[dir[1],dir[0]],[-dir[1],-dir[0]]];
  for(const d of ds){if(back(d))continue;const X=c.x+d[0],Z=c.z+d[1];const ys=sh.slope&&sh.slope[0]===d[0]&&sh.slope[1]===d[1]?[c.y+1,c.y]:[c.y,c.y+1,c.y-1];
@@ -2993,8 +2995,7 @@ function updateCart(dt){const m=MINE.mine;const c=m.cart;if(c&&c.z<1){c.z=1;c.pr
  if(c.z<1)c.z=1;while(c.prog>=1){c.prog-=1;const nx=cartNext(m,c);if(!nx){c.v=0;c.prog=0;break}
    c._vis=c._vis||{};const sk=nx.x+','+nx.y+','+nx.z+','+nx.dir;if(c._vis[sk]){c.v=0;c.prog=0;c._vis={};toast('레일이 고리처럼 이어져 있어 광차를 멈췄습니다');break}c._vis[sk]=1;
    c.px=c.x;c.py=c.y;c.pz=c.z;c.x=nx.x;c.y=nx.y;c.z=nx.z;c.dir=nx.dir;{const nn=cartNext(m,c);if(nn)c.dir=nn.dir}if(c.z<1){c.z=1;c.v=0;c.prog=0;break}
-  if(c.z<=3&&Math.abs(c.x-20)<=1&&c.load&&c.load.length){// only what *I* loaded goes to my storage; other players' loads stay in the cart for them
-   const me=cartMe();const own=g=>g._by===me||(!NET.on&&(!g._by||g._by==='me'));const held=cartHoldTake();const ids=new Set(held.map(g=>g.id));const mine=held.concat(c.load.filter(g=>own(g)&&!ids.has(g.id))),rest=c.load.filter(g=>!own(g)&&!ids.has(g.id));if(mine.length){let n=0,o=0;for(const g of mine){delete g._by;if(g.ore){SAVE.ores.push(g);o++}else{SAVE.inv.push(g);n++}}toast(`광차 하역: 표본 ${n}점${o?`·광석 ${o}건`:''}이 내 창고로 들어갔습니다.${rest.length?` (다른 사람 짐 ${rest.length}개는 광차에 남김)`:''}`,1);sfx('cash')}c.load=rest;m.cartMesh.userData.ore.visible=rest.length>0}}
+  cartUnload(m,c)}
  m.cartMesh.position.set(c.x+0.5+c.dir[0]*c.prog,c.y,c.z+0.5+c.dir[1]*c.prog);{const tr=c.dir[0]?Math.PI/2:0;let d=tr-m.cartMesh.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.cartMesh.rotation.y+=d*Math.min(1,dt*9)}}
 // ---------- player physics ----------
 let shake=0;
@@ -6123,17 +6124,20 @@ function mineDedupe(m){if(!m)return;const seen=new Set();m.supports=(m.supports|
 {const _ml=Mine.prototype.load;Mine.prototype.load=function(s){_ml.call(this,s);mineDedupe(this)}}
 
 // ================= TOASTS: tiny, at the very bottom of the screen =================
-{const st=document.createElement('style');st.textContent=`#log{left:50%!important;right:auto!important;top:auto!important;bottom:1px!important;transform:translateX(-50%)!important;width:min(560px,94vw)!important;min-width:0!important;max-height:18px!important;flex-direction:column-reverse!important;gap:1px!important;z-index:45!important;align-items:center}
-#log div{font-size:10.5px!important;line-height:1.35;padding:1px 8px!important;border-radius:5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;background:rgba(10,11,13,.55)!important}
-#log div:nth-child(n+2){display:none}
-#bar{bottom:19px!important}#prompt{margin-bottom:13px}`;document.head.appendChild(st)}
+// only error / refusal messages go to a tiny line at the very bottom; normal notices (pocket found, sold, …) stay as before
+{const st=document.createElement('style');st.textContent=`#errlog{position:fixed;left:50%;transform:translateX(-50%);bottom:1px;z-index:9999;pointer-events:none;width:min(560px,94vw);display:flex;flex-direction:column-reverse;align-items:center;gap:1px}
+#errlog div{font-size:10.5px;line-height:1.35;padding:1px 8px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;background:rgba(40,12,14,.62);color:#ffd2d2}
+#bar{bottom:19px!important}#prompt{margin-bottom:13px}`;document.head.appendChild(st);const el=document.createElement('div');el.id='errlog';document.body.appendChild(el)}
+const ERR_RE=/(수 없|없습니다|없어요|안 돼|안 됩니다|부족|실패|못 |못했|금지|가득|권한이|권이 없|채굴권이 있|이미 |너무 |먼저 |오류|불가|거절|닿지 않|하세요$|하세요 —|해야 |필요합니다|모자랍|부족합니다|차단|잠겨)/;
+function errToast(t){const L=document.getElementById('errlog');if(!L)return;const d=document.createElement('div');d.textContent='⚠ '+t;L.prepend(d);while(L.children.length>1)L.lastChild.remove();setTimeout(()=>d.remove(),4500)}
+{const _t=toast;toast=function(t,good){if(!good&&typeof t==='string'&&ERR_RE.test(t)){if(t===toast._le&&performance.now()-(toast._lt||0)<2000)return;toast._le=t;toast._lt=performance.now();return errToast(t)}return _t(t,good)}}
 
 // ================= MINE: on-screen 철거 button (phones have no X key) =================
 setInterval(()=>{if(!STARTED)return;let b=document.getElementById('rmbtn');if(!b){b=document.createElement('button');b.id='rmbtn';b.className='sm';b.textContent='🗑 철거';b.title='조준한 레일·지보·등 철거 (X)';b.style.cssText='position:fixed;right:12px;bottom:232px;z-index:30;height:40px;border-radius:20px;padding:0 12px;font-size:13px';b.onclick=()=>{if(typeof mineRemoveProp==='function')mineRemoveProp()};document.body.appendChild(b)}
  b.style.display=MODE==='mine'&&PL.tool==='build'&&!PANEL?'block':'none'},300);
 
 // ================= CART: smooth on screen (hides frame hitches and network snaps) =================
-{const _uc=updateCart;updateCart=function(dt){const m=MINE.mine;const cm=m&&m.cartMesh;const prev=cm?cm.position.clone():null;_uc(dt);if(!cm||!prev||!m.cart)return;const tgt=cm.position.clone();
+{const _uc=updateCart;updateCart=function(dt){const m=MINE.mine;const cm=m&&m.cartMesh;const prev=cm?cm.position.clone():null;_uc(dt);if(m&&m.cart&&m.cart.load&&m.cart.load.length&&!(m.cart.v>0))cartUnload(m,m.cart);if(!cm||!prev||!m.cart)return;const tgt=cm.position.clone();
  if(prev.distanceTo(tgt)>1.6||!m.cart.v&&prev.distanceTo(tgt)<0.002){cm.position.copy(tgt);return}cm.position.copy(prev.lerp(tgt,Math.min(1,dt*(m.cart.v?22:12))))}}
 // a props update from another player: keep my rolling cart instead of snapping it back to their copy
 {const _mo=msOp;msOp=function(msg){const m=MINE.mine;const mine=m&&m.cart&&m.cart.v>0?m.cart:null;const r=_mo(msg);if(mine&&MINE.mine&&MINE.mine.cart&&!(MINE.mine.cart.v>0)&&Math.hypot(mine.x-MINE.mine.cart.x,mine.z-MINE.mine.cart.z)<6){const c=MINE.mine.cart;Object.assign(c,{x:mine.x,y:mine.y,z:mine.z,v:mine.v,prog:mine.prog,dir:mine.dir})}return r}}
@@ -6311,20 +6315,191 @@ function vaultUI(){const V=vault();const cats=V.cats;const byCat=id=>V.items.fil
 function vaultCatDialog(id){const c=id?vaultCat(id):null;modal(`<h3 style="margin-top:0">${c?'분류 이름 바꾸기':'새 분류 만들기'}</h3><input id="vcn" maxlength="20" value="${c?esc(c.name):''}" placeholder="예: 석영류 · 광산별 · 형광 광물" style="width:100%"><div class="row" style="margin-top:8px;justify-content:flex-end"><button id="vcno">취소</button><button class="pri" id="vcok">저장</button></div>`,b=>{
  const inp=b.querySelector('#vcn');setTimeout(()=>inp.focus(),50);b.querySelector('#vcno').onclick=()=>vaultUI();b.querySelector('#vcok').onclick=()=>{const n=inp.value.replace(/\s+/g,' ').trim();if(!n)return toast('이름을 입력하세요');const V=vault();if(V.cats.some(x=>x.name===n&&x!==c))return toast('같은 이름의 분류가 있습니다');
   if(c)c.name=n;else{const nc={id:'c'+uid(),name:n};V.cats.push(nc);VUI.cat=nc.id}saveGame();vaultRefresh();vaultUI()}})}
-function vaultPutUI(){const shown=new Set((SAVE.gallery.items||[]).map(i=>i.gid));const L=SAVE.inv.filter(g=>!g.ore&&!shown.has(g.id)&&!g.listed).sort((a,b)=>(b.t||0)-(a.t||0));VUI.pick=new Set();const V=vault();
- const tgt=VUI.cat!=='all'?VUI.cat:(V.cats[0].id);
+const VPUT={q:'',sort:'new'};
+function vaultPutUI(){const shown=new Set((SAVE.gallery.items||[]).map(i=>i.gid));const V=vault();VUI.pick=new Set();const tgt=VUI.cat!=='all'?VUI.cat:(V.cats[0].id);
+ const all=()=>SAVE.inv.filter(g=>!g.ore&&!shown.has(g.id)&&!g.listed);
+ const val=g=>{try{return specimenValue(g,MKT.idx)}catch(e){return 0}};
+ const SORTS={new:['최근 획득순',(a,b)=>(b.t||0)-(a.t||0)],old:['오래된순',(a,b)=>(a.t||0)-(b.t||0)],name:['이름순',(a,b)=>(a.name||displayName(a)).localeCompare(b.name||displayName(b),'ko')],size:['큰 것부터',(a,b)=>(b.size||0)-(a.size||0)],small:['작은 것부터',(a,b)=>(a.size||0)-(b.size||0)],val:['비싼 것부터',(a,b)=>val(b)-val(a)],sp:['광물 종류별',(a,b)=>((MINERALS[a.sp]||{}).ko||'').localeCompare((MINERALS[b.sp]||{}).ko||'','ko')||(b.size||0)-(a.size||0)],fav:['★ 즐겨찾기 먼저',(a,b)=>(b.fav?1:0)-(a.fav?1:0)||(b.t||0)-(a.t||0)]};
  modal(`<h3 style="margin-top:0">창고 → 보관소 <small style="color:var(--mut);font-weight:400">전시 중·판매 중 표본 제외</small></h3>
- <div class="row" style="gap:6px;margin-bottom:6px"><span style="font-size:13px">넣을 분류</span><select id="vpc" style="flex:1">${V.cats.map(c=>`<option value="${c.id}" ${c.id===tgt?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="sm" id="vpa">전체 선택</button></div>
- <div style="max-height:52vh;overflow:auto">${L.slice(0,400).map(g=>`<label class="card" style="align-items:center;cursor:pointer"><input type="checkbox" data-pk="${esc(g.id)}" style="margin-right:8px"><div class="sw" style="${swatch(g)}"></div><div style="flex:1;min-width:0"><b>${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)}${g.fav?' · ★':''}</small></div></label>`).join('')||'<p style="color:var(--mut)">넣을 표본이 없습니다.</p>'}</div>
+ <div class="row" style="gap:6px;margin-bottom:6px"><span style="font-size:13px">넣을 분류</span><select id="vpc" style="flex:1">${V.cats.map(c=>`<option value="${c.id}" ${c.id===tgt?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+ <div class="row" style="gap:6px;margin-bottom:6px"><input id="vpq" placeholder="검색 (이름·광물·산지·갱도)" value="${esc(VPUT.q)}" style="flex:1;min-width:0"><select id="vps">${Object.entries(SORTS).map(([k,v])=>`<option value="${k}" ${k===VPUT.sort?'selected':''}>${v[0]}</option>`).join('')}</select></div>
+ <div class="row" style="gap:6px;margin-bottom:6px;align-items:center"><button class="sm" id="vpa">보이는 것 전체 선택</button><button class="sm" id="vpz">선택 해제</button><small id="vpn2" style="color:var(--mut)"></small></div>
+ <div id="vpl" style="max-height:46vh;overflow:auto"></div>
  <div class="row" style="justify-content:flex-end;margin-top:8px;gap:6px"><button id="vpn">뒤로</button><button class="pri" id="vpo">선택한 표본 넣기</button></div>`,b=>{
-  b.querySelector('#vpn').onclick=()=>vaultUI();b.querySelector('#vpa').onclick=()=>b.querySelectorAll('[data-pk]').forEach(x=>x.checked=true);
-  b.querySelector('#vpo').onclick=()=>{const ids=new Set([...b.querySelectorAll('[data-pk]:checked')].map(x=>x.dataset.pk));if(!ids.size)return toast('표본을 고르세요');const cat=b.querySelector('#vpc').value;const mv=SAVE.inv.filter(g=>ids.has(g.id));SAVE.inv=SAVE.inv.filter(g=>!ids.has(g.id));
-   for(const g of mv)V.items.push({g,cat,t:Date.now()});saveGame();vaultRefresh();toast(`🗄 ${mv.length}점을 「${vaultCat(cat).name}」에 보관했습니다`,1);VUI.cat=cat;vaultUI()}})}
+  const box=b.querySelector('#vpl'),cnt=b.querySelector('#vpn2');let shownL=[];
+  const draw=()=>{const q=VPUT.q.trim().toLowerCase();let L=all();if(q)L=L.filter(g=>((g.name||'')+' '+displayName(g)+' '+((MINERALS[g.sp]||{}).ko||'')+' '+((PROV.find(p=>p.k===g.prov)||{}).ko||'')+' '+(g.mineLoc?mineLocText(g):'')).toLowerCase().includes(q));
+   L.sort(SORTS[VPUT.sort][1]);shownL=L.slice(0,400);
+   box.innerHTML=shownL.map(g=>`<label class="card" style="align-items:center;cursor:pointer"><input type="checkbox" data-pk="${esc(g.id)}" ${VUI.pick.has(g.id)?'checked':''} style="margin-right:8px"><div class="sw" style="${swatch(g)}"></div><div style="flex:1;min-width:0"><b>${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)} · ${fmtMoney(val(g))}${g.fav?' · ★':''}${g.mineLoc?' · '+esc(mineLocShort(g)):''}</small></div></label>`).join('')||'<p style="color:var(--mut)">조건에 맞는 표본이 없습니다.</p>';
+   if(L.length>400)box.insertAdjacentHTML('beforeend',`<p style="color:var(--mut)">외 ${L.length-400}점 — 검색으로 좁히세요</p>`);
+   box.querySelectorAll('[data-pk]').forEach(x=>x.onchange=()=>{x.checked?VUI.pick.add(x.dataset.pk):VUI.pick.delete(x.dataset.pk);upd()});upd()};
+  const upd=()=>{cnt.textContent=`${VUI.pick.size}점 선택 · 목록 ${shownL.length}점`};
+  const q=b.querySelector('#vpq');q.oninput=()=>{VPUT.q=q.value;draw()};b.querySelector('#vps').onchange=e=>{VPUT.sort=e.target.value;draw()};
+  b.querySelector('#vpn').onclick=()=>vaultUI();b.querySelector('#vpa').onclick=()=>{shownL.forEach(g=>VUI.pick.add(g.id));draw()};b.querySelector('#vpz').onclick=()=>{VUI.pick.clear();draw()};
+  b.querySelector('#vpo').onclick=()=>{const ids=new Set(VUI.pick);if(!ids.size)return toast('표본을 고르세요');const cat=b.querySelector('#vpc').value;const mv=SAVE.inv.filter(g=>ids.has(g.id));SAVE.inv=SAVE.inv.filter(g=>!ids.has(g.id));
+   for(const g of mv)V.items.push({g,cat,t:Date.now()});VUI.pick.clear();saveGame();vaultRefresh();toast(`🗄 ${mv.length}점을 「${vaultCat(cat).name}」에 보관했습니다`,1);VUI.cat=cat;vaultUI()};
+  draw()})}
 function vaultRefresh(){if(VLT.in&&MODE==='gal'){const p=PL.obj.position.clone();vaultBuild();VLT.in=true;PL.obj.position.copy(p)}}
 // the viewer returns to the museum: keep the storeroom
 setInterval(()=>{try{vaultTick();if(VLT.in&&MODE==='gal')INP.dist=Math.min(INP.dist,3.4)}catch(e){}},50);
 // a stored specimen is still mine: duplicates guard must see it, and nothing else may take it
 {const _dh=dedupeHoldings;dedupeHoldings=function(){const n=_dh();if(!SAVE||!SAVE.vault)return n;const vs=new Set(SAVE.vault.items.map(i=>specKey(i.g)));const before=SAVE.inv.length;SAVE.inv=SAVE.inv.filter(g=>!vs.has(specKey(g)));return n+(before-SAVE.inv.length)}}
+
+// ================= AUTO-FAVOURITE: a new species or a legend is starred the moment it turns up =================
+{const _mn=makeNovel;makeNovel=function(g){const r=_mn.apply(this,arguments);if(g)g.fav=1;return r}}
+{const _lt=legendTry;legendTry=function(g){const r=_lt.apply(this,arguments);if(g&&g.legend)g.fav=1;return r}}
+{const _dr=discRoll;discRoll=function(g){const r=_dr.apply(this,arguments);if(g&&(g.nov||g.legend))g.fav=1;return r}}
+setInterval(()=>{if(!STARTED||!SAVE||!SAVE.inv)return;for(const g of SAVE.inv)if((g.nov||g.legend)&&!g.fav&&!g._unfav)g.fav=1},4000);
+
+// ================= MUSEUM: displays for small specimens + display options =================
+Object.assign(FURN,{
+ cube:{ko:'아크릴 큐브 좌대 (소형)',price:40000},stand:{ko:'황동 미니 스탠드',price:30000},bell:{ko:'유리 돔(벨자) 좌대',price:220000},
+ tiered:{ko:'3단 계단 단상',price:160000},micro:{ko:'마이크로마운트 진열장 (12칸)',price:540000},drawer:{ko:'열린 서랍 디스플레이',price:380000},
+ shadow:{ko:'벽걸이 섀도박스',price:120000},uvcase:{ko:'형광(UV) 진열장',price:950000},turn:{ko:'회전 좌대 (모터)',price:280000},
+ column:{ko:'흰 원기둥 좌대 + 조명',price:340000},vitrine:{ko:'고급 비트린 (4면 유리)',price:1600000},gallerylamp:{ko:'갤러리 스탠드 조명',price:200000}});
+function galExtraMats(){const M=galMats();if(M.x)return M.x;M.x={
+ acrylic:new THREE.MeshPhysicalMaterial({color:'#ffffff',roughness:0.03,transmission:0.92,thickness:0.02,transparent:true,opacity:0.32,ior:1.49}),
+ blackG:new THREE.MeshStandardMaterial({color:'#121214',roughness:0.25,metalness:0.2}),
+ uv:new THREE.MeshStandardMaterial({color:'#6a3cff',emissive:'#7a3cff',emissiveIntensity:2.4}),
+ cardM:new THREE.MeshStandardMaterial({color:'#f3efe6',roughness:0.95}),
+ frame:new THREE.MeshStandardMaterial({color:'#2b211a',roughness:0.5}),
+ felt:new THREE.MeshStandardMaterial({color:'#1b2a3a',roughness:1}),
+ chrome:new THREE.MeshStandardMaterial({color:'#d8dade',metalness:1,roughness:0.15})};try{M.x.chrome.envMap=metalEnv();M.brass.envMap=M.brass.envMap||metalEnv()}catch(e){}return M.x}
+{const _fm=furnMesh;furnMesh=function(t){if(!['cube','stand','bell','tiered','micro','drawer','shadow','uvcase','turn','column','vitrine','gallerylamp'].includes(t))return _fm(t);
+ const g=new THREE.Group();const M=galMats(),X=galExtraMats();
+ const mk=(geo,m,x,y,z,surf)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=m!==M.glass&&m!==X.acrylic;me.receiveShadow=true;if(surf)me.userData.surf=1;g.add(me);return me};
+ const box=(w,h,d,m,x,y,z,surf)=>mk(new THREE.BoxGeometry(w,h,d),m,x,y,z,surf);const cyl=(r1,r2,h,m,x,y,z,surf,seg=32)=>mk(new THREE.CylinderGeometry(r1,r2,h,seg),m,x,y,z,surf);
+ if(t==='cube'){box(0.16,0.025,0.16,X.blackG,0,0.0125,0,1);box(0.15,0.15,0.15,X.acrylic,0,0.1,0);box(0.16,0.004,0.16,X.acrylic,0,0.177,0);box(0.05,0.018,0.002,M.white,0,0.016,0.081)}
+ else if(t==='stand'){cyl(0.05,0.06,0.012,M.brass,0,0.006,0);cyl(0.006,0.006,0.07,M.brass,0,0.045,0);cyl(0.035,0.025,0.012,M.brass,0,0.085,0,1);for(let i=0;i<3;i++){const a=i/3*6.283;const p=mk(new THREE.CylinderGeometry(0.003,0.003,0.03,6),M.brass,Math.cos(a)*0.028,0.1,Math.sin(a)*0.028);p.rotation.z=Math.cos(a)*0.4;p.rotation.x=-Math.sin(a)*0.4}}
+ else if(t==='bell'){cyl(0.17,0.19,0.06,M.walnut,0,0.03,0,1,40);cyl(0.155,0.155,0.008,M.velvet,0,0.064,0,1,40);const d=mk(new THREE.SphereGeometry(0.15,40,20,0,Math.PI*2,0,Math.PI/2),X.acrylic,0,0.17,0);d.scale.y=1.35;cyl(0.15,0.15,0.11,X.acrylic,0,0.12,0,false,40).material=X.acrylic;mk(new THREE.SphereGeometry(0.018,12,8),M.brass,0,0.375,0)}
+ else if(t==='tiered'){for(let i=0;i<3;i++)box(1.2,0.16*(i+1),0.34,M.white,0,0.08*(i+1),-0.34*i+0.34,1);box(1.22,0.02,1.04,X.blackG,0,0.01,0)}
+ else if(t==='micro'){box(1.1,0.9,0.5,M.walnut,0,0.45,0);box(1.14,0.03,0.54,M.brass,0,0.915,0);
+  for(let r=0;r<3;r++)for(let c=0;c<4;c++){const x=-0.39+c*0.26,z=-0.12+r*0.12;box(0.2,0.02,0.1,X.felt,x,0.94,z,1);box(0.2,0.1,0.1,X.acrylic,x,0.99,z);box(0.06,0.012,0.002,M.white,x,0.935,z+0.051)}
+  box(1.1,0.25,0.5,M.glass,0,1.06,0);box(1.12,0.025,0.52,M.walnut,0,1.2,0);box(1.0,0.01,0.03,M.led,0,1.185,-0.2);const L=new THREE.PointLight('#fff2dd',0.7,1.8,2);L.position.set(0,1.15,0);g.add(L)}
+ else if(t==='drawer'){box(1.0,0.78,0.6,M.walnut,0,0.39,0);for(let i=0;i<3;i++){box(0.92,0.18,0.02,M.walnut,0,0.13+i*0.2,0.31);mk(new THREE.SphereGeometry(0.02,10,8),M.brass,0,0.13+i*0.2,0.33)}
+  // pulled-out top drawer with a grid of card trays
+  box(0.92,0.1,0.55,M.walnut,0,0.82,0.3);box(0.88,0.01,0.51,X.cardM,0,0.87,0.3,1);for(let i=1;i<4;i++)box(0.004,0.04,0.51,M.walnut,-0.44+i*0.22,0.89,0.3);for(let i=1;i<3;i++)box(0.88,0.04,0.004,M.walnut,0,0.89,0.3-0.255+i*0.17)}
+ else if(t==='shadow'){box(0.7,0.5,0.14,X.frame,0,1.45,0);box(0.62,0.42,0.01,M.velvet,0,1.45,-0.055);box(0.6,0.012,0.11,M.walnut,0,1.29,0,1);box(0.6,0.012,0.11,M.walnut,0,1.46,0,1);box(0.66,0.46,0.006,M.glass,0,1.45,0.068);
+  for(const s of[-1,1]){box(0.03,0.5,0.14,X.frame,s*0.335,1.45,0)}const L=new THREE.PointLight('#fff2dd',0.35,1.2,2);L.position.set(0,1.62,0.02);g.add(L)}
+ else if(t==='uvcase'){box(1.4,0.85,0.6,X.blackG,0,0.425,0);box(1.36,0.015,0.56,X.blackG,0,0.86,0,1);box(1.38,0.55,0.58,M.glass,0,1.14,0);box(1.42,0.04,0.62,X.blackG,0,1.43,0);box(1.25,0.012,0.03,X.uv,0,1.405,-0.22);
+  const L=new THREE.PointLight('#7a40ff',2.2,2.4,1.6);L.position.set(0,1.3,0);g.add(L);const sg=labelSprite('UV 형광 진열','365 nm 장파 자외선');sg.scale.set(0.9,0.22,1);sg.position.set(0,1.62,0.2);g.add(sg)}
+ else if(t==='turn'){cyl(0.26,0.3,0.7,M.white,0,0.35,0);cyl(0.29,0.29,0.03,M.brass,0,0.715,0);const top=cyl(0.24,0.24,0.03,M.velvet,0,0.745,0,1,40);top.userData.spin=1;g.userData.turn=top}
+ else if(t==='column'){cyl(0.22,0.22,1.05,M.white,0,0.525,0,false,40);cyl(0.25,0.25,0.04,M.white,0,1.07,0,1,40);cyl(0.25,0.27,0.05,M.white,0,0.025,0,false,40);
+  const arm=box(0.02,0.02,0.4,M.black,0,1.65,-0.05);const head=cyl(0.035,0.05,0.1,M.black,0,1.6,0.14);head.rotation.x=0.9;box(0.02,0.6,0.02,M.black,0,1.38,-0.24);const S=new THREE.SpotLight('#fff1dc',3,2.2,0.45,0.5,1.5);S.position.set(0,1.58,0.15);S.target.position.set(0,1.1,0);g.add(S);g.add(S.target)}
+ else if(t==='vitrine'){box(1.2,0.9,1.2,M.walnut,0,0.45,0);box(1.24,0.03,1.24,M.brass,0,0.915,0);box(1.1,0.015,1.1,M.velvetR,0,0.94,0,1);box(1.1,0.012,1.1,M.glass,0,1.3,0,1);
+  box(1.16,0.9,1.16,M.glass,0,1.38,0);for(const sx of[-1,1])for(const sz of[-1,1])box(0.03,0.92,0.03,M.brass,sx*0.58,1.38,sz*0.58);box(1.2,0.05,1.2,M.walnut,0,1.86,0);const L=new THREE.PointLight('#fff2dd',1.1,2.4,2);L.position.set(0,1.78,0);g.add(L)}
+ else if(t==='gallerylamp'){cyl(0.18,0.2,0.03,M.black,0,0.015,0);cyl(0.012,0.012,1.7,M.black,0,0.86,0);const hd=cyl(0.06,0.09,0.16,M.black,0,1.72,0.06);hd.rotation.x=0.8;const S=new THREE.SpotLight('#fff1dc',5,4.5,0.5,0.45,1.4);S.position.set(0,1.7,0.1);S.target.position.set(0,0.6,1.4);g.add(S);g.add(S.target)}
+ g.userData.furn=t;return g}}
+// display options for a placed specimen: spin, spotlight, label
+{const _gu=galUpdate;galUpdate=function(dt){_gu(dt);for(const f of GAL.furn){const tp=f.userData.turn;if(tp)tp.rotation.y+=dt*0.5}
+ for(const[k,o]of GAL.objs){const it=o.userData.item;if(!it)continue;if(it.spin)o.rotation.y+=dt*0.45;
+  // a specimen sitting on a motor turntable turns with it
+  if(!it.spin&&!o.userData._onTurn&&o.userData._onTurn!==false){o.userData._onTurn=false;for(const f of GAL.furn)if(f.userData.turn&&Math.hypot(f.position.x-o.position.x,f.position.z-o.position.z)<0.25)o.userData._onTurn=true}
+  if(o.userData._onTurn)o.rotation.y+=dt*0.5;
+  if(it.spot&&!o.userData.spotL){const S=new THREE.SpotLight('#fff3e0',3.2,3,0.35,0.5,1.4);S.position.set(0.4,1.4,0.4);o.add(S);S.target=o;o.userData.spotL=S}else if(!it.spot&&o.userData.spotL){o.remove(o.userData.spotL);o.userData.spotL=null}
+  const l=GAL.labels&&GAL.labels.children.find(l=>l.userData.for===it.gid);if(l)l.visible=!it.nolabel}}}
+{const _rg=renderGalUI;renderGalUI=function(){_rg.apply(this,arguments);const o=GAL.sel;const T=$('#vtools');if(!o||!o.userData.item||GAL.readonly||!T)return;const it=o.userData.item;
+ const d=document.createElement('div');d.className='row';d.style.cssText='gap:6px;margin-top:6px;flex-wrap:wrap';d.innerHTML=`<span style="font-size:12px;color:var(--mut)">전시 옵션</span><button class="sm ${it.spin?'on':''}" data-go="spin">🔄 천천히 회전</button><button class="sm ${it.spot?'on':''}" data-go="spot">💡 스포트라이트</button><button class="sm ${!it.nolabel?'on':''}" data-go="nolabel">🏷 이름표</button>`;T.appendChild(d);
+ d.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;it[k]=!it[k];if(k==='spin'&&!it.spin)o.rotation.y=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(it.q||[0,0,0,1])).y;saveGame();renderGalUI()})}}
+
+// ================= LOUPE: quick key, lock, light, lens size, on-screen controls =================
+LP.big=false;LP.lock=null;LP.lightOn=true;LP.quick=false;
+{const _on=loupeOn;loupeOn=function(){if(LP.quick&&SAVE&&SAVE.tools&&SAVE.tools.loupe&&STARTED&&['mine','gal','world','mkt'].includes(MODE)&&!PANEL)return true;return _on()}}
+addEventListener('keydown',e=>{if(!STARTED||e.repeat)return;if(document.activeElement&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
+ if(e.code==='KeyZ'){if(!SAVE.tools||!SAVE.tools.loupe){toast('돋보기는 상점에서 살 수 있습니다');return}LP.quick=!LP.quick;if(!LP.quick)LP.lock=null;toast(LP.quick?'🔍 돋보기 켜짐 (Z: 끄기 · X: 대상 고정 · 휠: 배율)':'🔍 돋보기 꺼짐');return}
+ if(e.code==='KeyX'&&loupeOn()&&!(MODE==='mine'&&PL.tool==='build')){loupeLockToggle();return}});
+function loupeLockToggle(){if(LP.lock){LP.lock=null;toast('🔓 고정 해제');return}if(LP.curQ){LP.lock=LP.curQ;toast('🔒 '+(LP.curQ.g.ident?displayName(LP.curQ.g):'표본')+' 고정 — 다른 곳을 봐도 계속 보입니다')}else toast('렌즈에 표본이 잡혔을 때 고정할 수 있습니다')}
+// remember what the lens is on; with a lock, keep only that candidate in view
+{const _lc=lpCands;lpCands=function(){const L=_lc();if(LP.lock){const q=L.find(x=>x.o===LP.lock.o);if(q){q._locked=1;return[q]}LP.lock=null}return L}}
+{const _lr=loupeRender;loupeRender=function(){
+ // lock: point the main-camera test at the locked specimen by faking the angle check (centre it virtually)
+ if(LP.lock&&loupeOn()){const o=LP.lock.o;if(!o.parent){LP.lock=null}else{const{c}=lpCenter(o);const cd=new THREE.Vector3();camera.getWorldDirection(cd);const v=c.clone().sub(camera.position).normalize();LP._saveQ=camera.quaternion.clone();camera.lookAt(c);camera.updateMatrixWorld(true)}}
+ // lens light
+ const sc=renderPass&&renderPass.scene;if(loupeOn()&&sc){if(!LP.light){LP.light=new THREE.PointLight('#fff6ea',0,3,1.5)}if(LP.light.parent!==sc){if(LP.light.parent)LP.light.parent.remove(LP.light);sc.add(LP.light)}if(LP.pos)LP.light.position.copy(LP.pos);LP.light.intensity=0}
+ const ri=renderer.render.bind(renderer);let n=0;renderer.render=function(s,c){if(c===LP.cam&&LP.light&&LP.lightOn)LP.light.intensity=MODE==='mine'?6:2.5;const r=ri(s,c);if(LP.light)LP.light.intensity=0;return r};
+ try{_lr()}finally{renderer.render=ri;if(LP._saveQ){camera.quaternion.copy(LP._saveQ);camera.updateMatrixWorld(true);LP._saveQ=null}}
+ // size + controls
+ if(LP.disc&&loupeOn()){const H=innerHeight,W=innerWidth;const R=Math.round(LP.big?Math.min(260,H*0.36,W*0.32):Math.min(150,H*0.21,W*0.2));const cx=W-R-28,cy=H*0.52;LP.disc.scale.set(R,R,1);LP.disc.position.set(cx,cy,0);
+  if(LP.el){LP.el.style.left=cx+'px';LP.el.style.top=(H-cy+R+10)+'px'}
+  let ctl=document.getElementById('loupectl');if(!ctl){ctl=document.createElement('div');ctl.id='loupectl';ctl.style.cssText='position:fixed;z-index:31;display:flex;gap:4px;transform:translateX(-50%)';
+   ctl.innerHTML=`<button class="sm" data-lp="-">－</button><button class="sm" data-lp="+">＋</button><button class="sm" data-lp="lock">🔒</button><button class="sm" data-lp="light">💡</button><button class="sm" data-lp="size">⤢</button><button class="sm" data-lp="x">✕</button>`;document.body.appendChild(ctl);
+   ctl.querySelectorAll('[data-lp]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const k=b.dataset.lp;if(k==='+')LP.mag=clamp(LP.mag*1.3,2,60);else if(k==='-')LP.mag=clamp(LP.mag/1.3,2,60);else if(k==='lock')loupeLockToggle();else if(k==='light')LP.lightOn=!LP.lightOn;else if(k==='size')LP.big=!LP.big;else if(k==='x'){LP.quick=false;LP.lock=null;if(PL.tool==='loupe')selectTool('hand')}})}
+  ctl.style.display='flex';ctl.style.left=cx+'px';ctl.style.top=(H-cy-R-42)+'px';ctl.querySelector('[data-lp="lock"]').classList.toggle('on',!!LP.lock);ctl.querySelector('[data-lp="light"]').classList.toggle('on',LP.lightOn)}
+ else{const ctl=document.getElementById('loupectl');if(ctl)ctl.style.display='none'}}}
+// richer caption: formula / system / hardness / estimate
+setInterval(()=>{if(!LP.el||LP.el.style.display==='none')return;const q=LP.curQ;if(!q||!q.g)return;const m=MINERALS[q.g.sp]||{};if(LP.el.dataset.k===q.g.id+'|'+LP.mag.toFixed(1)+'|'+!!LP.lock)return;
+ const g=q.g;const extra=g.ident?`${m.f?esc(m.f)+' · ':''}${m.sys?esc(m.sys)+' · ':''}${m.h?'경도 '+m.h+' · ':''}추정 ${fmtMoney(specimenValue(g,MKT.idx))}`:'미확인 — 연구실에서 동정하세요';
+ if(!LP.el.querySelector('.lpx')){LP.el.insertAdjacentHTML('beforeend',`<br><span class="lpx" style="opacity:.8;font-size:11.5px"></span>`)}const s=LP.el.querySelector('.lpx');if(s)s.innerHTML=extra+(LP.lock?' · 🔒 고정':'');LP.el.dataset.k=g.id+'|'+LP.mag.toFixed(1)+'|'+!!LP.lock},200);
+// track the current lens target for lock/caption
+{const _r=loupeRender;loupeRender=function(){LP.curQ=null;const L0=lpCands;let best=null;lpCands=function(){const L=L0();LP._cands=L;return L};try{_r()}finally{lpCands=L0}
+ if(LP.cur&&LP._cands){LP.curQ=LP._cands.find(q=>q.o===LP.cur)||null}}}
+
+// ================= BUILD: higher-quality facilities & decorations =================
+function hqMats(){if(hqMats.M)return hqMats.M;const A=AM();const D=decoMats();hqMats.M=Object.assign({},A,D,{
+ paintG:new THREE.MeshStandardMaterial({color:'#4f6b52',roughness:0.7}),paintR:new THREE.MeshStandardMaterial({color:'#8a3b2c',roughness:0.65}),
+ sheet:new THREE.MeshStandardMaterial({color:'#7d8489',metalness:0.6,roughness:0.42}),rubber:new THREE.MeshStandardMaterial({color:'#1c1c1e',roughness:0.9}),
+ water:new THREE.MeshStandardMaterial({color:'#2a4a58',roughness:0.05,metalness:0.2}),moss:new THREE.MeshStandardMaterial({color:'#4c6036',roughness:1}),
+ rope:new THREE.MeshStandardMaterial({color:'#b59a6a',roughness:1}),canvas:new THREE.MeshStandardMaterial({color:'#cfc3a2',roughness:0.95,side:THREE.DoubleSide}),
+ ore:new THREE.MeshStandardMaterial({color:'#5a5048',roughness:1,flatShading:true}),flower:[ '#e05a6a','#f2c14e','#f7f2e6','#9a6ad8','#ff8a4a'].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:0.7}))});return hqMats.M}
+function hqHouse(g,o){// timber-framed cabin: stone plinth, plank walls with corner posts, windows with frames & sills, door with canopy, shingled roof, chimney
+ const M=hqMats();const K=archKit(g);const{w,d,h}=o;
+ K.box(w+0.3,0.35,d+0.3,M.stone,0,0.17,0);K.box(w,h,d,M.plank,0,0.35+h/2,0);
+ for(const sx of[-1,1])for(const sz of[-1,1])K.box(0.16,h+0.02,0.16,M.beam,sx*(w/2),0.35+h/2,sz*(d/2));for(const y of[0.36,0.35+h])K.box(w+0.18,0.12,d+0.18,M.beam,0,y,0);
+ const ridge=archRoof(K,M.shingle,w,d+0.1,0.35+h,0.62,0.4);K.box(0.12,0.12,d+0.9,M.beam,0,ridge+0.02,0);
+ const gable=new THREE.Mesh(gableW(w,(w/2)*Math.tan(0.62),0.1),M.plank);for(const s of[-1,1]){const gm=gable.clone();gm.position.set(0,0.35+h,s*(d/2));g.add(gm)}
+ // door + canopy
+ const dz=d/2+0.04;K.box(0.95,1.95,0.06,M.plankDark,o.door||0,0.35+0.98,dz);K.box(1.15,0.1,0.1,M.beam,o.door||0,0.35+2.0,dz);K.add(new THREE.SphereGeometry(0.035,10,8),M.brass,(o.door||0)+0.34,0.35+1.0,dz+0.05);
+ const cn=K.box(1.5,0.06,0.7,M.shingle,o.door||0,0.35+2.35,dz+0.32,0,0.35);for(const s of[-1,1])K.box(0.06,0.06,0.62,M.beam,(o.door||0)+s*0.6,0.35+2.2,dz+0.28,0,-0.7);
+ K.box(1.2,0.12,0.5,M.stone,o.door||0,0.06,dz+0.3);
+ // windows
+ for(const[x,z,ry]of o.win){const gw=new THREE.Group();gw.position.set(x,0.35+h*0.58,z);gw.rotation.y=ry;g.add(gw);const k=archKit(gw);k.box(0.86,0.66,0.04,M.win,0,0,0);k.box(0.98,0.07,0.08,M.trim,0,0.36,0.02);k.box(0.98,0.07,0.14,M.trim,0,-0.36,0.05);for(const s of[-1,1])k.box(0.07,0.72,0.08,M.trim,s*0.46,0,0.02);k.box(0.04,0.66,0.05,M.trim,0,0,0.03);k.box(0.86,0.04,0.05,M.trim,0,0,0.03);
+  for(const s of[-1,1])k.box(0.3,0.74,0.04,M.paintG,s*0.68,0,0.03)}
+ if(o.chimney){K.box(0.5,1.6,0.5,M.brick,o.chimney[0],ridge-0.3,o.chimney[1]);K.box(0.6,0.1,0.6,M.stone,o.chimney[0],ridge+0.52,o.chimney[1])}
+ lampMark(g,(o.door||0)+0.6,0.35+2.1,dz+0.15,'#ffd39a',8,10)}
+Object.assign(DECO_MESH,{
+ office(g){const M=hqMats();hqHouse(g,{w:4,d:3,h:2.5,door:0.6,win:[[-1.0,1.53,0],[-2.02,0,-Math.PI/2],[2.02,0,Math.PI/2],[0,-1.53,Math.PI]],chimney:[-1.2,-0.6]});const K=archKit(g);
+  const sg=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.36,0.05),new THREE.MeshStandardMaterial({map:textTex('현장 사무소'),roughness:0.8}));sg.position.set(-0.6,0.35+2.25,1.58);g.add(sg);
+  K.box(0.5,0.9,0.5,M.sheet,1.75,0.8,1.7);K.box(0.52,0.05,0.52,M.sheet,1.75,1.27,1.7);for(let i=0;i<3;i++)K.box(0.8,0.06,0.25,M.plank,-1.1+i*0.02,0.38+i*0.0,1.78)},
+ bunk(g){const M=hqMats();hqHouse(g,{w:3.4,d:2.6,h:2.2,door:0.8,win:[[-0.8,1.33,0],[-1.72,0,-Math.PI/2],[1.72,0,Math.PI/2]],chimney:[1.0,-0.5]});const K=archKit(g);
+  // porch bench + water barrel + clothes line
+  K.box(1.0,0.05,0.3,M.plank,-0.8,0.8,1.75);for(const s of[-1,1])K.box(0.05,0.45,0.28,M.beam,-0.8+s*0.45,0.57,1.75);
+  K.add(new THREE.CylinderGeometry(0.28,0.25,0.75,16),M.plankDark,1.85,0.72,1.0);for(const y of[0.5,0.95])K.add(new THREE.TorusGeometry(0.275,0.015,6,20),M.iron,1.85,y,1.0,0,Math.PI/2)},
+ crate(g){// ore bin: heavy timber bay, three-sided, steel corners, chute + loading ramp; ore pile shows how full it is
+  const M=hqMats();const K=archKit(g);K.box(2.4,0.18,1.8,M.beam,0,0.09,0);
+  for(const[x,z]of[[-1.12,-0.82],[1.12,-0.82],[-1.12,0.82],[1.12,0.82]]){K.box(0.16,1.15,0.16,M.beam,x,0.66,z);K.box(0.18,0.1,0.18,M.iron,x,1.25,z)}
+  for(let i=0;i<4;i++){K.box(2.25,0.2,0.06,M.plank,0,0.32+i*0.22,-0.84);for(const s of[-1,1])K.box(0.06,0.2,1.6,M.plank,s*1.14,0.32+i*0.22,0)}
+  for(const s of[-1,1])for(const y of[0.4,1.0])K.box(0.04,0.05,1.72,M.iron,s*1.17,y,0);K.box(2.3,0.05,0.04,M.iron,0,0.7,-0.88);
+  K.box(0.9,0.06,1.4,M.sheet,0.4,0.55,1.4,0,0.35);for(const s of[-1,1])K.box(0.04,0.18,1.4,M.sheet,0.4+s*0.45,0.62,1.4,0,0.35);
+  const sg=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.28,0.04),new THREE.MeshStandardMaterial({map:textTex('산출물 집하장'),roughness:0.8}));sg.position.set(0,1.18,-0.89);g.add(sg);
+  const ore=new THREE.Mesh(new THREE.IcosahedronGeometry(0.75,1),M.ore);ore.position.set(0,0.2,0);ore.scale.set(1.35,0.45,0.95);ore.castShadow=ore.receiveShadow=true;g.add(ore);g.userData.pile=ore;
+  for(let i=0;i<10;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(0.08+Math.random()*0.08,0),M.ore);r.position.set((Math.random()-0.5)*1.8,0.25+Math.random()*0.15,(Math.random()-0.5)*1.2);r.rotation.set(Math.random()*3,Math.random()*3,0);r.castShadow=true;ore.add(r);r.position.divide(ore.scale)}},
+ bench(g){const M=hqMats();const K=archKit(g);// cast-iron scroll legs, curved slatted seat & back, armrests
+  for(const s of[-1,1]){const x=s*0.78;K.box(0.06,0.44,0.08,M.castIron,x,0.22,0.16);K.box(0.06,0.44,0.08,M.castIron,x,0.22,-0.12);K.box(0.06,0.06,0.5,M.castIron,x,0.45,0.02);K.box(0.06,0.62,0.06,M.castIron,x,0.72,-0.2,0,-0.18);
+   const sc=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.018,6,14,Math.PI*1.4),M.castIron);sc.position.set(x,0.66,0.12);sc.rotation.y=Math.PI/2;g.add(sc);K.box(0.09,0.04,0.42,M.plankDark,x,0.66,0.02)}
+  for(let i=0;i<5;i++)K.box(1.62,0.035,0.075,M.plank,0,0.47+Math.sin(i/4*1.2)*0.02,0.2-i*0.085);for(let i=0;i<4;i++)K.box(1.62,0.08,0.03,M.plank,0,0.62+i*0.1,-0.21-i*0.025,0,-0.18)},
+ planter(g){const M=hqMats();const K=archKit(g);// stone-capped brick bed with soil, shrubs and mixed flowers
+  K.box(2.2,0.45,1.1,M.brick,0,0.22,0);K.box(2.3,0.08,1.2,M.stone,0,0.48,0);K.box(2.0,0.05,0.9,M.soilM,0,0.47,0);const r=mulberry(77);
+  for(let i=0;i<3;i++){const b=K.add(new THREE.IcosahedronGeometry(0.28,1),M.hedgeCore,-0.7+i*0.7,0.7,-0.15);b.scale.set(1,0.8,1)}
+  for(let i=0;i<34;i++){const x=-0.95+r()*1.9,z=-0.4+r()*0.8;K.box(0.012,0.22,0.012,M.moss,x,0.6,z);const f=K.add(new THREE.SphereGeometry(0.045,8,6),M.flower[i%M.flower.length],x,0.72+r()*0.05,z);f.scale.y=0.6}},
+ well(g){const M=hqMats();const K=archKit(g);// round stone well, timber A-frame, shingled roof, winch, rope and bucket, water inside
+  const seg=14;for(let i=0;i<seg;i++){const a=i/seg*6.283;for(let l=0;l<3;l++){const b=K.box(0.36,0.26,0.24,M.stone,Math.cos(a+(l%2)*0.22)*0.78,0.13+l*0.26,Math.sin(a+(l%2)*0.22)*0.78,-a+Math.PI/2)}}
+  K.add(new THREE.TorusGeometry(0.8,0.1,8,28),M.stone,0,0.8,0,0,Math.PI/2);const w=K.add(new THREE.CircleGeometry(0.66,24),M.water,0,0.45,0,0,-Math.PI/2);
+  for(const s of[-1,1]){K.box(0.12,1.9,0.12,M.beam,s*0.82,1.15,0)}K.add(new THREE.CylinderGeometry(0.08,0.08,1.7,12),M.beam,0,1.55,0,0,0,Math.PI/2);for(let i=0;i<6;i++)K.add(new THREE.TorusGeometry(0.085,0.012,6,12),M.rope,-0.25+i*0.1,1.55,0,Math.PI/2);
+  const crank=K.box(0.04,0.3,0.04,M.iron,0.92,1.45,0);K.box(0.2,0.04,0.04,M.iron,1.0,1.32,0);archRoof(K,M.shingle,1.9,1.1,2.05,0.55,0.15);
+  K.box(0.012,0.7,0.012,M.rope,0,1.18,0);const bk=K.add(new THREE.CylinderGeometry(0.13,0.1,0.22,14),M.plankDark,0,0.75,0);K.add(new THREE.TorusGeometry(0.13,0.012,6,16),M.iron,0,0.83,0,0,Math.PI/2)},
+ barrels(g){const M=hqMats();const K=archKit(g);const barrel=(x,z,y=0,lay=false)=>{const b=new THREE.Group();b.position.set(x,y,z);g.add(b);const k=archKit(b);const p=new THREE.LatheGeometry([[0.24,0],[0.29,0.2],[0.31,0.42],[0.29,0.64],[0.24,0.84]].map(([r,h])=>new THREE.Vector2(r,h)),20);k.add(p,M.plankDark,0,0,0);k.add(new THREE.CircleGeometry(0.235,20),M.plank,0,0.835,0,0,-Math.PI/2);for(const h of[0.08,0.3,0.54,0.76])k.add(new THREE.TorusGeometry(h<0.2||h>0.7?0.255:0.305,0.012,6,22),M.iron,0,h,0,0,Math.PI/2);if(lay){b.rotation.z=Math.PI/2;b.position.y=0.31}return b};
+  barrel(-0.35,0);barrel(0.32,0.05);barrel(0,-0.5);barrel(-0.05,-0.05,0.86);barrel(0.9,0.3,0,true);K.box(0.6,0.4,0.5,M.plank,-1.0,0.2,0.2);K.box(0.62,0.04,0.52,M.beam,-1.0,0.41,0.2)},
+ crystal(g){const M=hqMats();const K=archKit(g);// quartz cluster sculpture on a polished granite plinth with a brass plaque
+  K.box(1.3,0.5,1.3,M.stone,0,0.25,0);K.box(1.4,0.08,1.4,M.stone,0,0.54,0);const pl=K.box(0.5,0.18,0.02,M.brass,0,0.3,0.66);
+  const q=new THREE.MeshPhysicalMaterial({color:'#dfe9ff',roughness:0.06,transmission:0.85,thickness:0.4,ior:1.54,transparent:true,opacity:0.95,emissive:'#3a4a7a',emissiveIntensity:0.15});const r=mulberry(5);
+  for(let i=0;i<9;i++){const L=0.6+r()*1.4,R=0.08+r()*0.1;const c=new THREE.Group();c.position.set((r()-0.5)*0.7,0.58,(r()-0.5)*0.7);c.rotation.set((r()-0.5)*0.8,r()*6,(r()-0.5)*0.8);g.add(c);const kk=archKit(c);kk.add(new THREE.CylinderGeometry(R,R,L,6),q,0,L/2,0);kk.add(new THREE.ConeGeometry(R,R*2.2,6),q,0,L+R*1.1,0)}
+  lampMark(g,0,0.7,0.5,'#cfe0ff',6,6)},
+ signpost(g){const M=hqMats();const K=archKit(g);K.add(new THREE.CylinderGeometry(0.07,0.09,2.8,10),M.beam,0,1.4,0);K.add(new THREE.ConeGeometry(0.1,0.18,10),M.beam,0,2.89,0);K.box(0.3,0.12,0.3,M.stone,0,0.06,0);
+  const names=['광장','갱도','시장','화산'];names.forEach((n,i)=>{const a=(i*1.3)-1.5;const arm=new THREE.Group();arm.position.set(0,2.45-i*0.32,0);arm.rotation.y=a;g.add(arm);const k=archKit(arm);
+   const sh=new THREE.Shape();sh.moveTo(0,-0.11);sh.lineTo(0.85,-0.11);sh.lineTo(1.0,0);sh.lineTo(0.85,0.11);sh.lineTo(0,0.11);const geo=new THREE.ExtrudeGeometry(sh,{depth:0.04,bevelEnabled:false});geo.translate(0.05,0,-0.02);k.add(geo,M.paint,0,0,0);
+   const t=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.17),new THREE.MeshStandardMaterial({map:textTex(n),transparent:true,roughness:0.8}));t.position.set(0.48,0,0.022);arm.add(t);const t2=t.clone();t2.rotation.y=Math.PI;t2.position.z=-0.022;arm.add(t2)})},
+ flag(g){const M=hqMats();const K=archKit(g);K.box(0.7,0.2,0.7,M.stone,0,0.1,0);K.box(0.5,0.12,0.5,M.stone,0,0.26,0);K.add(new THREE.CylinderGeometry(0.035,0.055,6.2,12),M.chrome||M.iron,0,3.4,0);K.add(new THREE.SphereGeometry(0.07,12,8),M.brass,0,6.55,0);
+  const L=landOf(...PL.chunk());const geo=new THREE.PlaneGeometry(1.6,1.0,16,8);const pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i)+0.8;pos.setZ(i,Math.sin(x*3.2)*0.08*x)}geo.computeVertexNormals();
+  const fl=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:textTex((L&&L.name)||'광구'),color:'#ffffff',roughness:0.85,side:THREE.DoubleSide}));fl.position.set(0.84,5.9,0);fl.castShadow=true;g.add(fl);g.userData.flagMesh=fl;K.add(new THREE.CylinderGeometry(0.006,0.006,6,4),M.rope,0.06,3.3,0)}});
 
 
 </script>
