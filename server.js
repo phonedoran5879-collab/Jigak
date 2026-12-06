@@ -90,8 +90,9 @@ wss.on('connection',ws=>{clients.set(ws,{});
    case 'novel':{S.novels=S.novels||[];const code=clean(m.code).slice(0,16);if(!code||S.novels.some(n=>n.code===code))break;const name=clean(m.name).replace(/\s+/g,' ').trim().slice(0,14);if(name.length<2)break;
     if(S.novels.some(n=>n.name===name)){send(ws,{t:'err',msg:'이미 등록된 광물 이름입니다. 다른 이름을 정해 주세요'});send(ws,{t:'novelFail',code});break}
     const n={code,name,finder:c.name,fid:c.id,t:Date.now(),base:m.base|0,hex:clean(m.hex).slice(0,7),cls:clean(m.cls).slice(0,16),formula:clean(m.formula).slice(0,30)};S.novels.push(n);all({t:'novels',list:S.novels});all({t:'notice',msg:`🎉 신종 광물 등재! ${c.name}님이 새로운 광물 「${name}」을(를) 발견했습니다.`});save();break}
-   case 'legend':{S.legends=S.legends||{};const mo=clean(m.month).slice(0,7);if(!/^\d{4}-\d{2}$/.test(mo))break;if(S.legends[mo]){send(ws,{t:'legendRes',ok:false,month:mo});break}
-    S.legends[mo]={finder:c.name,fid:c.id,t:Date.now(),title:clean(m.title).slice(0,24),sp:m.sp|0};send(ws,{t:'legendRes',ok:true,month:mo});all({t:'legends',map:S.legends});all({t:'notice',msg:`👑 이달의 전설 표본 「${S.legends[mo].title}」이(가) ${c.name}님에게 발견되었습니다! 이번 달에는 더 이상 나오지 않습니다.`});save();break}
+   case 'legend':{S.legends=S.legends||{};const mo=String(m.month||'').slice(0,14);if(!/^\d{4}-\d{2}(#\d{1,4})?$/.test(mo))break;if(S.legends[mo]){send(ws,{t:'legendRes',ok:false,month:mo});break}
+    {const[b,n]=mo.split('#');if(n){const prev=+n>1?b+'#'+(+n-1):b;const P=S.legends[prev];if(!P||Date.now()<P.t+3600e3){send(ws,{t:'legendRes',ok:false,month:mo});break}}}
+    S.legends[mo]={finder:c.name,fid:c.id,t:Date.now(),title:clean(m.title).slice(0,24),sp:m.sp|0};send(ws,{t:'legendRes',ok:true,month:mo});all({t:'legends',map:S.legends});all({t:'notice',msg:`👑 이달의 전설 표본 「${S.legends[mo].title}」이(가) ${c.name}님에게 발견되었습니다! 1시간 뒤 새 전설 표본이 나타납니다.`});save();break}
    case 'chestNew':case 'chestPut':case 'chestTake':case 'chestDel':{// shared storage boxes: anyone with mining rights on the land can put / take
     S.chests=S.chests||{};const okL=k=>{const L=S.lands[k];return L&&(L.owner===c.id||(L.perms||[]).includes(c.id))};
     if(m.t==='chestNew'){const k=String(m.k||'');if(!/^-?\d+,-?\d+$/.test(k)||!okL(k)){send(ws,{t:'err',msg:'채굴권이 있는 땅에만 보관함을 놓을 수 있습니다'});break}if(Object.values(S.chests).filter(q=>q.k===k).length>=12){send(ws,{t:'err',msg:'한 땅에 보관함은 12개까지입니다'});break}

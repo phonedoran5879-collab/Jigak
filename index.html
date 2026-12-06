@@ -5453,6 +5453,10 @@ const NOVEL_P=1/100000;// per specimen you personally collect
 const LEGEND_P=1/1800;// per specimen collected while ALL of this month's hidden conditions hold
 function novList(){return NET.on?NOVELS.list:(SAVE.novelsLocal||[])}
 function legMap(){return NET.on?LEG.map:(SAVE.legendsLocal||{})}
+// the legend rolls over 1 hour after someone finds it: keys go YYYY-MM, YYYY-MM#1, YYYY-MM#2 …
+function legKey(){const mo=monthKey();const M=legMap();let k=mo,n=0;while(M[k]&&Date.now()>=(M[k].t||0)+3600e3){n++;k=mo+'#'+n}return k}
+function legKeyLabel(k){const[m,n]=k.split('#');return m+(n?` · ${+n+1}번째`:'')}
+function legNextText(L){const ms=(L.t||0)+3600e3-Date.now();return ms>0?`⏳ ${Math.ceil(ms/60000)}분 뒤 새 전설 표본이 나타납니다.`:'새 전설 표본이 나타났습니다!'}
 function monthKey(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,7)}
 // ---------- species roll ----------
 const NV_CAT=['Ca','Mg','Fe','Mn','Zn','Cu','Pb','Ba','Sr','Na','K','Al','Ce','Y','Nb','Bi','Sb','Te','Ag','Co','Ni','V','Cr','Ti','Zr','Be','Li','Cs','Tl','Hg','Sn','In','Ge','Sc','La','Nd'];
@@ -5472,8 +5476,8 @@ function curProvIdx(){if(MODE==='mine'&&MINE.land){const m=/^(-?\d+),(-?\d+)$/.e
 function curMethod(g){if(MODE==='mine')return MINE.ill||/^(cave|exp):/.test(MINE.land||'')?'cave':'mine';if(g.method==='pan')return 'pan';if(g.method==='mine')return 'boulder';return 'surface'}
 function legendCondHtml(C){const pv=(PROV[C.prov]||{}).ko||'?';const mt={surface:'노면 탐사 (땅에서 줍기)',pan:'사금 패닝',mine:'갱도 채굴',boulder:'망치로 바위·노두 깨기'}[C.method]||C.method;const W=['새벽~아침 03–09시','낮 09–15시','오후~저녁 15–21시','밤 21–03시'][C.win];
  const okP=curProvIdx()===C.prov,okW=Math.floor((((worldTod()-3)%24)+24)%24/6)===C.win;const ck=b=>b?'<span style="color:var(--acc)">✔ 지금 맞음</span>':'<span style="opacity:.6">— 지금 아님</span>';
- return `<div style="margin-top:6px;line-height:1.7"><b>나오는 조건 (셋 다 맞아야 함)</b><br>📍 지역: <b>${esc(pv)}</b> ${ck(okP)}<br>⛏ 방법: <b>${mt}</b><br>🕒 게임 시간: <b>${W}</b> ${ck(okW)}</div><div style="margin-top:4px">조건이 모두 맞아도 아주 드물게(1/${Math.round(1/LEGEND_P).toLocaleString()}) 나타나며, 이번 달 가장 먼저 찾은 한 사람만 가질 수 있습니다.</div>`}
-function legendTry(g){const mo=monthKey();if(legMap()[mo])return false;const C=legendCond(mo);if(curProvIdx()!==C.prov)return false;if(curMethod(g)!==C.method)return false;const w=Math.floor((((worldTod()-3)%24)+24)%24/6);if(w!==C.win)return false;if(Math.random()>=LEGEND_P)return false;
+ return `<div style="margin-top:6px;line-height:1.7"><b>나오는 조건 (셋 다 맞아야 함)</b><br>📍 지역: <b>${esc(pv)}</b> ${ck(okP)}<br>⛏ 방법: <b>${mt}</b><br>🕒 게임 시간: <b>${W}</b> ${ck(okW)}</div><div style="margin-top:4px">조건이 모두 맞아도 아주 드물게(1/${Math.round(1/LEGEND_P).toLocaleString()}) 나타나며, 가장 먼저 찾은 한 사람만 가질 수 있고, 발견 1시간 뒤 새 전설로 바뀝니다.</div>`}
+function legendTry(g){const mo=legKey();if(legMap()[mo])return false;const C=legendCond(mo);if(curProvIdx()!==C.prov)return false;if(curMethod(g)!==C.method)return false;const w=Math.floor((((worldTod()-3)%24)+24)%24/6);if(w!==C.win)return false;if(Math.random()>=LEGEND_P)return false;
  g.legend={mo,title:C.title};g.q=1;if(g.size)g.size=+(g.size*2.6).toFixed(0);g.ident=true;g.worn=0;if(g.dmg)g.dmg=0;
  if(NET.on){g.legend.pending=1;NET.send({t:'legend',month:mo,title:C.title,sp:g.sp})}else{SAVE.legendsLocal=SAVE.legendsLocal||{};SAVE.legendsLocal[mo]={finder:SAVE.name||'나',t:Date.now(),title:C.title,sp:g.sp};legendCelebrate(g)}return true}
 function legendCelebrate(g){sfxSafe('cash');setTimeout(()=>sfxSafe('cash'),250);shake=Math.max(shake||0,0.25);modal(`<style>#lgsw{width:120px;height:120px;border-radius:14px}</style><h2 style="margin-top:0;text-align:center">👑 전설 표본 발견!</h2><div style="display:flex;justify-content:center"><div class="sw" style="${swatch(g)}" id="lgsw"></div></div><p style="text-align:center;font-size:16px"><b>「${esc(g.legend.title)}」</b><br><span style="color:var(--mut)">${esc(MINERALS[g.sp].ko)} · ${fmtSize(g.size)}</span></p><p style="text-align:center;font-size:12.5px;color:var(--mut)">이번 달 이 서버에 단 하나뿐인 표본입니다.</p><div class="row" style="justify-content:center"><button class="pri" id="lgok">확인</button></div>`,b=>{b.querySelector('#lgok').onclick=closeModal})}
@@ -5497,10 +5501,10 @@ function novelRegisterModal(g){const fee=5e6;modal(`<h3 style="margin-top:0">✨
 // once the server confirms, the pending flag clears
 setInterval(()=>{if(!SAVE||!NET.on)return;for(const g of SAVE.inv)if(g.nov&&g.nov.pending&&NOVELS.list.some(n=>n.code===g.nov.code)){g.nov.pending=0;novDexAdd(g);toast(`🎉 「${g.nov.name}」이(가) 신종 광물로 등재되었습니다! 내 도감에 기록되었습니다`,1)}},3000);
 // ---------- 도감 tab: registry + this month's legend ----------
-{const _rg=renderGrow;renderGrow=function(B,T){_rg(B,T);if(GTAB!=='col')return;const mo=monthKey();const L=legMap()[mo];const C=legendCond(mo);const N=novList();const cand=SAVE.inv.filter(g=>g.nov&&!novName(g));
- const days=Math.ceil((new Date(mo+'-01T00:00:00+09:00').setMonth(new Date(mo+'-01T00:00:00+09:00').getMonth()+1)-Date.now())/864e5);
- let h=`<h3>👑 이달의 전설 표본</h3><div class="p" style="padding:10px"><b style="font-size:15px">「${esc(C.title)}」</b><div style="font-size:12.5px;color:var(--mut);margin-top:4px">${L?`<span style="color:var(--warn)">${esc(L.finder)}님이 발견했습니다 (${new Date(L.t).toLocaleDateString()})</span> — 다음 달에 새 전설이 나타납니다.`:`아직 아무도 찾지 못했습니다 · ${days}일 남음<br>${legendCondHtml(C)}`}</div></div>`;
- const past=Object.entries(legMap()).filter(([k])=>k!==mo).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,6);if(past.length)h+=`<div style="font-size:12px;color:var(--mut);margin-top:4px">${past.map(([k,v])=>`${k} 「${esc(v.title)}」 — ${esc(v.finder)}`).join('<br>')}</div>`;
+{const _rg=renderGrow;renderGrow=function(B,T){_rg(B,T);if(GTAB!=='col')return;const mo=legKey();const L=legMap()[mo];const C=legendCond(mo);const N=novList();const cand=SAVE.inv.filter(g=>g.nov&&!novName(g));
+ const mo0=mo.slice(0,7);const days=Math.ceil((new Date(mo0+'-01T00:00:00+09:00').setMonth(new Date(mo0+'-01T00:00:00+09:00').getMonth()+1)-Date.now())/864e5);
+ let h=`<h3>👑 이달의 전설 표본</h3><div class="p" style="padding:10px"><b style="font-size:15px">「${esc(C.title)}」</b><div style="font-size:12.5px;color:var(--mut);margin-top:4px">${L?`<span style="color:var(--warn)">${esc(L.finder)}님이 발견했습니다 (${new Date(L.t).toLocaleDateString()})</span> — ${legNextText(L)}`:`아직 아무도 찾지 못했습니다 · ${days}일 남음<br>${legendCondHtml(C)}`}</div></div>`;
+ const past=Object.entries(legMap()).filter(([k])=>k!==mo).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,6);if(past.length)h+=`<div style="font-size:12px;color:var(--mut);margin-top:4px">${past.map(([k,v])=>`${legKeyLabel(k)} 「${esc(v.title)}」 — ${esc(v.finder)}`).join('<br>')}</div>`;
  h+=`<h3>✨ 신종 광물 등재 목록 <small style="color:var(--mut)">(${N.length}종)</small></h3>`;
  if(cand.length)h+=cand.map(g=>`<div class="card" style="cursor:default"><div class="sw" style="${swatch(g)}"></div><div><b>미기재 신종 후보</b><small style="display:block">${esc(g.nov.formula)}</small></div><div><button class="sm pri" data-nvr="${g.id}">기재 신청</button></div></div>`).join('');
  h+=N.length?N.slice().sort((a,b)=>b.t-a.t).map(n=>`<div style="padding:6px 2px;border-bottom:1px solid var(--line);font-size:13px"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${esc(n.hex||'#888')};vertical-align:middle"></span> <b>${esc(n.name)}</b> <small style="color:var(--mut)">${esc(n.formula||'')} · 발견자 ${esc(n.finder)} · ${new Date(n.t).toLocaleDateString()}</small></div>`).join(''):'<p style="font-size:12.5px;color:var(--mut)">아직 등재된 신종 광물이 없습니다. 수십만 점 중 하나꼴로, 처음 보는 광물이 나올지도 모릅니다.</p>';
@@ -6250,7 +6254,7 @@ setInterval(()=>{if(!NET.on||!SAVE||!SAVE.mineLv)return;const now=Date.now();for
  B.querySelectorAll('.card[data-g]').forEach(c=>{const fb=c.querySelector('.favb');if(!fb||fb.dataset.mv)return;const open=[...c.querySelectorAll('button')].find(b=>b!==fb&&/열기/.test(b.textContent));if(!open)return;fb.dataset.mv=1;fb.style.width='30px';fb.style.height='30px';fb.style.fontSize='16px';fb.style.margin='0 6px 0 0';fb.style.verticalAlign='middle';open.parentNode.insertBefore(fb,open)});return r}}
 // ================= SKY: the cloud dome and the star field travel with the camera (they used to sit at the world origin
 // and got cut in half by the far plane once you walked away from it) =================
-{const _us=updateSky;updateSky=function(dt){const r=_us.apply(this,arguments);try{const c=camera.position;if(WORLD.clouds){WORLD.clouds.position.set(c.x,0,c.z);WORLD.clouds.frustumCulled=false}
+{const _us=updateSky;updateSky=function(dt){const r=_us.apply(this,arguments);try{const c=camera.position;if(WORLD.sky){WORLD.sky.position.copy(c);WORLD.sky.frustumCulled=false}if(WORLD.clouds){WORLD.clouds.position.set(c.x,0,c.z);WORLD.clouds.frustumCulled=false}
  if(WORLD.stars){WORLD.stars.position.copy(c);WORLD.stars.scale.setScalar(0.86)}}catch(e){}return r}}
 
 // real script errors also go to the tiny bottom line (throttled), never as a big popup
