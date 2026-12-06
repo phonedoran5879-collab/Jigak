@@ -5470,6 +5470,9 @@ const LEG_N=['왕관','심장','눈물','눈','왕좌','등불','비늘','성배
 function legendCond(mo){const r=mulberry(hashStr((SAVE.seed||'jigak')+'|legend|'+mo));const prov=Math.floor(r()*PROV.length);const method=pick(r,['surface','pan','mine','boulder']);const win=Math.floor(r()*4);return{prov,method,win,title:`${pick(r,LEG_A)} ${pick(r,LEG_N)}`}}
 function curProvIdx(){if(MODE==='mine'&&MINE.land){const m=/^(-?\d+),(-?\d+)$/.exec(MINE.land);if(m)return provinceIdx(+m[1],+m[2]);return -1}const[cx,cz]=PL.chunk();return provinceIdx(cx,cz)}
 function curMethod(g){if(MODE==='mine')return MINE.ill||/^(cave|exp):/.test(MINE.land||'')?'cave':'mine';if(g.method==='pan')return 'pan';if(g.method==='mine')return 'boulder';return 'surface'}
+function legendCondHtml(C){const pv=(PROV[C.prov]||{}).ko||'?';const mt={surface:'노면 탐사 (땅에서 줍기)',pan:'사금 패닝',mine:'갱도 채굴',boulder:'망치로 바위·노두 깨기'}[C.method]||C.method;const W=['새벽~아침 03–09시','낮 09–15시','오후~저녁 15–21시','밤 21–03시'][C.win];
+ const okP=curProvIdx()===C.prov,okW=Math.floor((((worldTod()-3)%24)+24)%24/6)===C.win;const ck=b=>b?'<span style="color:var(--acc)">✔ 지금 맞음</span>':'<span style="opacity:.6">— 지금 아님</span>';
+ return `<div style="margin-top:6px;line-height:1.7"><b>나오는 조건 (셋 다 맞아야 함)</b><br>📍 지역: <b>${esc(pv)}</b> ${ck(okP)}<br>⛏ 방법: <b>${mt}</b><br>🕒 게임 시간: <b>${W}</b> ${ck(okW)}</div><div style="margin-top:4px">조건이 모두 맞아도 아주 드물게(1/${Math.round(1/LEGEND_P).toLocaleString()}) 나타나며, 이번 달 가장 먼저 찾은 한 사람만 가질 수 있습니다.</div>`}
 function legendTry(g){const mo=monthKey();if(legMap()[mo])return false;const C=legendCond(mo);if(curProvIdx()!==C.prov)return false;if(curMethod(g)!==C.method)return false;const w=Math.floor((((worldTod()-3)%24)+24)%24/6);if(w!==C.win)return false;if(Math.random()>=LEGEND_P)return false;
  g.legend={mo,title:C.title};g.q=1;if(g.size)g.size=+(g.size*2.6).toFixed(0);g.ident=true;g.worn=0;if(g.dmg)g.dmg=0;
  if(NET.on){g.legend.pending=1;NET.send({t:'legend',month:mo,title:C.title,sp:g.sp})}else{SAVE.legendsLocal=SAVE.legendsLocal||{};SAVE.legendsLocal[mo]={finder:SAVE.name||'나',t:Date.now(),title:C.title,sp:g.sp};legendCelebrate(g)}return true}
@@ -5496,7 +5499,7 @@ setInterval(()=>{if(!SAVE||!NET.on)return;for(const g of SAVE.inv)if(g.nov&&g.no
 // ---------- 도감 tab: registry + this month's legend ----------
 {const _rg=renderGrow;renderGrow=function(B,T){_rg(B,T);if(GTAB!=='col')return;const mo=monthKey();const L=legMap()[mo];const C=legendCond(mo);const N=novList();const cand=SAVE.inv.filter(g=>g.nov&&!novName(g));
  const days=Math.ceil((new Date(mo+'-01T00:00:00+09:00').setMonth(new Date(mo+'-01T00:00:00+09:00').getMonth()+1)-Date.now())/864e5);
- let h=`<h3>👑 이달의 전설 표본</h3><div class="p" style="padding:10px"><b style="font-size:15px">「${esc(C.title)}」</b><div style="font-size:12.5px;color:var(--mut);margin-top:4px">${L?`<span style="color:var(--warn)">${esc(L.finder)}님이 발견했습니다 (${new Date(L.t).toLocaleDateString()})</span> — 다음 달에 새 전설이 나타납니다.`:`아직 아무도 찾지 못했습니다 · ${days}일 남음<br>어디서, 어떻게, 언제 나오는지는 아무도 모릅니다. 특정한 조건이 모두 맞을 때만 아주 드물게 나타납니다.`}</div></div>`;
+ let h=`<h3>👑 이달의 전설 표본</h3><div class="p" style="padding:10px"><b style="font-size:15px">「${esc(C.title)}」</b><div style="font-size:12.5px;color:var(--mut);margin-top:4px">${L?`<span style="color:var(--warn)">${esc(L.finder)}님이 발견했습니다 (${new Date(L.t).toLocaleDateString()})</span> — 다음 달에 새 전설이 나타납니다.`:`아직 아무도 찾지 못했습니다 · ${days}일 남음<br>${legendCondHtml(C)}`}</div></div>`;
  const past=Object.entries(legMap()).filter(([k])=>k!==mo).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,6);if(past.length)h+=`<div style="font-size:12px;color:var(--mut);margin-top:4px">${past.map(([k,v])=>`${k} 「${esc(v.title)}」 — ${esc(v.finder)}`).join('<br>')}</div>`;
  h+=`<h3>✨ 신종 광물 등재 목록 <small style="color:var(--mut)">(${N.length}종)</small></h3>`;
  if(cand.length)h+=cand.map(g=>`<div class="card" style="cursor:default"><div class="sw" style="${swatch(g)}"></div><div><b>미기재 신종 후보</b><small style="display:block">${esc(g.nov.formula)}</small></div><div><button class="sm pri" data-nvr="${g.id}">기재 신청</button></div></div>`).join('');
@@ -6128,9 +6131,9 @@ function mineDedupe(m){if(!m)return;const seen=new Set();m.supports=(m.supports|
 {const st=document.createElement('style');st.textContent=`#errlog{position:fixed;left:50%;transform:translateX(-50%);bottom:1px;z-index:9999;pointer-events:none;width:min(560px,94vw);display:flex;flex-direction:column-reverse;align-items:center;gap:1px}
 #errlog div{font-size:10.5px;line-height:1.35;padding:1px 8px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;background:rgba(40,12,14,.62);color:#ffd2d2}
 #bar{bottom:19px!important}#prompt{margin-bottom:13px}`;document.head.appendChild(st);const el=document.createElement('div');el.id='errlog';document.body.appendChild(el)}
-const ERR_RE=/(수 없|없습니다|없어요|안 돼|안 됩니다|부족|실패|못 |못했|금지|가득|권한이|권이 없|채굴권이 있|이미 |너무 |먼저 |오류|불가|거절|닿지 않|하세요$|하세요 —|해야 |필요합니다|모자랍|부족합니다|차단|잠겨)/;
+const ERR_RE=/(오류|에러|실패|error|Error|failed|연결이 끊|서버에 연결)/;
 function errToast(t){const L=document.getElementById('errlog');if(!L)return;const d=document.createElement('div');d.textContent='⚠ '+t;L.prepend(d);while(L.children.length>1)L.lastChild.remove();setTimeout(()=>d.remove(),4500)}
-{const _t=toast;toast=function(t,good){if(!good&&typeof t==='string'&&ERR_RE.test(t)){if(t===toast._le&&performance.now()-(toast._lt||0)<2000)return;toast._le=t;toast._lt=performance.now();return errToast(t)}return _t(t,good)}}
+{const _t=toast;toast=function(t,good){if(!good&&typeof t==='string'&&ERR_RE.test(t)&&!/^[🎉✨👑💎⛏]/.test(t)){if(t===toast._le&&performance.now()-(toast._lt||0)<2000)return;toast._le=t;toast._lt=performance.now();return errToast(t)}return _t(t,good)}}
 
 // ================= MINE: on-screen 철거 button (phones have no X key) =================
 setInterval(()=>{if(!STARTED)return;let b=document.getElementById('rmbtn');if(!b){b=document.createElement('button');b.id='rmbtn';b.className='sm';b.textContent='🗑 철거';b.title='조준한 레일·지보·등 철거 (X)';b.style.cssText='position:fixed;right:12px;bottom:232px;z-index:30;height:40px;border-radius:20px;padding:0 12px;font-size:13px';b.onclick=()=>{if(typeof mineRemoveProp==='function')mineRemoveProp()};document.body.appendChild(b)}
@@ -6245,6 +6248,13 @@ setInterval(()=>{if(!NET.on||!SAVE||!SAVE.mineLv)return;const now=Date.now();for
 // ★ sits right next to the card's 열기 button instead of on its own line
 {const _rp=renderPanel;renderPanel=function(){const r=_rp.apply(this,arguments);if(PANEL!=='lab')return r;const B=$('#pbody');if(!B)return r;
  B.querySelectorAll('.card[data-g]').forEach(c=>{const fb=c.querySelector('.favb');if(!fb||fb.dataset.mv)return;const open=[...c.querySelectorAll('button')].find(b=>b!==fb&&/열기/.test(b.textContent));if(!open)return;fb.dataset.mv=1;fb.style.width='30px';fb.style.height='30px';fb.style.fontSize='16px';fb.style.margin='0 6px 0 0';fb.style.verticalAlign='middle';open.parentNode.insertBefore(fb,open)});return r}}
+// ================= SKY: the cloud dome and the star field travel with the camera (they used to sit at the world origin
+// and got cut in half by the far plane once you walked away from it) =================
+{const _us=updateSky;updateSky=function(dt){const r=_us.apply(this,arguments);try{const c=camera.position;if(WORLD.clouds){WORLD.clouds.position.set(c.x,0,c.z);WORLD.clouds.frustumCulled=false}
+ if(WORLD.stars){WORLD.stars.position.copy(c);WORLD.stars.scale.setScalar(0.86)}}catch(e){}return r}}
+
+// real script errors also go to the tiny bottom line (throttled), never as a big popup
+{let _le=0;addEventListener('error',e=>{const n=performance.now();if(n-_le<8000)return;_le=n;try{errToast('오류: '+String(e.message||e.error||'').slice(0,80))}catch(_){}})}
 
 // ================= 광물 보관소: a shelf-lined storeroom behind the museum, unlimited storage in named categories =================
 const VLT={in:false,grp:null,x0:400,w:16,d:12,h:4.2,col:[],queue:[],door:null,desk:null};
