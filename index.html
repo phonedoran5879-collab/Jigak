@@ -3743,7 +3743,7 @@ function panHarvest(){const left=PAN.parts.filter(p=>!p.lost&&!p.trapped);const 
  // gem / heavy-mineral grains: only the odd grain is big enough to keep as a specimen
  const hv=left.filter(p=>p.kind==='h'&&p.sz>=2.6);for(const p of hv.slice(0,2)){if(r()>0.3)continue;const g=genSpecimen({r,prov:info.p,env:'Z',method:'pan',T:20,P:0.1,el:info.el,force:p.m,loc:PAN.spot});if(!g)continue;g.size=+clamp(p.sz*(0.8+r()*0.8),1.5,9).toFixed(1);out.push(g)}
  const mag=left.filter(p=>p.kind==='mag').length+(PAN.magOut||0);if(mag>20){SAVE.ores.push({ore:'Magnetite',kg:+(mag*0.002).toFixed(3),grade:0.9})}
- for(const g of out)SAVE.inv.push(g);matAdd('sand',1);
+ for(const g of out){try{discRoll(g)}catch(e){console.warn(e)}SAVE.inv.push(g)}matAdd('sand',1);
  const colours=au.length;const val=Math.round(got/1000*METAL.Au.p*evMetal('Au'));
  msg('');PAN.stage='dig';panUI();
  toast(colours?`✨ 금 알갱이 ${colours}개${got?` · 사금 ${got.toFixed(1)} mg (≈${fmtMoney(val)})`:''}${out.length?' · '+out.map(g=>displayName(g)+' '+fmtSize(g.size)).join(', '):''}`:(out.length?`수확: ${out.map(g=>displayName(g)+' '+fmtSize(g.size)).join(', ')}`:'금빛은 보이지 않습니다. 흑사만 남았네요.'),1);if(nug.length)sfx('cash');saveGame()}
