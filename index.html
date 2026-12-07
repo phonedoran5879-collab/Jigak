@@ -689,6 +689,430 @@ const MDB_RAW4=`테프로아이트|Tephroite|Mn₂SiO₄|규산염·감람석군
 코펄(수지)|Copal|C,H,O (반화석 수지)|준광물(유기)|amo|2|1.05|r|없음|흰색|1.54|-|-|e8c03a=담황|nod|D|2|10|tr mineraloid fl:w/w inc:insect
 `;
 
+// ================= MINERAL DATABASE · PART 3 (+420 species & named varieties) =================
+// same field order as MDB_RAW. Values rounded from standard references (Handbook of Mineralogy / mindat summaries).
+const MDB_RAW5=`아르젠토피라이트|Argentopyrite|AgFe₂S₃|황화광물|ort|3.5-4|4.25|m|없음|흑색|-|-|-|8a7a5a=청동갈색|orp,tab|E|5|90|op
+스턴버가이트|Sternbergite|AgFe₂S₃|황화광물|ort|1-1.5|4.2|m|1방향 완전|흑색|-|-|-|7a6a50=암갈청동|rose,tab|E|5|110|op
+스트로메예라이트|Stromeyerite|AgCuS|황화광물|ort|2.5-3|6.2|m|없음|암회색|-|-|-|5a6070=강회청|mas|EO|4|70|op
+잘파이트|Jalpaite|Ag₃CuS₂|황화광물|tet|2-2.5|6.8|m|불명확|흑색|-|-|-|4a4a50=납회색|mas|E|5|90|op
+마틸다이트|Matildite|AgBiS₂|황화광물|hex|2.5|6.9|m|없음|흑회|-|-|-|8a8c90=철흑회|acic,mas|EH|5|70|op
+피어사이트|Pearceite|Cu(Ag,Cu)₆Ag₉As₂S₁₁|설포염|tri|3|6.15|m|없음|흑색|-|-|-|2a2a2e=철흑|tab,hexp|E|4|120|op
+오와이히석|Owyheeite|Ag₃Pb₁₀Sb₁₁S₂₈|설포염|mon|2.5|6.0|m|없음|회흑|-|-|-|7a7c80=강회|acic|E|5|90|op
+디아포라이트|Diaphorite|Pb₂Ag₃Sb₃S₈|설포염|mon|2.5-3|6.0|m|없음|회색|-|-|-|8a8c90=강회백|blade,mono|E|5|120|op
+프레이에스레벤석|Freieslebenite|AgPbSbS₃|설포염|mon|2-2.5|6.2|m|불명확|강회|-|-|-|8a8a90=강회|mono,blade|E|5|130|op
+잔토코나이트|Xanthoconite|Ag₃AsS₃|설포염|mon|2-3|5.5|a|1방향 양호|주황|-|-|-|d86a2a=오렌지적|tab|EO|5|160|tl light-sens
+크루토바이트|Krutovite|NiAs₂|비화광물|cub|5.5|6.97|m|없음|회흑|-|-|-|b8b8b0=주석백|cub|H|5|80|op
+니켈스쿠테루다이트|Nickelskutterudite|(Ni,Co,Fe)As₃|비화광물|cub|5.5-6|6.5|m|불명확|흑색|-|-|-|c0c0c4=주석백|cub,oct|H|4|60|op
+클리노사포라이트|Clinosafflorite|(Co,Fe,Ni)As₂|비화광물|mon|4.5-5|7.4|m|불명확|흑색|-|-|-|b0b0b0=주석백|pyr,mas|H|5|60|op
+랑기사이트|Langisite|(Co,Ni)As|비화광물|hex|6-6.5|8.2|m|없음|흑색|-|-|-|c0a890=청동담홍|mas|H|5|90|op
+마우체라이트|Maucherite|Ni₁₁As₈|비화광물|tet|5|7.83|m|없음|흑회|-|-|-|c8b0a0=은회분홍|tet,mas|H|5|90|op
+알로클라사이트|Alloclasite|(Co,Fe)AsS|비화광물|mon|5|5.9|m|1방향 완전|흑색|-|-|-|b4b4b8=강회백|pyr|H|5|80|op
+글라우코도트|Glaucodot|(Co,Fe)AsS|비화광물|ort|5|6.0|m|1방향 완전|흑색|-|-|-|c4c4c8=주석백|orp|H|4|60|op
+코발트펜틀란다이트|Cobaltpentlandite|Co₉S₈|황화광물|cub|4.5|5.0|m|없음|흑색|-|-|-|c8b48a=담황청동|mas|U|5|80|op
+배사이트|Vaesite|NiS₂|황화광물|cub|4.5|4.45|m|3방향 양호|흑색|-|-|-|9a9a9c=회흑|cub,oct|H|5|70|op
+카롤라이트|Carrollite|CuCo₂S₄|황화광물|cub|4.5-5.5|4.85|m|불명확|흑회|-|-|-|b8b8c0=강회(청색변색)|oct|H|4|140|op twin
+레니에라이트|Renierite|Cu₁₀ZnGe₂Fe₄S₁₆|황화광물|tet|4.5|4.38|m|없음|흑회|-|-|-|c09a4a=청동오렌지|mas|L|5|180|op
+브리아르타이트|Briartite|Cu₂FeGeS₄|황화광물|tet|4|4.3|m|없음|흑색|-|-|-|9a8a6a=회청동|mas|L|5|180|op
+모소나이트|Mawsonite|Cu₆Fe₂SnS₈|황화광물|tet|3.5-4|4.65|m|없음|흑색|-|-|-|c87a4a=오렌지청동|mas|H|5|120|op
+누쿤다마이트|Nukundamite|Cu₃.₄Fe₀.₆S₄|황화광물|tri|4|4.3|m|1방향 완전|흑색|-|-|-|b85a3a=적동색|tab|H|5|120|op
+이디아이트|Idaite|Cu₅FeS₆|황화광물|hex|2.5-3|4.2|m|없음|흑색|-|-|-|a8603a=적갈동색|mas|O|5|80|op
+아닐라이트|Anilite|Cu₇S₄|황화광물|ort|3|5.68|m|없음|흑색|-|-|-|3e4a5a=청회흑|orp|O|5|90|op
+듀르레이트|Djurleite|Cu₃₁S₁₆|황화광물|mon|2.5-3|5.75|m|불명확|흑색|-|-|-|2e3238=흑회|tab,mas|O|4|50|op
+야로와이트|Yarrowite|Cu₉S₈|황화광물|tri|1.5-2|4.9|m|1방향 완전|흑색|-|-|-|3a5aa0=남청|tab|O|5|60|op
+스피온코파이트|Spionkopite|Cu₃₉S₂₈|황화광물|tri|2.5|5.1|m|1방향 완전|흑색|-|-|-|4a6aaa=청색|tab|O|5|60|op
+게르베이트|Geerite|Cu₈S₅|황화광물|tri|3|5.6|m|없음|흑색|-|-|-|6a6e78=청회|mas|O|5|60|op
+베테크티나이트|Betekhtinite|Cu₁₀(Fe,Pb)S₆|황화광물|ort|3|6.1|m|없음|흑색|-|-|-|5a5a60=흑회|acic|H|5|80|op
+그륀링가이트|Grunlingite|Bi₄TeS₃|텔루르화광물|tri|2|7.3|m|1방향 완전|회색|-|-|-|b8bcc0=은회|tab|H|5|80|op
+요세이트|Joséite|Bi₄TeS₂|텔루르화광물|tri|2|8.1|m|1방향 완전|회색|-|-|-|b4b8bc=은백|tab|H|5|90|op
+텔루로비스무타이트|Tellurobismuthite|Bi₂Te₃|텔루르화광물|tri|1.5-2|7.8|m|1방향 완전|회색|-|-|-|c0c4c8=납회백|tab,mica|H|4|80|op
+텔루란티모니|Tellurantimony|Sb₂Te₃|텔루르화광물|tri|2|6.5|m|1방향 완전|회색|-|-|-|c4c4c8=은회|tab|E|5|90|op
+멜로나이트|Melonite|NiTe₂|텔루르화광물|tri|1-1.5|7.7|m|1방향 완전|암회|-|-|-|c8c0c4=적은백|tab|E|5|100|op
+몬트브라이석|Montbrayite|Au₂Te₃|텔루르화광물|trc|2.5|9.94|m|불명확|황백|-|-|-|e8dca8=황백색|mas|E|5|900|op
+코로라도석|Coloradoite|HgTe|텔루르화광물|cub|2.5|8.1|m|없음|흑색|-|-|-|4a4a52=철흑|mas|E|5|200|op toxic
+리카다이트|Rickardite|Cu₇Te₅|텔루르화광물|tet|3.5|7.5|m|없음|흑색|-|-|-|b84a8a=적자색(변색)|mas|E|5|220|op
+웨이사이트|Weissite|Cu₂₋ₓTe|텔루르화광물|hex|3|6.0|m|없음|흑색|-|-|-|3a3a4a=청흑|mas|E|5|150|op
+엠프레사이트|Empressite|AgTe|텔루르화광물|ort|3.5|7.6|m|불명확|흑색|-|-|-|9c9ea4=청동회|mas|E|5|180|op
+슈트트제라이트|Stützite|Ag₅₋ₓTe₃|텔루르화광물|hex|3.5|8.0|m|없음|흑회|-|-|-|909298=납회|mas|E|5|180|op
+코스토바이트|Kostovite|AuCuTe₄|텔루르화광물|ort|2-2.5|7.9|m|1방향 완전|회색|-|-|-|e0dcc8=은백|blade|E|5|500|op
+위텐보가르타이트|Uytenbogaardtite|Ag₃AuS₂|황화광물|tet|2|8.3|m|없음|흑회|-|-|-|7a7c84=회백|mas|E|5|600|op
+피스테라이트|Fischesserite|Ag₃AuSe₂|셀렌화광물|cub|2|9.0|m|없음|흑색|-|-|-|a8a8b0=은회|mas|E|5|800|op
+베르셀리아나이트|Berzelianite|Cu₂₋ₓSe|셀렌화광물|cub|2|6.7|m|없음|흑회|-|-|-|b8b8c0=은백(변색)|mas,den|E|5|150|op
+클로크마나이트|Klockmannite|CuSe|셀렌화광물|hex|2-2.5|5.99|m|1방향 완전|흑회|-|-|-|7a7a8a=청회|mas|E|5|150|op
+움앙가이트|Umangite|Cu₃Se₂|셀렌화광물|tet|3|6.5|m|없음|흑색|-|-|-|9a4a5a=적자(변색)|mas|E|5|180|op
+티에만나이트|Tiemannite|HgSe|셀렌화광물|cub|2.5|8.2|m|없음|흑색|-|-|-|4a4a50=흑회|mas,tdp|E|5|180|op toxic
+페로셀라이트|Ferroselite|FeSe₂|셀렌화광물|ort|6-6.5|7.2|m|없음|흑색|-|-|-|b8b0a0=주석백|acic|D|5|90|op
+과야나이트|Guanajuatite|Bi₂Se₃|셀렌화광물|ort|2.5-3.5|6.9|m|1방향 양호|회색|-|-|-|b0b4b8=청회백|acic|E|5|140|op
+파르케라이트|Parkerite|Ni₃Bi₂S₂|황화광물|mon|3|8.4|m|1방향 완전|흑색|-|-|-|c8b8a0=청동색|tab|U|5|120|op
+헤이즐우다이트|Heazlewoodite|Ni₃S₂|황화광물|tri|4|5.82|m|없음|담청동|-|-|-|c8b878=청동황|mas|U|4|80|op mag?
+고드레보이트|Godlevskite|(Ni,Fe)₉S₈|황화광물|ort|4|5.3|m|없음|흑색|-|-|-|c8b878=담황|mas|U|5|80|op
+폴리다이마이트|Polydymite|Ni₃S₄|황화광물|cub|4.5-5.5|4.8|m|불명확|흑회|-|-|-|b0a8a0=강회|oct|H|5|80|op
+브래가이트|Braggite|(Pt,Pd,Ni)S|황화광물|tet|5|10.0|m|없음|흑색|-|-|-|a8a8a8=강회|tet|UZ|5|1800|op
+몬체이트|Moncheite|(Pt,Pd)(Te,Bi)₂|텔루르화광물|tri|2-3|9.5|m|1방향 완전|흑회|-|-|-|c0c0c8=강백|tab|U|5|1500|op
+코투르니가이트|Cotunnite|PbCl₂|할로겐화광물|ort|1.5-2|5.8|a|1방향 완전|흰색|2.20|0.08|-|f4f2e8=무색|acic,orp|F|4|60|tr soluble
+테트라오리쿠프라이드|Tetra-auricupride|AuCu|원소광물|tet|3.5|15.0|m|없음|담황|-|-|-|e8b86a=적금색|nug|UZ|5|2200|op
+아우리쿠프라이드|Auricupride|Cu₃Au|원소광물|cub|2.5-3|11.5|m|없음|적황|-|-|-|e8a05a=적황금색|nug,den|UZ|5|1400|op
+콩스베르가이트|Kongsbergite|α-(Ag,Hg)|원소광물|cub|3|10.8|m|없음|은백|-|-|-|d8d8dc=은백|wire,den|E|5|400|op
+자연아연|Zinc|Zn|원소광물|hex|2|7.14|m|1방향 완전|회백|-|-|-|c4c8cc=청백|mas|F|5|250|op
+자연주석|Tin|Sn|원소광물|tet|1.5-2|7.29|m|없음|은백|-|-|-|d0d0d0=주석백|nug|Z|5|300|op
+자연철|Iron|Fe|원소광물|cub|4|7.87|m|불명확|회색|-|-|-|8c8e92=강회|nug,mas|U|5|300|op mag
+카마사이트|Kamacite|α-(Fe,Ni)|원소광물·운석|cub|4|7.9|m|불명확|회색|-|-|-|a8aaae=강회|mas|U|5|500|op mag
+테나이트|Taenite|γ-(Fe,Ni)|원소광물·운석|cub|5-5.5|8.1|m|없음|회백|-|-|-|c0c2c6=은회|mas|U|5|550|op mag
+슈라이버사이트|Schreibersite|(Fe,Ni)₃P|원소광물·운석|tet|6.5-7|7.3|m|1방향 완전|흑회|-|-|-|c8c0a0=주석백황|tet|U|5|600|op mag
+코헤나이트|Cohenite|(Fe,Ni,Co)₃C|원소광물·운석|ort|5.5-6|7.2|m|없음|흑회|-|-|-|c4c0b0=주석백|tab|U|5|700|op mag
+오스보르나이트|Osbornite|TiN|원소광물·운석|cub|8|5.4|m|없음|흑색|-|-|-|d8b040=금황색|oct|U|5|900|op
+자연규소|Silicon|Si|원소광물|cub|7|2.33|m|없음|흑회|-|-|-|6a7080=청회|mas|F|5|300|op
+햅카이트|Hapkeite|Fe₂Si|원소광물·운석|cub|6|7.4|m|없음|회색|-|-|-|9a9ca0=회색|sph|U|5|1500|op
+베르나다이트|Vernadite|MnO₂·nH₂O|산화·수산화광물|hex|2|2.6|e|없음|갈흑|-|-|-|2a2420=흑갈|mas,bot|O|3|10|op
+버네사이트|Birnessite|(Na,Ca)Mn₇O₁₄·2.8H₂O|산화·수산화광물|hex|1.5|3.0|e|1방향 완전|흑갈|-|-|-|2a2420=흑색|mas,den|O|3|15|op
+홀란다이트|Hollandite|Ba(Mn⁴⁺,Mn³⁺)₈O₁₆|산화광물|mon|4-6|4.95|sm|1방향 양호|흑색|-|-|-|30302e=흑회|acic,fib|H|4|40|op
+칼코페이트|Chalcophanite|ZnMn₃O₇·3H₂O|산화·수산화광물|tri|2.5|4.0|m|1방향 완전|갈흑|-|-|-|2a2224=청흑|tab,rose|O|4|60|op
+헤테롤라이트|Hetaerolite|ZnMn₂O₄|산화광물·첨정석군|tet|5.5-6|5.2|sm|1방향 양호|흑갈|-|-|-|302826=흑색|oct,bot|O|4|40|op
+하이드로헤테롤라이트|Hydrohetaerolite|Zn₂Mn₄O₈·H₂O|산화·수산화광물|tet|5-6|4.6|sm|없음|흑갈|-|-|-|2e2826=흑갈|bot,fib|O|4|30|op
+그라우타이트|Groutite|MnO(OH)|수산화광물|ort|3.5-4|4.14|sm|1방향 완전|암갈|-|-|-|2a2624=흑색|blade|H|4|40|op
+펠크네히타이트|Feitknechtite|β-MnO(OH)|수산화광물|hex|-|3.8|e|없음|갈색|-|-|-|5a3a2a=갈색|mas|O|5|30|op
+람스델라이트|Ramsdellite|MnO₂|산화광물|ort|3|4.37|m|없음|흑색|-|-|-|1e1e22=강흑|blade,pyr|O|4|40|op
+나수타이트|Nsutite|Mn(O,OH)₂|산화광물|hex|6.5-8.5|4.5|sm|없음|흑색|-|-|-|1e1e20=흑회|mas|O|4|30|op
+마로카이트|Marokite|CaMn₂O₄|산화광물|ort|6.5|4.64|sm|1방향 양호|흑갈|-|-|-|242220=흑색|tab|H|5|80|op
+마그네시오페라이트|Magnesioferrite|MgFe₂O₄|산화광물·첨정석군|cub|5.5-6.5|4.6|m|없음|흑색|-|-|-|1c1c1e=흑색|oct|F|4|30|op mag
+트레보라이트|Trevorite|NiFe₂O₄|산화광물·첨정석군|cub|5|5.2|m|없음|갈색|-|-|-|1e1c1a=흑색|oct,mas|U|5|80|op mag
+울보스피넬|Ulvöspinel|Fe₂TiO₄|산화광물·첨정석군|cub|5.5-6|4.78|m|없음|흑색|-|-|-|1e1e20=흑색|oct|G|4|40|op mag
+마그네시오크로마이트|Magnesiochromite|MgCr₂O₄|산화광물·첨정석군|cub|5.5|4.2|sm|없음|갈색|2.0|-|-|2a1e1a=흑(얇으면 적갈)|oct|UB|4|50|op
+쿨소나이트|Coulsonite|FeV₂O₄|산화광물·첨정석군|cub|4.5-5|5.2|m|없음|흑갈|-|-|-|1e1e20=흑색|oct|I|5|60|op mag
+루비|Corundum (Ruby)|Al₂O₃+Cr|산화광물|tri|9|4.0|a|없음|흰색|1.762-1.770|0.008|0.018|c8102e=피존블러드*12@K+Cr,d0305a=핑크루비*5@K+Cr|hexp,tab|KMZ|3|800|tr fl:r/r star?
+사파이어|Corundum (Sapphire)|Al₂O₃+Fe,Ti|산화광물|tri|9|4.0|a|없음|흰색|1.762-1.770|0.008|0.018|1e3aa8=로열블루*10@MZ+Ti,f0c040=옐로*3@Z+Fe,f08a6a=파파라차*14@Z,3a8a5a=그린*2@Z|hexp,bip|MZBR|3|700|tr star?
+에메랄드|Beryl (Emerald)|Be₃Al₂Si₆O₁₈+Cr|규산염·환상|hex|7.5-8|2.72|v|불명확|흰색|1.565-1.602|0.006|0.014|1f8a4a=에메랄드*12@MP+Cr,2ea860=밝은에메랄드*8@MP+Cr|hexp|MP|3|900|tr inc
+아쿠아마린|Beryl (Aquamarine)|Be₃Al₂Si₆O₁₈+Fe|규산염·환상|hex|7.5-8|2.70|v|불명확|흰색|1.567-1.590|0.005|0.014|7ec4e4=아쿠아*4@P+Fe,4aa0d8=산타마리아*8@P+Fe|hexp|P|2|150|tr
+모거나이트|Beryl (Morganite)|Be₃Al₂Si₆O₁₈+Mn|규산염·환상|hex|7.5-8|2.80|v|불명확|흰색|1.572-1.600|0.008|0.014|f0b0b4=복숭아핑크*4@P+Mn|hexp,tab|P|3|220|tr
+헬리오도르|Beryl (Heliodor)|Be₃Al₂Si₆O₁₈+Fe³⁺|규산염·환상|hex|7.5-8|2.70|v|불명확|흰색|1.567-1.580|0.005|0.014|f0d040=황금색*3@P+Fe|hexp|P|3|150|tr
+레드베릴|Beryl (Bixbite)|Be₃Al₂Si₆O₁₈+Mn³⁺|규산염·환상|hex|7.5-8|2.66|v|불명확|흰색|1.567-1.574|0.006|0.014|c02a5a=라즈베리레드*18@R+Mn|hexp|R|5|2500|tr
+고셰나이트|Beryl (Goshenite)|Be₃Al₂Si₆O₁₈|규산염·환상|hex|7.5-8|2.70|v|불명확|흰색|1.566-1.578|0.005|0.014|f2f4f6=무색투명|hexp|P|3|60|tr
+파라트라이트|Paratellurite|TeO₂|산화광물|tet|1|6.0|a|없음|흰색|2.18-2.35|0.17|-|f0e8c8=무색-담황|tetp|EO|5|80|tr
+텔루라이트|Tellurite|TeO₂|산화광물|ort|2|5.9|a|1방향 완전|흰색|2.00-2.35|0.35|-|f2e8b0=담황|acic,tab|O|5|80|tl
+비스모클라이트|Bismoclite|BiOCl|할로겐화광물|tet|2-2.5|7.7|a|1방향 완전|흰색|2.15|0.1|-|f0ece0=회백|tab,mas|O|5|50|tl
+로메이트|Roméite|(Ca,Na)₂Sb₂O₆(O,OH,F)|산화광물|cub|5.5-6|5.0|g|없음|담황|1.87|-|-|e0b04a=꿀황색|oct|S|4|40|tl
+비스미타이트|Bismutite|Bi₂(CO₃)O₂|탄산염|tet|4|7.0|v|1방향 양호|회색|2.15|0.13|-|d8d0b0=담황회|mas,fib|O|4|30|tl fizz
+세르반타이트|Cervantite|Sb₂O₄|산화광물|ort|4-5|6.6|r|없음|담황|2.0|-|-|e0c880=담황|acic,mas|O|4|20|tl
+케르메사이트|Kermesite|Sb₂S₂O|황화광물|mon|1-1.5|4.7|a|1방향 완전|적갈|2.72|-|-|b0203a=체리레드|acic,rose|O|4|90|tl
+크로마타이트|Chromatite|CaCrO₄|크롬산염|tet|3-3.5|3.1|v|불명확|담황|1.82-1.90|0.08|-|f0d040=레몬황|tetp|D|5|60|tl soluble
+로페자이트|Lopezite|K₂Cr₂O₇|크롬산염|trc|2.5|2.7|v|1방향 완전|오렌지|1.72-1.82|0.1|-|f07020=주황적|sph|D|5|90|tr soluble toxic
+타라파카아이트|Tarapacáite|K₂CrO₄|크롬산염|ort|-|2.73|v|불명확|담황|1.72-1.74|0.02|-|f0e040=선명황|tab|D|5|80|tr soluble
+디에트제이트|Dietzeite|Ca₂(IO₃)₂(CrO₄)|크롬산염|mon|3.5|3.7|v|불명확|황색|1.73-1.83|0.1|-|e0b020=금황|tab,fib|D|5|90|tl
+라우타라이트|Lautarite|Ca(IO₃)₂|할로겐화광물|mon|3.5-4|4.5|v|1방향 양호|흰색|1.79-1.91|0.12|-|f0f0e8=무색|tab|D|5|60|tr
+브루게나이트|Brüggenite|Ca(IO₃)₂·H₂O|할로겐화광물|mon|3.5|4.2|v|없음|흰색|1.74-1.89|0.15|-|f0e8c8=무색-담황|tab|D|5|70|tr
+핀차이트|Pinchite|Hg₅Cl₂O₄|할로겐화광물|ort|2.5-3|8.5|a|1방향 완전|적갈|-|-|-|2a1e18=흑갈|tab|E|5|200|op toxic
+에글레스토나이트|Eglestonite|Hg₆Cl₃O(OH)|할로겐화광물|cub|2.5|8.4|a|없음|담황|2.49|-|-|e0c060=황색(햇빛에 흑변)|dod|E|5|160|tl toxic light-sens
+테르링구아이트|Terlinguaite|Hg₂ClO|할로겐화광물|mon|2-3|8.7|a|1방향 완전|황색|2.35-2.66|0.3|-|e8c840=황색(빛에 녹변)|tab,pyr|E|5|200|tl toxic light-sens
+모세사이트|Mosesite|Hg₂N(Cl,SO₄,MoO₄)·H₂O|할로겐화광물|cub|3.5|7.7|a|없음|황색|2.06|-|-|e8d050=담황|oct|E|5|200|tl toxic
+쿠프로스클로도프스카이트|Cuprosklodowskite|Cu(UO₂)₂(SiO₃OH)₂·6H₂O|규산염(우라닐)|trc|4|3.8|v|1방향 완전|녹색|1.65-1.66|0.01|-|3ac06a=에메랄드녹|acic,fib,rose|O|4|180|tl rad
+볼트우다이트|Boltwoodite|K(UO₂)(SiO₃OH)·1.5H₂O|규산염(우라닐)|mon|3.5-4|3.6|v|1방향 완전|담황|1.67-1.70|0.03|-|e8d860=레몬황|acic,rose|O|4|90|tl rad fl:g/g
+우라노필라이트|Uranopilite|(UO₂)₆(SO₄)O₂(OH)₆·14H₂O|황산염|mon|2|3.8|v|1방향 완전|담황|1.62-1.63|0.01|-|e8e050=레몬황|acic,bot|O|5|120|tl rad fl:g/g
+지페이트|Zippeite|K₃(UO₂)₄(SO₄)₂O₃(OH)·3H₂O|황산염|mon|2|3.66|v|1방향 완전|황색|1.68-1.72|0.04|-|f0c820=주황황|acic,bot|O|5|120|tl rad fl:g/g
+베커렐라이트|Becquerelite|Ca(UO₂)₆O₄(OH)₆·8H₂O|산화·수산화광물|ort|2.5|5.1|a|1방향 완전|황색|1.73-1.83|0.1|-|f0b020=금황|tab,orp|O|5|180|tl rad
+퀴리아이트|Curite|Pb₃(UO₂)₈O₈(OH)₆·3H₂O|산화·수산화광물|ort|4-5|7.3|a|1방향 양호|오렌지|2.06-2.15|0.09|-|e8602a=주황적|acic|O|5|220|tl rad
+포우르마리에라이트|Fourmarierite|Pb(UO₂)₄O₃(OH)₄·4H₂O|산화·수산화광물|ort|3-4|6.0|a|1방향 완전|오렌지|1.85-1.94|0.09|-|e8701a=오렌지|tab|O|5|200|tl rad
+반덴드리스체이트|Vandendriesscheite|Pb₁.₅₇(UO₂)₁₀O₆(OH)₁₁·11H₂O|산화·수산화광물|ort|3|5.45|a|1방향 완전|황갈|1.78-1.88|0.1|-|f0a020=호박주황|tab|O|5|180|tl rad
+쇼에파이트|Schoepite|(UO₂)₈O₂(OH)₁₂·12H₂O|산화·수산화광물|ort|2.5|4.8|a|1방향 완전|황색|1.69-1.74|0.05|-|f0d030=선명황|tab|O|5|120|tl rad fl:g/g
+이안티나이트|Ianthinite|U⁴⁺(U⁶⁺O₂)₅O₇·10H₂O|산화·수산화광물|ort|2-3|5.2|sm|1방향 완전|자갈|-|-|-|4a2a5a=보라흑|tab|O|5|250|tl rad
+요하나이트|Johannite|Cu(UO₂)₂(SO₄)₂(OH)₂·8H₂O|황산염|trc|2-2.5|3.3|v|1방향 양호|녹색|1.58-1.61|0.03|-|6ac83a=라임녹|tab|O|5|160|tl rad
+메타잔네라이트|Metazeunerite|Cu(UO₂)₂(AsO₄)₂·8H₂O|비산염(우라닐)|tet|2.5|3.8|p|1방향 완전|녹색|1.62-1.64|0.02|-|3aa05a=에메랄드녹|tab,mica|O|4|140|tl rad
+아세나우라노스파이트|Arsenuranospathite|HAl(UO₂)₄(AsO₄)₄·40H₂O|비산염(우라닐)|tet|2-3|2.5|p|1방향 완전|담황|1.51-1.53|0.02|-|f0f0b0=크림|tab|O|5|160|tl rad fl:g/g
+소다이트|Soddyite|(UO₂)₂SiO₄·2H₂O|규산염(우라닐)|ort|3-4|4.7|a|1방향 양호|담황|1.65-1.71|0.06|-|e8c840=호박황|bip,orp|O|5|200|tl rad
+웨크사이트|Weeksite|K₂(UO₂)₂Si₆O₁₅·4H₂O|규산염(우라닐)|ort|1-2|4.1|s|불명확|담황|1.60-1.61|0.01|-|f0e070=담황|acic,rose|D|5|140|tl rad fl:g/g
+하이위아이트|Haiweeite|Ca(UO₂)₂Si₆O₁₅·5H₂O|규산염(우라닐)|mon|3.5|3.35|v|1방향 양호|담황|1.57-1.58|0.01|-|e8e8a0=담황|acic,sph|D|5|120|tl rad fl:g/g
+수정(물빛)|Rock Crystal (Herkimer)|SiO₂|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|f8fafc=허키머다이아*3@L|bip,qtz|L|3|80|tr inc
+연수정(모리온)|Morion|SiO₂+Al|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|1e1a18=모리온흑|qtz,hexp|PG|3|60|tl
+장미석영|Rose Quartz|SiO₂+Ti,Fe|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|f0b4c4=장미분홍*2@P|mas,qtz|P|2|30|tl star?
+아메트린|Ametrine|SiO₂+Fe|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|9a6ac8=보라-황금 2색*4@H+Fe|qtz,hexp|H|4|150|tr zone
+프라시올라이트|Prasiolite|SiO₂+Fe|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|b4d8a0=연녹*2@V|qtz|V|4|80|tr
+루틸레이티드쿼츠|Rutilated Quartz|SiO₂+TiO₂|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|f2eee0=금침 수정*4@AP|qtz,hexp|AP|3|120|tr inc
+딸기석영|Strawberry Quartz|SiO₂+Fe oxide|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|e8a0a0=딸기분홍*2@H|qtz|H|4|90|tr inc
+캐시드럴석영|Cathedral Quartz|SiO₂|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|f4f2ee=골격 수정*3@A|scep,qtz|A|4|160|tr
+셉터석영|Sceptre Quartz|SiO₂|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|b8a0d8=셉터 자수정*4@HN|scep|HN|4|180|tr
+팬텀석영|Phantom Quartz|SiO₂|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|e8f0e8=녹니석 팬텀*3@A|qtz,hexp|A|4|140|tr inc
+엔하이드로석영|Enhydro Quartz|SiO₂+H₂O|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|f0f4f8=물방울 포유*5@N|qtz|N|4|220|tr inc
+마노(레이스)|Blue Lace Agate|SiO₂|규산염·석영군(잠정질)|tri|6.5-7|2.6|g|없음|흰색|1.53-1.54|0.004|-|a8c8e8=하늘레이스*2@V|nod,bot|V|3|40|tl band
+불마노|Fire Agate|SiO₂+Fe oxide|규산염·석영군(잠정질)|tri|6.5-7|2.6|g|없음|흰색|1.53-1.54|0.004|-|9a4a1e=무지개 불꽃*6@R|bot,nod|R|4|200|tl iris
+크리소프레이스|Chrysoprase|SiO₂+Ni|규산염·석영군(잠정질)|tri|6.5-7|2.6|g|없음|흰색|1.53-1.54|0.004|-|5ac87a=사과녹*4@U+Ni|nod,mas|U|3|120|tl
+카넬리안|Carnelian|SiO₂+Fe|규산염·석영군(잠정질)|tri|6.5-7|2.6|g|없음|흰색|1.53-1.54|0.004|-|d0501a=홍옥수*2@V|nod,mas|VZ|2|30|tl
+블러드스톤|Heliotrope|SiO₂|규산염·석영군(잠정질)|tri|6.5-7|2.6|g|없음|흰색|1.53-1.54|0.004|-|1e4a32=암녹 적반점*2@V|mas|V|3|40|op
+오닉스|Onyx|SiO₂|규산염·석영군(잠정질)|tri|6.5-7|2.6|g|없음|흰색|1.53-1.54|0.004|-|1a1a1a=흑백 줄무늬*2@V|nod,mas|V|3|40|op band
+사도닉스|Sardonyx|SiO₂|규산염·석영군(잠정질)|tri|6.5-7|2.6|g|없음|흰색|1.53-1.54|0.004|-|8a3a1e=적갈-흰 줄무늬*2@V|nod,mas|V|3|40|tl band
+모스아게이트|Moss Agate|SiO₂+Mn,Fe|규산염·석영군(잠정질)|tri|6.5-7|2.6|g|없음|흰색|1.53-1.54|0.004|-|d8e0d0=이끼 무늬*2@V|nod,mas|V|3|40|tl inc
+덴드리틱아게이트|Dendritic Agate|SiO₂+Mn|규산염·석영군(잠정질)|tri|6.5-7|2.6|g|없음|흰색|1.53-1.54|0.004|-|e8e4dc=수지상 흑반*2@V|mas|V|3|40|tl inc
+타이거아이|Tiger's Eye|SiO₂+crocidolite|규산염·석영군|tri|7|2.65|s|없음|갈색|1.54|-|-|b8862a=호안석 금갈*3@M|fib,mas|M|3|50|op chat
+호크아이|Hawk's Eye|SiO₂+crocidolite|규산염·석영군|tri|7|2.65|s|없음|청회|1.54|-|-|3a4a6a=응안석 청흑*3@M|fib,mas|M|3|60|op chat
+어벤추린|Aventurine Quartz|SiO₂+fuchsite|규산염·석영군|tri|7|2.65|v|없음|흰색|1.54-1.55|-|-|3a9a5a=녹색 반짝*2@M|mas|M|2|20|tl aven
+처트|Chert|SiO₂|규산염·석영군(잠정질)|tri|6.5-7|2.6|g|없음|흰색|1.54|-|-|5a5048=회갈|nod,mas|LI|1|3|op
+부싯돌|Flint|SiO₂|규산염·석영군(잠정질)|tri|7|2.6|g|없음|흰색|1.54|-|-|3a3430=흑회|nod|L|1|5|op
+노바큘라이트|Novaculite|SiO₂|규산염·석영군(잠정질)|tri|7|2.6|g|없음|흰색|1.54|-|-|f0ece4=백색|mas|L|3|10|op
+오팔(블랙)|Black Opal|SiO₂·nH₂O|준광물(비정질)|amo|5.5-6.5|2.1|v|없음|흰색|1.44|-|-|1a1e2e=흑색 유색효과*20@E|mas,nod|E|4|2500|tl iris
+오팔(파이어)|Fire Opal|SiO₂·nH₂O|준광물(비정질)|amo|5.5-6.5|2.0|v|없음|흰색|1.44|-|-|f05a1a=불꽃오렌지*6@R|mas,nod|R|4|400|tr
+오팔(볼더)|Boulder Opal|SiO₂·nH₂O|준광물(비정질)|amo|5.5-6.5|2.1|v|없음|흰색|1.44|-|-|2a3a6a=철석 속 유색*10@E|mas|E|4|900|tl iris
+오팔(필라)|Hyalite Opal (Water)|SiO₂·nH₂O|준광물(비정질)|amo|5.5-6.5|2.1|v|없음|흰색|1.44|-|-|f0f4f8=물오팔*2@R|bot|R|3|40|tr fl:g/g
+산호오팔|Opal-CT (Lussatite)|SiO₂·nH₂O|준광물(비정질)|amo|5.5-6|2.1|r|없음|흰색|1.44|-|-|e8e0d0=유백|bot,sph|V|3|15|tl
+안데스오팔|Andean Opal|SiO₂·nH₂O|준광물(비정질)|amo|5.5-6|2.1|v|없음|흰색|1.44|-|-|7ab8c8=청록 핑크*4@R|mas|R|4|200|tl
+그로시울러(차보라이트)|Tsavorite|Ca₃Al₂(SiO₄)₃+V,Cr|규산염·석류석군|cub|7-7.5|3.6|v|없음|흰색|1.74|-|0.028|2aa84a=차보라이트*12@M+V|dod|M|4|900|tr
+헤소나이트|Hessonite|Ca₃Al₂(SiO₄)₃+Fe,Mn|규산염·석류석군|cub|7|3.6|r|없음|흰색|1.74|-|0.027|d87a2a=계피오렌지*3@S|dod,tdp|S|3|80|tr
+데만토이드|Demantoid|Ca₃Fe₂(SiO₄)₃+Cr|규산염·석류석군|cub|6.5-7|3.85|a|없음|흰색|1.88|-|0.057|5ab83a=데만토이드*16@U+Cr|dod|U|5|1800|tr inc
+토파졸라이트|Topazolite|Ca₃Fe₂(SiO₄)₃|규산염·석류석군|cub|6.5-7|3.85|a|없음|흰색|1.88|-|0.057|e8c040=토파즈황*6@S|dod|S|4|300|tr
+멜라나이트|Melanite|Ca₃(Fe,Ti)₂(SiO₄)₃|규산염·석류석군|cub|6.5-7|3.8|a|없음|흰색|1.89|-|-|1e1a18=흑색|dod|Y|3|30|op
+로돌라이트|Rhodolite|(Mg,Fe)₃Al₂(SiO₄)₃|규산염·석류석군|cub|7-7.5|3.84|v|없음|흰색|1.76|-|0.026|b02a5a=라즈베리자주*4@MZ|dod|MZ|3|150|tr
+말라이아가넷|Malaia Garnet|(Mn,Mg,Ca)₃Al₂(SiO₄)₃|규산염·석류석군|cub|7-7.5|3.85|v|없음|흰색|1.76|-|0.027|e8804a=살구핑크*5@Z|dod|Z|4|300|tr
+만다린가넷|Mandarin Garnet|Mn₃Al₂(SiO₄)₃|규산염·석류석군|cub|7-7.5|4.15|v|없음|흰색|1.80|-|0.027|f06a1a=만다린오렌지*12@P|dod,tdp|P|5|1200|tr
+칼데라이트|Calderite|Mn₃Fe₂(SiO₄)₃|규산염·석류석군|cub|7|4.08|v|없음|흰색|1.87|-|-|a04a2a=적갈|dod|M|5|60|tl
+골드마나이트|Goldmanite|Ca₃V₂(SiO₄)₃|규산염·석류석군|cub|7|3.74|v|없음|녹백|1.82|-|-|3a8a4a=녹색|dod|M|5|200|tl
+크노링가이트|Knorringite|Mg₃Cr₂(SiO₄)₃|규산염·석류석군|cub|7.5|3.84|v|없음|흰색|1.80|-|-|3a7a4a=암녹|dod|B|5|500|tl
+키노아이트|Kinoite|Ca₂Cu₂Si₃O₁₀·2H₂O|규산염·소로|mon|5|3.2|v|1방향 완전|담청|1.66-1.69|0.03|-|2a6ad8=코발트블루|tab|S|5|260|tl
+아조아이트|Ajoite|K₃Cu₂₀Al₃Si₂₉O₇₆(OH)₁₆·8H₂O|규산염·층상|trc|3.5|2.96|v|1방향 완전|청녹|1.55-1.65|0.1|-|3ab8a8=청록*4@O|fib,sph|O|5|300|tl
+쿠플레트스카이트|Kupletskite|K₂Na(Mn,Fe)₇(Ti,Nb)₂Si₄O₁₂(O,OH)₇|규산염·층상|trc|3-4|3.2|sm|1방향 완전|금갈|1.70-1.74|0.04|-|b8862a=금청동|blade,rose|Y|5|120|tl
+류코파나이트|Leucophanite|(Ca,Na)₂BeSi₂(O,OH,F)₇|규산염·소로|ort|4|2.96|v|1방향 완전|흰색|1.57-1.60|0.03|-|e8e0a0=담황녹|tab|Y|5|120|tr fl:-/v
+에피디다이마이트|Epididymite|Na₂Be₂Si₆O₁₅·H₂O|규산염·층상|ort|5.5|2.55|v|1방향 완전|흰색|1.54-1.55|0.01|-|f0f0ec=무색|tab,blade|Y|5|100|tr
+유디다이마이트|Eudidymite|Na₂Be₂Si₆O₁₅·H₂O|규산염·층상|mon|6|2.55|v|1방향 완전|흰색|1.54-1.55|0.01|-|f0f0ec=무색|tab|Y|5|120|tr twin
+치칼로바이트|Chkalovite|Na₂BeSi₂O₆|규산염·이노|ort|6|2.66|v|없음|흰색|1.54-1.55|0.01|-|f0f0e4=무색|mas|Y|5|120|tr
+헬빈|Helvine|Mn₄Be₃(SiO₄)₃S|규산염·준장석|cub|6|3.2|v|불명확|흰색|1.73|-|-|e8c040=호박황|tdp|PH|4|80|tl
+다날라이트|Danalite|Fe₄Be₃(SiO₄)₃S|규산염·준장석|cub|5.5-6|3.3|v|불명확|흰색|1.75|-|-|e88a6a=분홍갈|oct,dod|P|5|100|tl
+젠트헬바인|Genthelvite|Zn₄Be₃(SiO₄)₃S|규산염·준장석|cub|6-6.5|3.6|v|불명확|흰색|1.74|-|-|b0c890=담녹|tdp|PY|5|120|tl fl:g/g
+투퍼수아치아이트|Tuperssuatsiaite|NaFe₃Si₈O₂₀(OH)₂·4H₂O|규산염·층상|mon|-|2.4|v|1방향 완전|갈색|1.54-1.60|0.06|-|a84a1e=적갈|fib,rose|Y|5|140|tl
+우싱가이트|Ussingite|Na₂AlSi₃O₈(OH)|규산염·장석류|trc|6-7|2.5|v|2방향 완전|흰색|1.50-1.55|0.04|-|c86aa8=라일락핑크|mas|Y|5|80|tl fl:g/-
+셰르바코바이트|Shcherbakovite|K₂Na(Ti,Nb)₂(Si₄O₁₂)O(O,OH)|규산염·이노|ort|6.5|3.0|v|2방향 양호|흰색|1.66-1.79|0.12|-|5a3a2a=암갈|blade|Y|5|100|tl
+비노그라도바이트|Vinogradovite|Na₄Ti₄(Si₂O₆)₂[(Si,Al)₄O₁₀]O₄·(H₂O,Na,K)₃|규산염·이노|mon|4|2.9|v|1방향 양호|흰색|1.75-1.80|0.05|-|f0ece0=백색|fib,sph|Y|5|80|tl
+라베나이트|Låvenite|(Na,Ca)₂(Mn,Fe)(Zr,Ti)Si₂O₇(O,OH,F)₂|규산염·소로|mon|6|3.5|v|1방향 양호|담황|1.72-1.75|0.03|-|d8a04a=호박갈|acic,orp|Y|5|90|tl
+세이도제라이트|Seidozerite|Na₄MnTi(Zr,Ti)O₂(F,O)(Si₂O₇)₂|규산염·소로|mon|4-5|3.47|v|1방향 완전|흰색|1.72-1.76|0.04|-|c86a3a=적갈|fib|Y|5|100|tl
+로젠부샤이트|Rosenbuschite|(Ca,Na)₃(Zr,Ti)Si₂O₈F|규산염·소로|trc|5-6|3.3|v|1방향 완전|흰색|1.67-1.71|0.04|-|e0b060=담주황|acic,rose|Y|5|80|tl
+나트로라이트(침상)|Paranatrolite|Na₂Al₂Si₃O₁₀·3H₂O|규산염·불석군|ort|5|2.2|v|2방향 완전|흰색|1.49-1.50|0.01|-|f4f4f0=무색|acic|VY|5|40|tr
+고타르디아이트|Gottardiite|Na₃Mg₃Ca₅Al₁₉Si₁₁₇O₂₇₂·93H₂O|규산염·불석군|ort|-|2.1|v|없음|흰색|1.48|-|-|f4f4f0=무색|tab|V|5|200|tr
+마자이트|Mazzite-Mg|(Mg,K,Ca)₅(Si₂₆Al₁₀)O₇₂·28H₂O|규산염·불석군|hex|4|2.1|v|없음|흰색|1.49-1.50|0.003|-|f4f4f0=무색|hexp,acic|V|5|120|tr
+보그사이트|Boggsite|Ca₈Na₃(Si,Al)₉₆O₁₉₂·70H₂O|규산염·불석군|ort|3.5-4|2.0|v|없음|흰색|1.48|-|-|f4f4f0=무색|sph|V|5|200|tr
+체르니카이트|Tschernichite-Ca|Ca(Si₆Al₂)O₁₆·8H₂O|규산염·불석군|tet|4.5|2.1|v|없음|흰색|1.48-1.49|-|-|f4f4f0=무색|bip|V|5|150|tr
+스텔러라이트|Stellerite|Ca₄(Si₂₈Al₈)O₇₂·28H₂O|규산염·불석군|ort|4.5|2.2|p|1방향 완전|흰색|1.48-1.49|0.01|-|f4ecdc=백색-담분홍|tab,rose|VA|4|20|tr
+바레라이트|Barrerite|Na₂(Si₇Al₂)O₁₈·6H₂O|규산염·불석군|ort|4|2.13|p|1방향 완전|흰색|1.48-1.49|0.01|-|f0e8e0=백색|tab|V|5|80|tr
+다키아르다이트|Dachiardite-Ca|(Ca,Na,K)₅Al₅Si₁₉O₄₈·13H₂O|규산염·불석군|mon|4-4.5|2.17|v|1방향 완전|흰색|1.49-1.50|0.01|-|f4f4f0=무색|acic,fib|V|5|80|tr
+비키타이트|Bikitaite|LiAlSi₂O₆·H₂O|규산염·불석군|mon|6|2.3|v|1방향 완전|흰색|1.51-1.52|0.01|-|f4f4f0=무색|tab|P|5|120|tr
+애시크로프틴|Ashcroftine-(Y)|K₅Na₅(Y,Ca)₁₂Si₂₈O₇₀(OH)₂(CO₃)₈·8H₂O|규산염·층상|tet|5|2.6|v|1방향 양호|흰색|1.53-1.55|0.02|-|e8c8c0=담분홍|fib|Y|5|120|tl
+폴링가이트|Paulingite-K|(K,Ca,Na,Ba)₁₀(Si,Al)₄₂O₈₄·34-44H₂O|규산염·불석군|cub|5|2.1|v|없음|흰색|1.47|-|-|f8f8f8=무색|dod|V|5|200|tr
+메를리노아이트|Merlinoite|(K,Ca,Na,Ba)₇Si₂₃Al₉O₆₄·23H₂O|규산염·불석군|ort|4.5|2.14|v|없음|흰색|1.49|-|-|f4f4f0=무색|acic,rose|V|5|120|tr
+윌리엄사이트|Williamsite (Antigorite)|Mg₃Si₂O₅(OH)₄+Ni|규산염·사문석군|mon|4|2.6|g|1방향 양호|흰색|1.56|-|-|4ab86a=사과녹|mas|U|4|60|tl
+보웨나이트|Bowenite|Mg₃Si₂O₅(OH)₄|규산염·사문석군|mon|5.5|2.6|g|없음|흰색|1.56|-|-|8ab86a=황녹|mas|U|3|30|tl
+베르디틴|Verdite|-|규산염·운모군|mon|3|2.9|g|1방향 완전|흰색|1.58|-|-|2a7a3a=에메랄드녹|mas|U|4|40|op
+세라핀나이트|Seraphinite|(Mg,Fe)₅Al(Si₃Al)O₁₀(OH)₈|규산염·녹니석군|mon|2-2.5|2.65|p|1방향 완전|녹백|1.57-1.59|0.01|-|3a6a4a=깃털녹 은광*3@M|mas,mica|M|4|60|op chat
+키메러라이트|Kämmererite|Mg₅(Al,Cr)₂Si₃O₁₀(OH)₈|규산염·녹니석군|mon|2-2.5|2.65|p|1방향 완전|흰색|1.58-1.60|0.01|-|9a2a6a=자홍*4@U+Cr|hexp,tab|U|4|90|tl
+페니나이트|Penninite|(Mg,Fe)₅Al(Si₃Al)O₁₀(OH)₈|규산염·녹니석군|mon|2-2.5|2.6|p|1방향 완전|녹백|1.57-1.58|0.002|-|4a7a4a=청녹|tab,rose|AM|3|20|tl
+수도카이트|Sudoite|Mg₂Al₃(Si₃Al)O₁₀(OH)₈|규산염·녹니석군|mon|2.5-3.5|2.7|p|1방향 완전|흰색|1.57-1.59|0.01|-|e8f0e8=무색-담녹|mica|M|5|40|tl
+펜나이트|Pennantite|Mn₅Al(Si₃Al)O₁₀(OH)₈|규산염·녹니석군|mon|2.5|3.06|p|1방향 완전|오렌지|1.64|-|-|d88a3a=주황갈|mica|H|5|50|tl
+리피돌라이트|Ripidolite|(Mg,Fe,Al)₆(Si,Al)₄O₁₀(OH)₈|규산염·녹니석군|mon|2-3|2.9|p|1방향 완전|녹백|1.60-1.62|0.005|-|3a5a3a=암녹|rose,mica|AM|2|10|tl
+레피도멜레인|Lepidomelane|K(Fe,Mg)₃AlSi₃O₁₀(OH)₂|규산염·운모군|mon|2.5-3|3.2|sm|1방향 완전|갈색|1.61-1.70|0.08|-|1e1a16=흑색|mica|GP|2|10|op
+트릴리티오나이트|Trilithionite|K(Li₁.₅Al₁.₅)(AlSi₃O₁₀)F₂|규산염·운모군|mon|2.5-4|2.85|p|1방향 완전|흰색|1.54-1.58|0.03|-|c8a0c8=라벤더|mica,rose|P|4|50|tl
+마스토밀라이트|Masutomilite|K(Li,Al,Mn)₃(AlSi₃O₁₀)(F,OH)₂|규산염·운모군|mon|2.5-3|2.94|p|1방향 완전|흰색|1.55-1.59|0.03|-|d8a8c8=분홍자|mica|P|5|80|tl
+에페사이트|Ephesite|NaLiAl₂(Al₂Si₂O₁₀)(OH)₂|규산염·운모군|trc|3.5-4.5|2.98|p|1방향 완전|흰색|1.59-1.63|0.03|-|e8d0d8=담분홍|mica|M|5|40|tl
+시데로필라이트|Siderophyllite|KFe₂Al(Al₂Si₂O₁₀)(F,OH)₂|규산염·운모군|mon|3|3.1|sm|1방향 완전|흰색|1.60-1.65|0.05|-|2a2018=흑갈|mica,hexp|P|4|20|tl
+테트라페리플로고파이트|Tetraferriphlogopite|KMg₃(Fe³⁺Si₃O₁₀)(OH)₂|규산염·운모군|mon|2.5-3|2.9|p|1방향 완전|흰색|1.57-1.61|0.04|-|c87a2a=적주황|mica,hexp|C|5|50|tl
+가노필라이트|Ganophyllite|(K,Na)₂(Mn,Al,Mg)₈(Si,Al)₁₂O₂₉(OH)₇·8H₂O|규산염·층상|mon|4-4.5|2.85|v|1방향 완전|흰색|1.60-1.63|0.03|-|b8862a=갈황|tab,mica|H|5|60|tl
+바니스터라이트|Bannisterite|(Ca,K,Na)(Mn,Fe)₁₀(Si,Al)₁₆O₃₈(OH)₈·nH₂O|규산염·층상|mon|4|2.84|v|1방향 완전|갈색|1.55-1.59|0.03|-|5a3a1e=암갈|tab|HT|5|80|tl
+칼리오필라이트|Kaliophilite|KAlSiO₄|규산염·준장석|hex|6|2.6|v|1방향 불량|흰색|1.53-1.54|0.004|-|f0f0ec=무색|hexp,acic|Y|5|60|tr
+비쉬네바이트|Vishnevite|(Na,K)₈(Al₆Si₆O₂₄)(SO₄)·2H₂O|규산염·준장석|hex|5-6|2.4|v|1방향 완전|흰색|1.49-1.50|0.004|-|e8e8e0=백색|hexp|Y|5|60|tl
+리오타이트|Liottite|(Ca,Na,K)₈(Si,Al)₁₂O₂₄(SO₄,Cl,CO₃)₃·H₂O|규산염·준장석|hex|5|2.55|v|없음|흰색|1.52|-|-|f0f0ec=무색|hexp|V|5|200|tr
+해크마나이트|Hackmanite|Na₈Al₆Si₆O₂₄(Cl₂,S)|규산염·준장석|cub|5.5-6|2.3|v|1방향 불량|흰색|1.48|-|-|d8a8d8=라일락(자외선 변색)*5@Y|dod,mas|Y|4|200|tl fl:o/o
+비스트라이트|Bystrite|(Na,K)₇Ca(Al₆Si₆O₂₄)(S²⁻)₁.₅·H₂O|규산염·준장석|tri|5|2.43|v|1방향 완전|노랑|1.66-1.67|0.004|-|e8c020=황금|mas|K|5|160|tl
+키아녹살라이트|Kyanoxalite|Na₇(Al₅₋₆Si₆₋₇O₂₄)(C₂O₄)·5H₂O|규산염·준장석|hex|5|2.3|v|불명확|흰색|1.50|-|-|5a7ad8=청색|hexp|Y|5|150|tl
+루드로카이트|Ludlockite|PbFe₄As₁₀O₂₂|비산염|trc|1.5-2|4.4|a|1방향 완전|적갈|-|-|-|c8501a=적주황|acic|O|5|200|tl
+코리트니가이트|Koritnigite|Zn(AsO₃OH)·H₂O|비산염|trc|2|3.5|v|1방향 완전|흰색|1.62-1.66|0.04|-|f0f0ec=무색|tab|O|5|80|tr
+아다마이트(코발트)|Cobaltoan Adamite|(Zn,Co)₂(AsO₄)(OH)|비산염|ort|3.5|4.4|v|1방향 양호|흰색|1.71-1.76|0.05|-|d870b0=핑크자주*4@O+Co|sph,orp|O|4|180|tl fl:g/-
+쿠프로아다마이트|Cuprian Adamite|(Zn,Cu)₂(AsO₄)(OH)|비산염|ort|3.5|4.4|v|1방향 양호|흰색|1.71-1.76|0.05|-|6ad8a0=민트녹*3@O+Cu|sph,orp|O|4|120|tl
+파라시몰라이트|Parasymplesite|Fe₃(AsO₄)₂·8H₂O|비산염|mon|2|3.1|v|1방향 완전|담청|1.63-1.70|0.07|-|6a9a8a=청녹|rose,acic|O|5|60|tl
+코발트방해석|Cobaltoan Calcite|CaCO₃+Co|탄산염·방해석군|tri|3|2.71|v|3방향 완전|흰색|1.486-1.658|0.172|-|e85aa8=핫핑크*4@O+Co|rhb,druz|O|4|90|tl fizz
+망가노칼사이트|Manganoan Calcite|CaCO₃+Mn|탄산염·방해석군|tri|3|2.75|v|3방향 완전|흰색|1.49-1.66|0.17|-|f0a8b8=분홍*2@H+Mn|rhb,sph|H|3|30|tl fizz fl:r/r
+아이슬란드스파|Iceland Spar|CaCO₃|탄산염·방해석군|tri|3|2.71|v|3방향 완전|흰색|1.486-1.658|0.172|-|f8f8f4=광학방해석*3@V|rhb|V|3|60|tr
+도그투스스파|Dogtooth Calcite|CaCO₃|탄산염·방해석군|tri|3|2.71|v|3방향 완전|흰색|1.486-1.658|0.172|-|f0e8c0=호박 견치상*2@L|scal|L|2|25|tr fizz fl:b/-
+스미스소나이트(코발트)|Cobaltoan Smithsonite|ZnCO₃+Co|탄산염·방해석군|tri|4.5|4.4|v|3방향 완전|흰색|1.62-1.85|0.23|-|e070b8=분홍자*5@O+Co|bot,rhb|O|4|180|tl fizz
+스미스소나이트(카드뮴)|Cadmian Smithsonite|ZnCO₃+Cd|탄산염·방해석군|tri|4.5|4.4|v|3방향 완전|흰색|1.62-1.85|0.23|-|f0d040=카나리아황*4@O+Cd|bot|O|4|150|tl fizz
+스미스소나이트(구리)|Cuprian Smithsonite|ZnCO₃+Cu|탄산염·방해석군|tri|4.5|4.4|v|3방향 완전|흰색|1.62-1.85|0.23|-|6ab8c8=청록*3@O+Cu|bot|O|4|120|tl fizz
+오타바이트|Otavite|CdCO₃|탄산염·방해석군|tri|3.5-4|5.0|a|3방향 완전|흰색|1.82-1.95|0.13|-|f0ece0=백색|rhb,sph|O|5|120|tl fizz
+노르세타이트|Norsethite|BaMg(CO₃)₂|탄산염·백운석군|tri|3.5|3.84|v|1방향 양호|흰색|1.52-1.69|0.17|-|f0f0ec=무색|tab|W|5|80|tl fizz
+벤스토나이트|Benstonite|Ba₆Ca₆Mg(CO₃)₁₃|탄산염|tri|3-4|3.6|v|1방향 양호|흰색|1.52-1.69|0.17|-|f0e8d8=백황|rhb|H|5|90|tl fizz fl:o/o
+세루사이트(흑색)|Black Cerussite|PbCO₃+galena|탄산염·아라고나이트군|ort|3-3.5|6.55|a|1방향 양호|흰색|1.80-2.08|0.27|0.055|1e1e22=흑색 석장*2@O|retic|O|4|80|tl fizz
+철의꽃(아라고나이트)|Aragonite (Flos Ferri)|CaCO₃|탄산염·아라고나이트군|ort|3.5-4|2.94|v|1방향 불량|흰색|1.53-1.69|0.16|-|f8f8f4=철의꽃*4@O|den,sta|O|4|120|tl fizz fl:w/w
+맥기니사이트|Mcguinnessite|(Mg,Cu)₂CO₃(OH)₂|탄산염|mon|-|3.0|s|없음|담청|1.62-1.66|-|-|5ab8c8=청록|fib,bot|U|5|80|tl fizz
+게르하르타이트|Gerhardtite|Cu₂(NO₃)(OH)₃|질산염|ort|2|3.4|v|1방향 완전|녹색|1.70-1.74|0.04|-|2a9a5a=에메랄드녹|tab|O|5|160|tl
+니트라틴|Nitratine|NaNO₃|질산염|tri|1.5-2|2.26|v|3방향 완전|흰색|1.336-1.587|0.25|-|f8f8f4=무색|rhb|D|4|20|tr soluble
+초석|Niter|KNO₃|질산염|ort|2|2.1|v|1방향 완전|흰색|1.33-1.51|0.17|-|f8f8f4=무색|acic,fib|D|4|20|tr soluble
+니트로칼사이트|Nitrocalcite|Ca(NO₃)₂·4H₂O|질산염|mon|-|1.9|v|없음|흰색|1.47-1.50|0.03|-|f4f4f0=백색|fib|L|5|20|tr soluble
+다랍스카이트|Darapskite|Na₃(SO₄)(NO₃)·H₂O|질산염|mon|2.5|2.2|v|1방향 완전|흰색|1.39-1.49|0.1|-|f4f4f0=무색|tab|D|5|40|tr soluble
+험버스토나이트|Humberstonite|K₃Na₇Mg₂(SO₄)₆(NO₃)₂·6H₂O|질산염|tri|2.5|2.25|v|1방향 완전|흰색|1.44-1.47|0.03|-|f4f4f0=무색|tab|D|5|60|tr soluble
+베르토사이트|Bertossaite|CaLi₂Al₄(PO₄)₄(OH,F)₄|인산염|ort|6|3.1|v|불명확|흰색|1.62-1.64|0.02|-|f0c8d0=담분홍|mas|P|5|80|tl
+팔레르모아이트|Palermoite|SrLi₂Al₄(PO₄)₄(OH)₄|인산염|ort|5.5|3.2|v|1방향 양호|흰색|1.62-1.64|0.02|-|f4f4f0=무색|acic,orp|P|5|120|tr
+모라에사이트|Moraesite|Be₂(PO₄)(OH)·4H₂O|인산염|mon|-|1.8|s|1방향 양호|흰색|1.46-1.49|0.03|-|f8f8f4=백색|fib,sph|P|5|60|tl
+얼레이트|Ehrleite|Ca₂ZnBe(PO₄)₂(PO₃OH)·4H₂O|인산염|trc|4|2.6|v|1방향 완전|흰색|1.56-1.58|0.02|-|f4f4f0=무색|tab|P|5|120|tr
+메셀라이트|Messelite|Ca₂(Fe,Mn)(PO₄)₂·2H₂O|인산염|trc|3.5|3.1|v|1방향 완전|흰색|1.63-1.66|0.02|-|f0f0e8=무색-담갈|tab,rose|P|5|60|tl
+레딩가이트|Reddingite|(Mn,Fe)₃(PO₄)₂·3H₂O|인산염|ort|3-3.5|3.1|v|불명확|흰색|1.64-1.66|0.02|-|e8a0a8=분홍*2@P|oct,tab|P|5|80|tl
+포스포필라이트|Phosphophyllite|Zn₂Fe(PO₄)₂·4H₂O|인산염|mon|3-3.5|3.1|v|1방향 완전|흰색|1.59-1.62|0.02|-|6ac8b0=청록*16@P|tab|P|5|2500|tr fl:v/-
+파라호페이트|Parahopeite|Zn₃(PO₄)₂·4H₂O|인산염|trc|3.5-4|3.3|v|1방향 완전|흰색|1.61-1.64|0.03|-|f4f4f0=무색|tab|O|5|80|tr
+호페이트|Hopeite|Zn₃(PO₄)₂·4H₂O|인산염|ort|3.2|3.05|v|1방향 완전|흰색|1.57-1.59|0.02|-|f4f4f0=무색|orp,tab|O|4|60|tr
+타르부타이트|Tarbuttite|Zn₂(PO₄)(OH)|인산염|trc|3.75|4.15|v|1방향 완전|흰색|1.66-1.71|0.05|-|f0e8c0=담황|tab,rose|O|5|90|tl
+스콜자이트|Scholzite|CaZn₂(PO₄)₂·2H₂O|인산염|ort|3-3.5|3.1|v|불명확|흰색|1.59-1.60|0.01|-|f4f4f0=무색|acic,rose|O|5|90|tr
+스펜서라이트|Spencerite|Zn₄(PO₄)₂(OH)₂·3H₂O|인산염|mon|3|3.1|p|1방향 완전|흰색|1.59-1.61|0.02|-|f4f4f0=진주백|tab|O|5|80|tl
+키드웰라이트|Kidwellite|NaFe₉(PO₄)₆(OH)₁₁·3H₂O|인산염|mon|3|2.4|v|없음|담황|1.78-1.82|0.04|-|c8c040=황녹|bot,fib|O|5|60|tl
+킹가이트|Kingite|Al₃(PO₄)₂(OH,F)₃·9H₂O|인산염|trc|1.5|2.0|e|없음|흰색|1.53|-|-|f8f8f4=백색|nod|L|5|30|op
+에반사이트|Evansite|Al₃(PO₄)(OH)₆·6H₂O|인산염|amo|3.5-4|1.9|v|없음|흰색|1.48|-|-|e8f0f4=무색-담청|bot,sta|O|4|30|tl fl:g/-
+플라네라이트|Planerite|Al₆(PO₄)₂(PO₃OH)₂(OH)₈·4H₂O|인산염·터키석군|trc|5|2.68|v|없음|흰색|1.58-1.60|0.02|-|6ab8a8=청록|bot|O|5|90|tl
+에일라이트|Aheylite|Fe²⁺Al₆(PO₄)₄(OH)₈·4H₂O|인산염·터키석군|trc|5-5.5|2.84|v|없음|녹색|1.62-1.64|0.02|-|5a9a6a=담청녹|bot|O|5|90|tl
+고르케사이트|Gorceixite|BaAl₃(PO₄)(PO₃OH)(OH)₆|인산염|tri|6|3.1|v|불명확|흰색|1.62-1.63|0.01|-|d8c8a8=담갈|mas,rhb|Z|4|40|tl
+우드하우사이트|Woodhouseite|CaAl₃(PO₄)(SO₄)(OH)₆|인산황산염|tri|4.5|3.0|v|1방향 양호|흰색|1.64-1.65|0.01|-|f0e0d0=담분홍|rhb|A|5|80|tl
+힌스달라이트|Hinsdalite|PbAl₃(PO₄)(SO₄)(OH)₆|인산황산염|tri|4.5|3.65|v|1방향 완전|흰색|1.67-1.69|0.02|-|e0e0c0=담황녹|rhb,tab|O|5|60|tl
+킨토레아이트|Kintoreite|PbFe₃(PO₄)₂(OH,H₂O)₆|인산염|tri|4|4.3|v|1방향 양호|담황|1.94|-|-|d8a83a=황갈|rhb,bot|O|5|80|tl
+세그니타이트|Segnitite|PbFe₃H(AsO₄)₂(OH)₆|비산염|tri|4|4.6|v|1방향 양호|황색|1.96|-|-|d0a020=황갈|rhb,bot|O|5|80|tl
+켐리치타이트|Kemmlitzite|SrAl₃(AsO₄)(SO₄)(OH)₆|비산황산염|tri|5.5|3.6|v|불명확|흰색|1.70|-|-|e8e0c8=백황|rhb|O|5|100|tl
+듀세르타이트|Dussertite|BaFe₃(AsO₄)₂(OH)₅|비산염|tri|3.5|3.75|v|없음|녹백|1.87|-|-|9ab83a=녹황|rhb,bot|O|5|80|tl
+아르세노크란달라이트|Arsenocrandallite|CaAl₃(AsO₄)(AsO₃OH)(OH)₆|비산염|tri|5|3.25|v|불명확|흰색|1.63|-|-|a8d8d8=담청록|bot|O|5|80|tl
+아르세노고야자이트|Arsenogoyazite|SrAl₃(AsO₄)(AsO₃OH)(OH)₆|비산염|tri|4|3.6|v|불명확|흰색|1.66|-|-|e8e8d0=백색|rhb|O|5|80|tl
+클리노티롤라이트|Clinotyrolite|Ca₂Cu₉[(As,S)O₄]₄(OH)₁₀·10H₂O|비산염|mon|2|3.2|p|1방향 완전|녹청|1.70-1.73|0.03|-|4ab8b0=청록|fib,rose|O|5|80|tl
+파르나우아이트|Parnauite|Cu₉(AsO₄)₂(SO₄)(OH)₁₀·7H₂O|비산황산염|ort|2|3.1|v|1방향 완전|청녹|1.69-1.72|0.03|-|3aa8a8=청록|rose,fib|O|5|80|tl
+시아노크로이트|Cyanochroite|K₂Cu(SO₄)₂·6H₂O|황산염|mon|2-3|2.2|v|1방향 양호|담청|1.48-1.51|0.03|-|4a9ad8=하늘청|tab|F|5|60|tr soluble
+세룰레아이트|Ceruleite|Cu₂Al₇(AsO₄)₄(OH)₁₃·11.5H₂O|비산염|trc|5-6|2.7|e|없음|담청|1.60|-|-|4ab8e8=세룰리안블루*3@O|nod,mas|O|5|120|op
+레오강가이트|Leogangite|Cu₁₀(AsO₄)₄(SO₄)(OH)₆·8H₂O|비산황산염|mon|2|3.2|v|1방향 완전|청록|1.65-1.70|0.05|-|3aa8c8=청록|rose|O|5|140|tl
+스트라시미라이트|Strashimirite|Cu₈(AsO₄)₄(OH)₄·5H₂O|비산염|mon|2.5-3|3.8|s|1방향 완전|녹백|1.73-1.78|0.05|-|6ab88a=담녹|fib,bot|O|5|80|tl
+몰리브도메나이트|Molybdomenite|PbSeO₃|셀렌화광물|mon|3.5|7.1|a|1방향 완전|흰색|2.0-2.2|0.2|-|f0f0e8=무색-담녹|tab|O|5|160|tr
+칼코메나이트|Chalcomenite|CuSeO₃·2H₂O|셀렌화광물|ort|2-2.5|3.3|v|불명확|담청|1.71-1.73|0.02|-|3a8ad8=밝은청|acic,orp|O|5|140|tr
+클로로칼사이트|Chlorocalcite|KCaCl₃|할로겐화광물|ort|2.5-3|2.16|v|3방향 양호|흰색|1.52-1.53|0.01|-|f0e8f0=담자|cub|F|5|40|tr soluble
+에리스로시데라이트|Erythrosiderite|K₂FeCl₅·H₂O|할로겐화광물|ort|-|2.37|v|1방향 완전|적색|1.71-1.81|0.1|-|c02a1a=적색|tab|F|5|60|tr soluble
+크레메르사이트|Kremersite|(NH₄,K)₂FeCl₅·H₂O|할로겐화광물|ort|-|2.0|v|불명확|적색|1.71-1.80|0.09|-|b03a1a=루비적|oct|F|5|60|tr soluble
+염화암모늄석|Salammoniac|NH₄Cl|할로겐화광물|cub|1-2|1.53|v|불명확|흰색|1.64|-|-|f8f8f4=무색|den,cub|F|4|20|tr soluble
+몰리사이트|Molysite|FeCl₃|할로겐화광물|tri|-|2.9|v|불명확|황갈|-|-|-|c8501a=갈적|mas|F|5|40|tl soluble
+셀레스타인(청색)|Celestine (Blue Geode)|SrSO₄|황산염·중정석군|ort|3-3.5|3.97|v|1방향 완전|흰색|1.62-1.63|0.01|-|a8c8f0=천청색 정동*3@N|tab,druz|NL|3|60|tr fl:w/w
+중정석(장미)|Barite Rose|BaSO₄|황산염·중정석군|ort|3-3.5|4.48|v|1방향 완전|흰색|1.64-1.65|0.01|-|c8a078=모래장미*2@D|rose|D|3|30|op
+사막장미|Desert Rose|CaSO₄·2H₂O|황산염|mon|2|2.3|v|1방향 완전|흰색|1.52-1.53|0.01|-|d8b890=모래장미석고*2@D|rose|D|2|20|op
+셀레나이트|Selenite|CaSO₄·2H₂O|황산염|mon|2|2.31|p|1방향 완전|흰색|1.52-1.53|0.01|-|f8f8f4=투명 석고*2@W|blade,tab|WD|2|15|tr
+새틴스파|Satin Spar|CaSO₄·2H₂O|황산염|mon|2|2.31|s|1방향 완전|흰색|1.52-1.53|0.01|-|f4f2ec=견사석고*2@W|fib|W|2|10|tl chat
+알라바스터|Alabaster|CaSO₄·2H₂O|황산염|mon|2|2.3|e|없음|흰색|1.52|-|-|f0ece4=설화석고|mas|W|1|5|tl
+석고(제비꼬리)|Swallowtail Gypsum|CaSO₄·2H₂O|황산염|mon|2|2.31|v|1방향 완전|흰색|1.52-1.53|0.01|-|f0e8c8=제비꼬리 쌍정*3@WD|blade|WD|3|40|tr twin
+플루오라이트(블루존)|Blue John|CaF₂|할로겐화광물|cub|4|3.18|v|4방향 완전|흰색|1.434|-|0.007|5a3a7a=보라-황 줄무늬*5@L|mas,cub|L|4|150|tl band fl:v/-
+플루오라이트(일리노이)|Fluorite (Cave-in-Rock)|CaF₂|할로겐화광물|cub|4|3.18|v|4방향 완전|흰색|1.434|-|0.007|4a2a8a=암자색 육면체*4@L|cub|L|3|120|tr fl:b/-
+플루오라이트(초록)|Green Fluorite (Octahedral)|CaF₂|할로겐화광물|cub|4|3.18|v|4방향 완전|흰색|1.434|-|0.007|4ab85a=녹색 팔면체*3@H|oct|H|3|80|tr fl:b/-
+플루오라이트(분홍)|Pink Fluorite (Alpine)|CaF₂|할로겐화광물|cub|4|3.18|v|4방향 완전|흰색|1.434|-|0.007|f0a0b8=알프스 분홍*12@A|oct|A|5|900|tr fl:v/-
+레인보우플루오라이트|Rainbow Fluorite|CaF₂|할로겐화광물|cub|4|3.18|v|4방향 완전|흰색|1.434|-|0.007|7a5ac8=무지개 대상*3@H|cub,oct|H|3|60|tr band fl:b/-
+방연석(골격)|Skeletal Galena|PbS|황화광물|cub|2.5|7.6|m|3방향 완전|납회|-|-|-|8a8c90=호퍼 방연석*3@L|cub|L|4|80|op
+황철석(달러)|Pyrite Sun (Pyrite Dollar)|FeS₂|황화광물|cub|6-6.5|5.0|m|불명확|흑녹|-|-|-|c8a840=방사상 원반*4@L|sun|L|4|120|op
+황철석(정육면체)|Pyrite (Navajún Cubes)|FeS₂|황화광물|cub|6-6.5|5.0|m|불명확|흑녹|-|-|-|d8b848=완전 정육면체*5@M|cub|M|3|120|op
+황철석(팔면체)|Pyrite Octahedral|FeS₂|황화광물|cub|6-6.5|5.0|m|불명확|흑녹|-|-|-|d0b040=팔면체*3@H|oct|H|3|60|op
+황철석(오각12면)|Pyritohedral Pyrite|FeS₂|황화광물|cub|6-6.5|5.0|m|불명확|흑녹|-|-|-|d0b040=오각십이면체*3@H|pyr|H|3|60|op
+루비섬아연석|Ruby Blende|ZnS|황화광물|cub|3.5-4|4.05|a|6방향 완전|갈색|2.37|-|0.156|c03a1a=루비적 투명*6@L|tdp|L|4|200|tr fl:o/-
+클레이오페인|Cleiophane|ZnS|황화광물|cub|3.5-4|4.05|a|6방향 완전|흰색|2.37|-|0.156|f0e8b0=무색-담황 섬아연*5@L|tdp|L|5|300|tr fl:o/o
+마마타이트|Marmatite|(Zn,Fe)S|황화광물|cub|3.5-4|3.9|sm|6방향 완전|갈색|2.47|-|-|1e1a18=흑색 철섬아연|tdp,mas|HS|2|10|op
+진사(쌍정)|Cinnabar (Chinese Twin)|HgS|황화광물|tri|2-2.5|8.1|a|1방향 완전|적색|2.81-3.14|0.35|0.4|c0101e=선홍 관입쌍정*10@E|tab|E|5|600|tl toxic twin
+스티브나이트(일본)|Stibnite (Ichinokawa)|Sb₂S₃|황화광물|ort|2|4.63|m|1방향 완전|납회|-|-|-|9aa0a8=거대 검형 휘안석*8@E|blade,acic|E|5|500|op
+진주운모|Pearl Mica (Muscovite Books)|KAl₂(AlSi₃O₁₀)(OH)₂|규산염·운모군|mon|2.5-3|2.82|p|1방향 완전|흰색|1.55-1.60|0.04|-|d8d0b8=책 모양 운모*2@P|mica,hexp|P|2|20|tl
+별운모|Star Muscovite|KAl₂(AlSi₃O₁₀)(OH)₂|규산염·운모군|mon|2.5-3|2.82|p|1방향 완전|흰색|1.55-1.60|0.04|-|e0d8c0=별모양 쌍정*5@P|mica|P|4|90|tl twin
+쿤자이트|Kunzite|LiAlSi₂O₆+Mn|규산염·휘석군|mon|6.5-7|3.18|v|2방향 완전|흰색|1.66-1.68|0.015|0.017|e8a8d8=라일락핑크*5@P+Mn|blade,mono|P|3|200|tr fl:o/- dichro
+히데나이트|Hiddenite|LiAlSi₂O₆+Cr|규산염·휘석군|mon|6.5-7|3.18|v|2방향 완전|흰색|1.66-1.68|0.015|0.017|7ad87a=히데나이트녹*10@P+Cr|blade,mono|P|5|600|tr
+트리파이레인|Triphane|LiAlSi₂O₆|규산염·휘석군|mon|6.5-7|3.18|v|2방향 완전|흰색|1.66-1.68|0.015|0.017|f0e8a0=담황*3@P|blade|P|4|120|tr
+파라이바투어멀린|Paraíba Tourmaline|Na(Li,Al)₃Al₆(BO₃)₃Si₆O₁₈(OH)₄+Cu|규산염·전기석군|tri|7-7.5|3.06|v|불명확|흰색|1.62-1.64|0.018|0.017|1ad8d8=네온 파라이바*25@P+Cu|trp|P|5|4000|tr
+루벨라이트|Rubellite|Na(Li,Al)₃Al₆(BO₃)₃Si₆O₁₈(OH)₄+Mn|규산염·전기석군|tri|7-7.5|3.06|v|불명확|흰색|1.62-1.64|0.018|0.017|c8204a=루벨라이트 적*6@P+Mn|trp|P|3|300|tr
+인디콜라이트|Indicolite|Na(Li,Al)₃Al₆(BO₃)₃Si₆O₁₈(OH)₄+Fe|규산염·전기석군|tri|7-7.5|3.06|v|불명확|흰색|1.62-1.64|0.018|0.017|2a5ab8=인디고블루*6@P+Fe|trp|P|4|300|tr
+워터멜론투어멀린|Watermelon Tourmaline|Na(Li,Al)₃Al₆(BO₃)₃Si₆O₁₈(OH)₄|규산염·전기석군|tri|7-7.5|3.06|v|불명확|흰색|1.62-1.64|0.018|0.017|e04a6a=핑크 심 녹색 테*8@P|trp|P|4|400|tr zone
+베르델라이트|Verdelite|Na(Li,Al)₃Al₆(BO₃)₃Si₆O₁₈(OH)₄|규산염·전기석군|tri|7-7.5|3.06|v|불명확|흰색|1.62-1.64|0.018|0.017|3a8a4a=녹색 전기석*3@P|trp|P|3|120|tr
+아크로아이트|Achroite|Na(Li,Al)₃Al₆(BO₃)₃Si₆O₁₈(OH)₄|규산염·전기석군|tri|7-7.5|3.06|v|불명확|흰색|1.62-1.64|0.018|0.017|f4f4f0=무색 전기석*6@P|trp|P|5|300|tr
+탄자나이트|Tanzanite|Ca₂Al₃(SiO₄)(Si₂O₇)O(OH)+V|규산염·녹렴석군|ort|6.5-7|3.35|v|1방향 완전|흰색|1.69-1.70|0.009|0.021|4a3ab8=탄자나이트청자*12@M+V|orp,blade|M|4|900|tr dichro
+튤라이트|Thulite|Ca₂Al₃(SiO₄)(Si₂O₇)O(OH)+Mn|규산염·녹렴석군|ort|6.5|3.1|v|1방향 완전|흰색|1.69-1.70|0.01|-|e07a9a=로즈핑크*2@M+Mn|mas|M|3|30|tl
+아니올라이트|Anyolite (Ruby in Zoisite)|Ca₂Al₃(SiO₄)(Si₂O₇)O(OH)+Cr|규산염·녹렴석군|ort|6.5|3.2|v|1방향 완전|흰색|1.69|-|-|3a8a3a=녹색 속 루비반점*3@M|mas|M|3|50|op
+월장석|Moonstone|KAlSi₃O₈|규산염·장석군|mon|6-6.5|2.57|v|2방향 완전|흰색|1.518-1.526|0.006|0.012|e8eef8=청백 월광*6@P|mas,mono|PZ|3|120|tl adul
+무지개월장석|Rainbow Moonstone|(Na,Ca)AlSi₃O₈|규산염·사장석|trc|6-6.5|2.69|v|2방향 완전|흰색|1.56|-|-|f0f2f8=무지개 섬광*4@G|mas|G|3|60|tl labr
+스펙트롤라이트|Spectrolite|(Ca,Na)Al₁₋₂Si₃₋₂O₈|규산염·사장석|trc|6-6.5|2.7|v|2방향 완전|흰색|1.56-1.57|0.009|-|1e2a3a=흑 바탕 전색 유채*8@G|mas|G|4|200|op labr
+아마조나이트|Amazonite|KAlSi₃O₈+Pb|규산염·장석군|trc|6-6.5|2.56|v|2방향 완전|흰색|1.52-1.53|0.008|-|3ab8a0=아마존 청록*3@P+Pb|mono,mas|P|2|40|tl
+페리스테라이트|Peristerite|NaAlSi₃O₈|규산염·사장석|trc|6-6.5|2.62|v|2방향 완전|흰색|1.53-1.54|0.01|-|e8ecf4=비둘기 청광*3@P|mas|P|3|40|tl adul
+클리블란다이트|Cleavelandite|NaAlSi₃O₈|규산염·사장석|trc|6-6.5|2.62|v|2방향 완전|흰색|1.53-1.54|0.01|-|f8f8f4=판상 조장석*2@P|blade,rose|P|2|20|tl
+그래픽화강암|Graphic Granite|KAlSi₃O₈+SiO₂|규산염·장석군|mon|6|2.6|v|2방향 완전|흰색|1.52|-|-|e8d0b8=상형문자 장석*2@P|mas|P|2|15|op
+오르소클레이스(황색)|Yellow Orthoclase|KAlSi₃O₈+Fe|규산염·장석군|mon|6|2.56|v|2방향 완전|흰색|1.52-1.53|0.005|0.012|f0d040=마다가스카르 황*5@P+Fe|mono,mas|P|4|200|tr
+울렉사이트(TV석)|TV Stone (Ulexite)|NaCaB₅O₆(OH)₆·5H₂O|붕산염|trc|2.5|1.96|s|1방향 완전|흰색|1.49-1.52|0.03|-|f4f2ec=광섬유 TV석*3@W|fib|W|3|40|tl fiberoptic
+스타스푸르타이트|Boracite (Stassfurtite)|Mg₃B₇O₁₃Cl|붕산염|ort|7-7.5|2.95|v|없음|흰색|1.66-1.67|0.01|-|d0e8d8=담녹|mas,nod|W|4|60|tl
+힐가다이트|Hilgardite|Ca₂B₅O₉Cl·H₂O|붕산염|mon|5|2.7|v|1방향 완전|흰색|1.63-1.64|0.01|-|f4f4f0=무색|tab|W|5|80|tr
+피나키올라이트|Pinakiolite|Mg₂Mn³⁺O₂(BO₃)|붕산염|mon|6|3.9|m|1방향 양호|흑갈|-|-|-|1e1e1e=흑색|tab,acic|K|5|100|op
+워윅사이트|Warwickite|(Mg,Ti,Fe)₂O(BO₃)|붕산염|ort|3.5-4|3.35|sm|1방향 완전|청흑|-|-|-|3a2a22=암갈|acic,orp|K|5|60|op
+본세나이트|Vonsenite|Fe²⁺₂Fe³⁺O₂(BO₃)|붕산염|ort|5|4.2|m|없음|흑색|-|-|-|1a1a1c=흑색|acic,fib|S|5|60|op
+수안사이트|Suanite|Mg₂B₂O₅|붕산염|mon|5.5|2.9|s|1방향 완전|흰색|1.60-1.67|0.07|-|f4f4f0=백색|fib|K|5|60|tl
+사이벨라이트|Szaibélyite|MgBO₂(OH)|붕산염|mon|3-3.5|2.62|s|불명확|흰색|1.58-1.67|0.08|-|f4f2ea=백색|fib,nod|KW|4|30|tl
+사솔라이트|Sassolite|B(OH)₃|붕산염|trc|1|1.48|p|1방향 완전|흰색|1.34-1.46|0.12|-|f8f8f4=무색|tab,mica|F|5|30|tr soluble
+버카이트|Burkeite|Na₄(SO₄)(CO₃)|황산탄산염|ort|3.5|2.57|v|없음|흰색|1.45-1.49|0.04|-|f0ece0=백색|tab|W|5|40|tl soluble fizz
+레온나이트|Leonite|K₂Mg(SO₄)₂·4H₂O|황산염|mon|2.5-3|2.2|v|불명확|흰색|1.48-1.49|0.01|-|f4f2e8=무색|tab|W|5|40|tr soluble
+신제나이트|Syngenite|K₂Ca(SO₄)₂·H₂O|황산염|mon|2.5|2.6|v|1방향 완전|흰색|1.50-1.52|0.02|-|f4f4f0=무색|tab,blade|WF|5|40|tr
+아르카나이트|Arcanite|K₂SO₄|황산염|ort|2|2.66|v|1방향 양호|흰색|1.49-1.50|0.003|-|f4f4f0=무색|tab|F|5|40|tr soluble
+마스카냐이트|Mascagnite|(NH₄)₂SO₄|황산염|ort|2-2.5|1.77|v|1방향 양호|흰색|1.52-1.53|0.01|-|f4f2e8=백황|sta,mas|F|5|40|tl soluble
+멘도자이트|Mendozite|NaAl(SO₄)₂·11H₂O|황산염|mon|3|1.75|v|1방향 완전|흰색|1.45-1.46|0.01|-|f4f4f4=무색|fib|D|5|30|tr soluble
+로스타이트|Rostite|Al(SO₄)(OH)·5H₂O|황산염|ort|-|1.9|v|없음|흰색|1.48|-|-|f4f4f0=백색|mas|D|5|20|tl
+알루미노코퀴움바이트|Aluminocopiapite|Al₂/₃Fe₄(SO₄)₆(OH)₂·20H₂O|황산염|trc|2.5|2.1|p|1방향 완전|황색|1.53-1.58|0.05|-|e8d040=황금|tab|O|4|30|tl soluble
+파라코퀴움바이트|Paracoquimbite|Fe₂(SO₄)₃·9H₂O|황산염|tri|2.5|2.1|v|1방향 불량|흰색|1.55-1.60|0.05|-|c8a8d0=담자|hexp|O|5|60|tl soluble
+메타볼틴|Metavoltine|K₂Na₆Fe²⁺Fe³⁺₆O₂(SO₄)₁₂·18H₂O|황산염|tri|2.5|2.5|v|1방향 완전|황색|1.58-1.61|0.03|-|c8a030=황갈|tab|O|5|60|tl soluble
+부틀러라이트|Butlerite|FeSO₄(OH)·2H₂O|황산염|mon|2.5|2.55|v|1방향 완전|담황|1.60-1.75|0.15|-|e8a020=주황|oct|O|5|60|tl
+파라부틀러라이트|Parabutlerite|FeSO₄(OH)·2H₂O|황산염|ort|2.5|2.55|v|1방향 양호|담황|1.60-1.70|0.1|-|e89a30=호박|acic,orp|O|5|60|tl
+아마란타이트|Amarantite|Fe₂O(SO₄)₂·7H₂O|황산염|trc|2.5|2.2|v|1방향 완전|담황|1.52-1.63|0.11|-|c84a2a=아마란스적|acic,rose|D|5|80|tl
+호만나이트|Hohmannite|Fe₂O(SO₄)₂·8H₂O|황산염|trc|3|2.2|v|1방향 완전|담황|1.56-1.64|0.08|-|c0601e=적갈|acic|D|5|80|tl
+슬라비카이트|Slavíkite|NaMg₂Fe₅(SO₄)₇(OH)₆·33H₂O|황산염|tri|-|1.9|v|불명확|흰색|1.50-1.53|0.03|-|d8d040=황녹|tab|O|5|50|tl soluble
+페리나트라이트|Ferrinatrite|Na₃Fe(SO₄)₃·3H₂O|황산염|tri|2.5|2.55|v|1방향 완전|흰색|1.55-1.61|0.06|-|e0e0c8=담녹백|acic|D|5|50|tl soluble
+크라우사이트|Krausite|KFe(SO₄)₂·H₂O|황산염|mon|2.5|2.84|v|1방향 완전|흰색|1.59-1.66|0.07|-|c8c040=황녹|tab|D|5|60|tl
+크테나사이트|Ktenasite|(Cu,Zn)₅(SO₄)₂(OH)₆·6H₂O|황산염|mon|2-2.5|2.95|v|1방향 완전|담녹|1.58-1.63|0.05|-|4ab8a0=청록|tab,rose|O|5|90|tl
+나무와이트|Namuwite|Zn₄(SO₄)(OH)₆·4H₂O|황산염|tri|2|2.8|p|1방향 완전|흰색|1.57-1.58|0.01|-|9ad8c8=담청녹|tab,mica|O|5|60|tl
+우드워다이트|Woodwardite|Cu₄Al₂(SO₄)(OH)₁₂·2-4H₂O|황산염|tri|1|2.4|v|없음|담청|1.55|-|-|6ab8e8=하늘청|bot,sph|O|5|60|tl
+글라우코케르리나이트|Glaucocerinite|(Zn,Cu)₅Al₃(SO₄)₁.₅(OH)₁₆·9H₂O|황산염|tri|1|2.75|v|1방향 완전|흰색|1.55|-|-|6ab8d8=청록|bot|O|5|60|tl
+쿠프로스피넬|Cuprospinel|CuFe₂O₄|산화광물·첨정석군|cub|6.5|5.1|m|없음|흑색|-|-|-|1a1a1a=흑색|oct|F|5|90|op mag
+파라멜라코나이트|Paramelaconite|Cu⁺₂Cu²⁺₂O₃|산화광물|tet|4.5|6.0|a|없음|갈흑|-|-|-|2a1e1a=흑갈|tetp|O|5|200|op
+맥코넬라이트|Mcconnellite|CuCrO₂|산화광물|tri|5.5|5.6|sm|없음|흑색|-|-|-|1e1a18=흑색|tab|Z|5|200|op
+크로모스피넬|Chromian Spinel (Picotite)|(Mg,Fe)(Al,Cr)₂O₄|산화광물·첨정석군|cub|7.5-8|4.1|v|없음|갈색|1.75|-|-|5a3a1e=암갈|oct|U|4|30|op
+코발트스피넬|Cobalt Spinel|MgAl₂O₄+Co|산화광물·첨정석군|cub|7.5-8|3.6|v|없음|흰색|1.718|-|0.020|2a5ad8=코발트블루*18@K+Co|oct|K|5|2000|tr
+적색스피넬|Red Spinel (Burma)|MgAl₂O₄+Cr|산화광물·첨정석군|cub|7.5-8|3.6|v|없음|흰색|1.718|-|0.020|d01a3a=버마 적색*12@K+Cr|oct|KZ|4|1200|tr fl:r/r
+마헨게스피넬|Mahenge Spinel|MgAl₂O₄+Cr|산화광물·첨정석군|cub|7.5-8|3.6|v|없음|흰색|1.718|-|0.020|f02a8a=네온핑크*16@K+Cr|oct|K|5|1800|tr fl:r/r
+알렉산드라이트|Alexandrite|BeAl₂O₄+Cr|산화광물|ort|8.5|3.73|v|불명확|흰색|1.746-1.755|0.009|0.015|2a8a5a=녹색(백열등 적자)*20@M+Cr|tab,tric|MZ|5|3000|tr cc twin
+캐츠아이크리소베릴|Cymophane|BeAl₂O₄|산화광물|ort|8.5|3.73|v|불명확|흰색|1.746-1.755|0.009|0.015|d8b84a=꿀색 묘안*10@Z|tab|Z|5|1200|tl chat
+스타루비|Star Ruby|Al₂O₃+Cr+TiO₂|산화광물|tri|9|4.0|a|없음|흰색|1.76-1.77|0.008|0.018|b01a3a=육조성채 루비*14@KZ|hexp|KZ|5|2000|tl star
+스타사파이어|Star Sapphire|Al₂O₃+TiO₂|산화광물|tri|9|4.0|a|없음|흰색|1.76-1.77|0.008|0.018|3a4a8a=육조성채 청*12@Z|hexp|Z|5|1600|tl star
+에메리|Emery|Al₂O₃+Fe₃O₄|산화광물|tri|8|4.0|e|없음|흑회|-|-|-|2a2a2c=흑회 연마석|mas|M|2|5|op
+타이거아이언|Tiger Iron|Fe₂O₃+SiO₂|산화광물|tri|6.5|4.5|m|없음|적갈|-|-|-|5a2a1a=호랑이철 줄무늬*3@I|mas|I|3|30|op band
+스페큘라라이트|Specularite|Fe₂O₃|산화광물|tri|5.5-6.5|5.26|m|없음|적갈|-|-|-|4a4a50=거울 반짝 적철|mica,mas|IH|2|15|op
+철장미|Iron Rose (Hematite)|Fe₂O₃|산화광물|tri|5.5-6.5|5.26|m|없음|적갈|-|-|-|3a3a40=적철 장미*6@A|rose|A|4|300|op
+신장상적철석|Kidney Ore (Hematite)|Fe₂O₃|산화광물|tri|5.5-6.5|5.0|sm|없음|적갈|-|-|-|4a2a28=신장상 적철*2@O|bot|O|2|15|op
+마르타이트|Martite|Fe₂O₃|산화광물|tri|6|5.2|m|없음|적갈|-|-|-|2a2224=자철 가상 적철|oct|I|3|15|op
+아이리스적철|Iris Hematite|Fe₂O₃|산화광물|tri|5.5-6.5|5.26|m|없음|적갈|-|-|-|4a4a6a=무지개 훈색*6@I|mas,bot|I|4|120|op iris
+투르가이트|Turgite|Fe₂O₃·nH₂O|산화·수산화광물|amo|5-6|4.3|sm|없음|적갈|-|-|-|4a2018=흑적|bot|O|3|10|op
+아스트로필라이트(별)|Astrophyllite Star|K₂NaFe₇Ti₂Si₈O₂₈(OH)₄F|규산염·층상|trc|3|3.3|sm|1방향 완전|금갈|1.68-1.73|0.05|-|c89a3a=방사 금청동*5@Y|rose,blade|Y|4|150|tl
+에지리나이트(침상)|Aegirine (Mt Malosa)|NaFeSi₂O₆|규산염·휘석군|mon|6|3.5|v|2방향 양호|담황|1.75-1.84|0.05|-|1e2018=흑녹 장주*4@Y|mono,acic|Y|4|90|op
+스모키쿼츠(말로사)|Smoky Quartz with Aegirine|SiO₂|규산염·석영군|tri|7|2.65|v|없음|흰색|1.544-1.553|0.009|0.013|5a4a3a=연수정+에지린*5@Y|qtz|Y|4|180|tl
+샤파이트|Sharpite|Ca(UO₂)₆(CO₃)₅(OH)₄·6H₂O|탄산염(우라닐)|ort|2.5|3.3|v|1방향 양호|녹황|1.63-1.72|0.09|-|b8d040=황녹|fib,bot|O|5|160|tl rad fl:g/g
+베일리아이트|Bayleyite|Mg₂(UO₂)(CO₃)₃·18H₂O|탄산염(우라닐)|mon|2-2.5|2.05|v|없음|담황|1.45-1.51|0.06|-|e8e050=황색|acic|D|5|120|tl rad fl:g/g soluble
+그림셀라이트|Grimselite|K₃Na(UO₂)(CO₃)₃·H₂O|탄산염(우라닐)|hex|2-2.5|3.3|v|없음|담황|1.51-1.61|0.1|-|f0e040=황색|tab|D|5|160|tl rad fl:g/g
+체이카이트|Čejkaite|Na₄(UO₂)(CO₃)₃|탄산염(우라닐)|trc|-|3.67|v|없음|담황|1.51-1.60|0.09|-|e8e060=황색|tab|D|5|160|tl rad fl:g/g
+스와르차이트|Swartzite|CaMg(UO₂)(CO₃)₃·12H₂O|탄산염(우라닐)|mon|-|2.3|v|없음|녹색|1.47-1.54|0.07|-|9ad840=황녹|tab|D|5|140|tl rad fl:g/g
+엔들리카이트|Vanadinite (Endlichite)|Pb₅(VO₄,AsO₄)₃Cl|바나듐산염·인회석군|hex|3|6.9|a|없음|흰색|2.25-2.35|0.06|-|e8a020=황금 엔들리카이트*3@O|hexp,barrel|O|4|80|tl
+산타페이트|Santafeite|Na₂(Mn,Ca,Sr)₆Mn₃(VO₄)₆(OH)₆·3H₂O|바나듐산염|ort|3|4.0|v|1방향 양호|흑갈|1.81-1.88|0.07|-|2a1e1a=흑색|fib|O|5|90|tl
+멜라노바나다이트|Melanovanadite|CaV₄O₁₀·5H₂O|바나듐산염|trc|2.5|2.5|sm|1방향 완전|적갈|-|-|-|1e1a20=흑색|acic,fib|D|5|80|op
+코르부사이트|Corvusite|(Na,Ca,K)V₈O₂₀·4H₂O|바나듐산염|mon|2.5-3|2.8|sm|없음|흑갈|-|-|-|2a2a3a=청흑|mas|D|5|60|op
+그랜차이트|Grantsite|Na₄CaV⁴⁺₂V⁵⁺₁₀O₃₂·8H₂O|바나듐산염|mon|-|2.94|sm|1방향 양호|녹갈|-|-|-|3a3a2a=올리브흑|fib|D|5|80|op
+라우바이트|Rauvite|Ca(UO₂)₂V₁₀O₂₈·16H₂O|바나듐산염(우라닐)|amo|-|2.9|e|없음|자흑|-|-|-|4a2a3a=자흑|mas|D|5|120|op rad
+메타티유야무나이트|Metatyuyamunite|Ca(UO₂)₂(VO₄)₂·3H₂O|바나듐산염(우라닐)|ort|2-3|4.3|e|1방향 완전|황색|1.67-1.89|0.22|-|e8d020=카나리아황|mas,tab|D|4|80|tl rad
+스타이게라이트|Steigerite|AlVO₄·3H₂O|바나듐산염|mon|-|2.5|g|없음|황색|1.71-1.74|0.03|-|e0c830=카나리아황|mas|D|5|80|op
+페르바나이트|Fervanite|Fe₄(VO₄)₄·5H₂O|바나듐산염|mon|-|3.3|g|없음|금갈|-|-|-|b8822a=황금갈|fib|D|5|80|tl
+심플로타이트|Simplotite|CaV₄O₉·5H₂O|바나듐산염|mon|1|2.6|v|1방향 완전|녹색|1.70-1.78|0.08|-|3a7a3a=암녹|tab|D|5|80|tl
+하겐도르파이트|Hagendorfite|NaCaMn(Fe,Mn)₂(PO₄)₃|인산염|mon|3.5|3.7|g|1방향 양호|흑녹|1.71-1.73|0.02|-|2a2a22=흑녹|mas|P|5|50|op
+알루오다이트|Alluaudite|NaCaFe(Mn,Fe,Mg)₂(PO₄)₃|인산염|mon|5-5.5|3.5|g|1방향 양호|갈황|1.79-1.83|0.04|-|5a3a1e=갈흑|mas|P|4|40|op
+바르보사라이트|Barbosalite|Fe²⁺Fe³⁺₂(PO₄)₂(OH)₂|인산염|mon|5.5-6|3.6|sm|불명확|녹흑|1.77-1.83|0.06|-|1e2a22=흑녹|mas|P|5|50|op
+프론델라이트|Frondelite|MnFe₄(PO₄)₃(OH)₅|인산염|ort|4.5|3.4|sm|1방향 양호|갈황|1.86-1.89|0.03|-|4a2a1a=적갈|bot,fib|P|4|40|op
+라우브마나이트|Laubmannite|(Fe²⁺,Fe³⁺)₉(PO₄)₄(OH)₁₂|인산염|ort|3.5-4|3.3|s|없음|황갈|1.83-1.88|0.05|-|5a7a3a=녹갈|bot,fib|O|5|40|op
+디아도카이트|Diadochite|Fe₂(PO₄)(SO₄)(OH)·6H₂O|인산황산염|trc|3-4|2.2|r|없음|흰색|1.62-1.68|0.06|-|c8a040=황갈|sta,bot|O|4|20|tl
+피트시크라이트|Pitticite|Fe₂(AsO₄)(SO₄)(OH)·nH₂O|비산황산염|amo|2-3|2.5|r|없음|흰색|1.64|-|-|a84a1a=적갈|mas,sta|O|4|20|tl
+지카이트|Zýkaite|Fe₄(AsO₄)₃(SO₄)(OH)·15H₂O|비산황산염|ort|-|2.5|e|없음|흰색|1.66|-|-|e8e8c8=회백|nod|O|5|30|op
+부코프스카이트|Bukovskýite|Fe₂(AsO₄)(SO₄)(OH)·9H₂O|비산황산염|trc|1-2|2.35|e|없음|흰색|1.58-1.62|0.04|-|c8c0a0=회황|nod,fib|O|4|20|op
+칸카이트|Kaňkite|FeAsO₄·3.5H₂O|비산염|mon|2|2.7|v|불명확|흰색|1.64-1.66|0.02|-|d8d868=황녹|bot|O|5|30|tl
+파라스코로다이트|Parascorodite|FeAsO₄·2H₂O|비산염|hex|1|3.2|e|없음|흰색|1.75|-|-|e8e8d8=백색|mas|O|5|40|op
+유코나이트|Yukonite|Ca₂Fe₃(AsO₄)₄(OH)·12H₂O|비산염|amo|2-3|2.8|r|없음|갈색|1.75|-|-|5a3a1e=갈흑|nod|O|5|40|op
+아르세노브라케부샤이트|Arsenbrackebuschite|Pb₂(Fe,Zn)(AsO₄)₂(OH,H₂O)|비산염|mon|4.5|6.5|r|없음|황색|1.95-2.04|0.09|-|e8c040=꿀황|tab|O|5|120|tl
+베르그슬라가이트|Bergslagite|CaBe(AsO₄)(OH)|비산염|mon|5|3.5|v|불명확|흰색|1.70-1.72|0.02|-|f4f4f0=무색|tab|S|5|120|tr
+개리앤셀라이트|Garyansellite|Mg₂Fe(PO₄)₂(OH)·1.5H₂O|인산염|ort|4|2.9|v|불명확|담갈|1.65-1.68|0.03|-|8a6a3a=갈색|tab|P|5|120|tl
+배이뤼네나이트|Väyrynenite|MnBe(PO₄)(OH,F)|인산염|mon|5|3.2|v|1방향 완전|흰색|1.64-1.67|0.03|-|e8a0a0=장미분홍|orp,tab|P|5|160|tl
+헐버타이트|Hurlbutite|CaBe₂(PO₄)₂|인산염|mon|6|2.88|v|없음|흰색|1.59-1.60|0.01|-|f4f4f0=무색-담녹|orp|P|5|140|tr
+에른스타이트|Ernstite|(Mn,Fe)Al(PO₄)(OH,O)·H₂O|인산염|mon|4.5|3.1|v|1방향 양호|담황|1.65-1.68|0.03|-|c8a060=황갈|orp|P|5|80|tl
+고르도나이트|Gordonite|MgAl₂(PO₄)₂(OH)₂·8H₂O|인산염|trc|3.5|2.23|v|1방향 완전|흰색|1.53-1.55|0.02|-|f0f0ec=무색|tab,rose|O|5|60|tr
+몬트고메리라이트|Montgomeryite|Ca₄MgAl₄(PO₄)₆(OH)₄·12H₂O|인산염|mon|4|2.53|v|1방향 완전|흰색|1.57-1.58|0.01|-|9ad87a=사과녹|tab|O|5|90|tl
+오버라이트|Overite|CaMgAl(PO₄)₂(OH)·4H₂O|인산염|ort|3.5-4|2.53|v|1방향 양호|흰색|1.57-1.58|0.01|-|9ad8a0=담녹|tab|O|5|80|tl
+콜베카이트|Kolbeckite|ScPO₄·2H₂O|인산염|mon|3.5-4.5|2.4|v|1방향 양호|흰색|1.53-1.55|0.02|-|5aa8d8=하늘청|bot,tab|H|5|160|tl
+레너라이트|Lehnerite|Mn(UO₂)₂(PO₄)₂·8H₂O|인산염(우라닐)|mon|2-3|3.5|p|1방향 완전|담황|1.55-1.58|0.03|-|e0d070=황동색|tab|P|5|120|tl rad
+`;
+
 // ================= MINERAL DATABASE =================
 // fields: ko|en|formula|class/group|system|H|SG|luster|cleavage|streak|RI|biref|disp|colors|habits|envs|rarity|price|flags
 // colors: hex=name[*mult][@ENVS][+Elem]   envs codes see ENV
@@ -914,7 +1338,7 @@ const LUS={v:'유리광택',a:'금강광택',m:'금속광택',sm:'아금속광�
 const SYS={cub:'등축정계',tet:'정방정계',hex:'육방정계',tri:'삼방정계',ort:'사방정계',mon:'단사정계',trc:'삼사정계',amo:'비정질'};
 const MINERALS=[];
 const _seenEn=new Set();
-for(const line of (MDB_RAW+'\n'+MDB_RAW2+'\n'+MDB_RAW3+'\n'+MDB_RAW4).trim().split('\n')){
+for(const line of (MDB_RAW+'\n'+MDB_RAW2+'\n'+MDB_RAW3+'\n'+MDB_RAW4+'\n'+MDB_RAW5).trim().split('\n')){
   const f=line.split('|');if(f.length<19||_seenEn.has(f[1]))continue;_seenEn.add(f[1]);
   const ko=f[0].replace(/….*$/,'').replace(/\s+$/,'');
   const [hlo,hhi]=f[5].split('-').map(Number);
@@ -1014,6 +1438,32 @@ function polymorphPick(group,T,P,rnd){
 }
 // mineral associations: paragenesis spots (which grow together)
 const ASSOC={Quartz:['Pyrite','Calcite','Fluorite','Hematite','Chlorite (Clinochlore)','Rutile','Muscovite','Galena','Sphalerite'],Fluorite:['Quartz','Calcite','Barite','Galena','Sphalerite'],Calcite:['Quartz','Fluorite','Pyrite','Sphalerite','Galena','Dolomite'],Azurite:['Malachite','Cerussite','Goethite'],Malachite:['Azurite','Chrysocolla','Cuprite'],Elbaite:['Quartz','Albite','Lepidolite','Microcline'],Beryl:['Quartz','Muscovite','Albite','Microcline','Schorl'],Pyrite:['Quartz','Calcite','Chalcopyrite','Galena','Sphalerite'],Wulfenite:['Mimetite','Cerussite','Goethite'],Apophyllite:['Stilbite','Heulandite','Calcite'],Stilbite:['Apophyllite','Calcite','Quartz'],'Corundum':['Phlogopite','Spinel','Calcite'],Spinel:['Calcite','Phlogopite','Corundum'],Topaz:['Quartz','Microcline','Albite','Muscovite'],Rhodochrosite:['Quartz','Pyrite','Fluorite','Tetrahedrite'],Galena:['Sphalerite','Calcite','Fluorite','Quartz'],Smithsonite:['Hemimorphite','Calcite'],Cavansite:['Stilbite','Heulandite'],Vanadinite:['Barite','Goethite'],Diamond:['Pyrope','Olivine (Forsterite)','Diopside']};
+
+// ================= NEW BIOMES (geological provinces) — only appear in newly explored ground =================
+// The original 24 provinces keep their exact placement (PROV_OLD); new ones replace some regions only far from
+// the starting area and never on claimed land, so ground people already know does not change.
+const PROV_OLD=PROV.length;
+PROV.push(
+ {k:'tundra',ko:'툰드라 영구동토',col:'#c8d0c8',envs:'MGZ',rocks:['Gneiss','Granite','Quartzite','Conglomerate'],el:'Fe,Ti,Cr',T:-5,P:0.1,water:0.45,nb:1},
+ {k:'canyon',ko:'붉은 협곡 메사',col:'#b8603a',envs:'DOL',rocks:['Sandstone','Sandstone','Shale','Conglomerate','Limestone'],el:'Cu,Fe,V,Mn',T:30,P:0.1,water:0.05,nb:1},
+ {k:'lavafield',ko:'흑요석 용암원',col:'#2a2a2e',envs:'RVF',rocks:['Obsidian rock','Basalt','Rhyolite','Tuff'],el:'Fe,Cu,Mn',T:800,P:0.1,water:0.05,nb:1},
+ {k:'salar',ko:'리튬 소금호수',col:'#f4f0ea',envs:'WD',rocks:['Rock Salt','Gypsum rock','Shale'],el:'Li,B,Fe',T:20,P:0.1,water:0.15,nb:1},
+ {k:'laterite',ko:'열대 라테라이트 밀림',col:'#7a3a22',envs:'OZU',rocks:['Gossan','Serpentinite','Shale','Sandstone'],el:'Ni,Co,Fe,Cr,Mn',T:28,P:0.1,water:0.8,nb:1},
+ {k:'fjord',ko:'빙하 협만',col:'#7a8a9a',envs:'MAP',rocks:['Gneiss','Gneiss','Schist','Granite','Pegmatite'],el:'Fe,Ti,Mn',T:600,P:6,water:0.6,nb:1},
+ {k:'sinter',ko:'지열 온천 대지',col:'#e8d8b0',envs:'EFN',rocks:['Travertine','Rhyolite','Tuff','Chert'],el:'Fe,Cu,Mn',T:150,P:0.05,water:0.5,nb:1},
+ {k:'crater',ko:'운석 충돌구',col:'#6a6058',envs:'UMR',rocks:['Volcanic Breccia','Breccia','Gneiss','Granite'],el:'Fe,Cr,Ti',T:900,P:20,water:0.2,nb:1},
+ {k:'badlands',ko:'침식 악지',col:'#a88a6a',envs:'DWL',rocks:['Shale','Shale','Sandstone','Gypsum rock'],el:'Fe,Mn,V',T:25,P:0.1,water:0.08,nb:1},
+ {k:'reef',ko:'화석 산호초 석회대',col:'#e8dcc0',envs:'LNO',rocks:['Limestone','Limestone','Dolostone','Chert'],el:'Fe,Co,Mn',T:40,P:0.2,water:0.55,nb:1},
+ {k:'ophiolite',ko:'오피올라이트 해양지각',col:'#3a5a50',envs:'UXH',rocks:['Serpentinite','Gabbro','Basalt','Peridotite'],el:'Cr,Ni,Cu,Co',T:450,P:4,water:0.3,nb:1},
+ {k:'greisen',ko:'그라이젠 주석광상',col:'#b0a8a0',envs:'PGH',rocks:['Granite','Vein Quartz','Pegmatite','Hornfels'],el:'Li,B,Fe,Mn',T:450,P:2,water:0.25,nb:1});
+const PROV_NEW=PROV.length-PROV_OLD;const BIOME_R0=20;// chunks from the origin that always keep the original map
+// which provinces a region seed becomes. Old regions keep the exact original roll.
+function bioFrozen(){if(typeof SAVE==='undefined'||!SAVE)return null;if(!SAVE.bioFrozen){const L=Object.assign({},SAVE.lands||{},(typeof NET!=='undefined'&&NET.lands)||{});SAVE.bioFrozen=Object.keys(L);const add=(x,z)=>{if(isFinite(x)&&isFinite(z))SAVE.bioFrozen.push(Math.floor(x/64)+','+Math.floor(z/64))};if(SAVE.pos)add(SAVE.pos[0],SAVE.pos[2]);if(SAVE.spawn)add(SAVE.spawn[0],SAVE.spawn[2]);for(const s of SAVE.structs||[])add(s.x,s.z)}if(!bioFrozen.set||bioFrozen.n!==SAVE.bioFrozen.length){const Sx=new Set();for(const k of SAVE.bioFrozen){const[a,b]=k.split(',').map(Number);const rx=Math.floor(a/3),rz=Math.floor(b/3);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)Sx.add((rx+dx)+','+(rz+dz))}bioFrozen.set=Sx;bioFrozen.n=SAVE.bioFrozen.length}return bioFrozen.set}
+function bioPick(X,Z,cx,cz){const old=Math.floor(hash2(X*7+3,Z*13+1,WSEED+11)*PROV_OLD);
+ const sx=X*3+1.5,sz=Z*3+1.5;if(Math.max(Math.abs(sx),Math.abs(sz))<BIOME_R0)return old;
+ const F=bioFrozen();if(F&&F.has(X+','+Z))return old;
+ if(hash2(X*11+5,Z*17+3,WSEED+303)<0.45)return old;
+ return PROV_OLD+Math.floor(hash2(X*13+7,Z*5+2,WSEED+404)*PROV_NEW)}
 
 // ================= CRYSTAL GEOMETRY (half-space intersection) =================
 const D2R=Math.PI/180;
@@ -1604,7 +2054,7 @@ const provCache=new Map();
 function provinceIdx(cx,cz){const k=cx+','+cz;let v=provCache.get(k);if(v!==undefined)return v;
  if(Math.abs(cx)<=0&&Math.abs(cz)<=0){provCache.set(k,PROVIDX.alluvial);return PROVIDX.alluvial}
  const R=3;const rx=Math.floor(cx/R),rz=Math.floor(cz/R);let best=1e9,bi=0;
- for(let oz=-1;oz<=1;oz++)for(let ox=-1;ox<=1;ox++){const X=rx+ox,Z=rz+oz;const px=(X+0.15+hash2(X,Z,WSEED)*0.7)*R,pz=(Z+0.15+hash2(Z,X,WSEED+5)*0.7)*R;const d=(px-cx-0.5)**2+(pz-cz-0.5)**2+hash2(cx,cz,WSEED+77)*0.9;if(d<best){best=d;bi=Math.floor(hash2(X*7+3,Z*13+1,WSEED+11)*PROV.length)}}
+ for(let oz=-1;oz<=1;oz++)for(let ox=-1;ox<=1;ox++){const X=rx+ox,Z=rz+oz;const px=(X+0.15+hash2(X,Z,WSEED)*0.7)*R,pz=(Z+0.15+hash2(Z,X,WSEED+5)*0.7)*R;const d=(px-cx-0.5)**2+(pz-cz-0.5)**2+hash2(cx,cz,WSEED+77)*0.9;if(d<best){best=d;bi=bioPick(X,Z,cx,cz)}}
  // rivers favour alluvial plains
  if(riverVal((cx+.5)*CH,(cz+.5)*CH)<0.03&&hash2(cx,cz,WSEED+3)<0.5)bi=PROVIDX.alluvial;
  provCache.set(k,bi);return bi}
@@ -3602,7 +4052,7 @@ function dividendTick(){const day=Math.floor(Date.now()/EDAY);if(SAVE.divDay===u
 // ---------- achievements ----------
 function bankRefund(){if(SAVE.bank){const v=Math.round((SAVE.bank.dep||0)-(SAVE.bank.loan||0));delete SAVE.bank;if(v){SAVE.money+=v;toast(`은행 기능이 없어져 예금·대출을 정산했습니다 (${v>=0?'+':''}${fmtMoney(v)})`,1)}}delete SAVE.dex}
 const ACH=[
- ['rich1','자산 1억 원',s=>s.money>=1e8,0],['rich10','자산 10억 원',s=>s.money>=1e9,0],['land1','첫 토지',s=>s.lands>=1,300000],['land5','광구 5곳 보유',s=>s.lands>=5,5000000],
+ ['rich1','자산 1억 원',s=>s.money>=1e8,0],['rich10','자산 10억 원',s=>s.money>=1e9,0],['rich100','자산 100억 원',s=>s.money>=1e10,0],['land1','첫 토지',s=>s.lands>=1,300000],['land5','광구 5곳 보유',s=>s.lands>=5,5000000],
  ['crew','광부 고용',s=>s.crew>0,1000000],['ctr10','의뢰 10건 완료',s=>s.ctr>=10,2000000],['ctr50','의뢰 50건 완료',s=>s.ctr>=50,10000000],['auc10m','경매 1천만 원 낙찰',s=>s.auc>=1e7,1000000],
  ['gem','첫 보석 연마',s=>s.gem,500000],['geode','정동 개봉',s=>s.geode,300000],['fluo5','형광 광물 5종 보유',s=>s.fluo>=5,800000],['meteor','운석 발견',s=>s.meteor,2000000],['show1','품평회 우승',s=>s.show1,0],['rep4','칭호: 큐레이터',s=>s.rep>=450,3000000]];
 function achStats(){const st=SAVE.stat||{};const own=new Set(SAVE.inv.filter(g=>g.ident).map(g=>g.sp));return{money:SAVE.money,lands:Object.values(NET.on?NET.lands:SAVE.lands).filter(l=>l.owner===ME()).length,crew:Object.keys(SAVE.crew||{}).length,ctr:st.ctr||0,auc:st.aucMax||0,
@@ -3742,7 +4192,10 @@ function panHarvest(){const left=PAN.parts.filter(p=>!p.lost&&!p.trapped);const 
  const rec=PAN.swirled?0.95:0.75;const got=+(dust*rec).toFixed(2);if(got>0){SAVE.goldDust=+((SAVE.goldDust||0)+got).toFixed(2)}
  for(const f of nug){const g=genSpecimen({r,prov:info.p,env:'Z',method:'pan',T:20,P:0.1,el:info.el,force:MBY.Gold,loc:PAN.spot});if(!g)continue;g.habit='nug';g.worn=1;g.mx=-1;g.size=+clamp(10*Math.cbrt(f.mg/1000/19.3)*1.7,1.5,30).toFixed(1);delete g.dirt;out.push(g)}
  // gem / heavy-mineral grains: only the odd grain is big enough to keep as a specimen
- const hv=left.filter(p=>p.kind==='h'&&p.sz>=2.6);for(const p of hv.slice(0,2)){if(r()>0.3)continue;const g=genSpecimen({r,prov:info.p,env:'Z',method:'pan',T:20,P:0.1,el:info.el,force:p.m,loc:PAN.spot});if(!g)continue;g.size=+clamp(p.sz*(0.8+r()*0.8),1.5,9).toFixed(1);out.push(g)}
+ // every heavy grain still in the pan is picked up: bigger grains one by one, the tiny ones of each mineral together in one vial
+ {const hv=left.filter(p=>p.kind==='h'&&p.m).sort((a,b)=>b.sz-a.sz);const small={};let singles=0;
+  for(const p of hv){if(p.sz>=1.6&&singles<14){const g=genSpecimen({r,prov:info.p,env:'Z',method:'pan',T:20,P:0.1,el:info.el,force:p.m,loc:PAN.spot});if(!g)continue;g.size=+clamp(p.sz*(0.8+r()*0.8),1.5,9).toFixed(1);g.mx=-1;delete g.dirt;out.push(g);singles++}else(small[p.m.id]=small[p.m.id]||[]).push(p)}
+  for(const id in small){const L=small[id];const m=MINERALS[id];const g=genSpecimen({r,prov:info.p,env:'Z',method:'pan',T:20,P:0.1,el:info.el,force:m,loc:PAN.spot});if(!g)continue;g.size=+clamp(Math.max(...L.map(p=>p.sz))*1.1,1.2,6).toFixed(1);g.mx=-1;delete g.dirt;g.grains=L.length;if(L.length>1)g.name=`${m.ko} 알갱이 ${L.length}개`;out.push(g)}}
  const mag=left.filter(p=>p.kind==='mag').length+(PAN.magOut||0);if(mag>20){SAVE.ores.push({ore:'Magnetite',kg:+(mag*0.002).toFixed(3),grade:0.9})}
  for(const g of out){try{discRoll(g)}catch(e){console.warn(e)}SAVE.inv.push(g)}matAdd('sand',1);
  const colours=au.length;const val=Math.round(got/1000*METAL.Au.p*evMetal('Au'));
@@ -5472,7 +5925,7 @@ function novName(g){if(!g||!g.nov)return null;const n=novList().find(x=>x.code==
 // ---------- legend conditions (derived from the world seed + month; nobody is told what they are) ----------
 const LEG_A=['심연의','태초의','붉은 달의','잠든 용의','별이 떨어진','침묵하는','불타는','얼어붙은','황혼의','천둥의','잊혀진','왕의','유령의','새벽의','검은 해의','바다 밑의'];
 const LEG_N=['왕관','심장','눈물','눈','왕좌','등불','비늘','성배','씨앗','파편','별','종','심장석','뿔','날개','거울'];
-function legendCond(mo){const r=mulberry(hashStr((SAVE.seed||'jigak')+'|legend|'+mo));const prov=Math.floor(r()*PROV.length);const method=pick(r,['surface','pan','mine','boulder']);const win=Math.floor(r()*4);return{prov,method,win,title:`${pick(r,LEG_A)} ${pick(r,LEG_N)}`}}
+function legendCond(mo){const r=mulberry(hashStr((SAVE.seed||'jigak')+'|legend|'+mo));const prov=Math.floor(r()*PROV_OLD);const method=pick(r,['surface','pan','mine','boulder']);const win=Math.floor(r()*4);return{prov,method,win,title:`${pick(r,LEG_A)} ${pick(r,LEG_N)}`}}
 function curProvIdx(){if(MODE==='mine'&&MINE.land){const m=/^(-?\d+),(-?\d+)$/.exec(MINE.land);if(m)return provinceIdx(+m[1],+m[2]);return -1}const[cx,cz]=PL.chunk();return provinceIdx(cx,cz)}
 function curMethod(g){if(MODE==='mine')return MINE.ill||/^(cave|exp):/.test(MINE.land||'')?'cave':'mine';if(g.method==='pan')return 'pan';if(g.method==='mine')return 'boulder';return 'surface'}
 function legendCondHtml(C){const pv=(PROV[C.prov]||{}).ko||'?';const mt={surface:'노면 탐사 (땅에서 줍기)',pan:'사금 패닝',mine:'갱도 채굴',boulder:'망치로 바위·노두 깨기'}[C.method]||C.method;const W=['새벽~아침 03–09시','낮 09–15시','오후~저녁 15–21시','밤 21–03시'][C.win];
@@ -5896,6 +6349,11 @@ addEventListener('keydown',e=>{if(document.activeElement&&['INPUT','SELECT','TEX
  if(e.code==='KeyV'&&!e.repeat){if(MODE!=='world')return toast('지상에서만 부를 수 있습니다');if(!SAVE.moto)return toast('오토바이가 없습니다. 상점(B)에서 구매하세요');if(MOTO.riding)return;if(PL.carry)return toast('대형 표본을 든 채로는 탈 수 없습니다');motoBring();sfxSafe('dig');toast('🏍 오토바이를 불렀습니다 — E로 탑승');return}
  if(e.code==='Equal'||e.code==='NumpadAdd'||e.code==='PageUp'){INP.dist=clamp(INP.dist*0.85,1.6,40);e.preventDefault()}
  if(e.code==='Minus'||e.code==='NumpadSubtract'||e.code==='PageDown'){INP.dist=clamp(INP.dist*1.18,1.6,40);e.preventDefault()}});
+// solid geyserite cone: the steaming sinter mound around the vent blocks walking (players can't stroll through it any more)
+{const _gb2=SITE_BUILD.geyser;SITE_BUILD.geyser=function(S){_gb2(S);try{const fl=mulberry(hashStr(S.id))();const vx=Math.cos(fl+Math.PI)*4.2,vz=Math.sin(fl+Math.PI)*4.2;S.col=(S.col||[]).filter(c=>!c.gey);
+ const cx=S.x+vx,cz=S.z+vz;S.col.push({x:cx,z:cz,r:1.75,gey:1});// main dome
+ // three lobes so the irregular rim is covered without a perfectly round wall
+ for(let i=0;i<3;i++){const a=fl+i*2.09;S.col.push({x:cx+Math.cos(a)*0.9,z:cz+Math.sin(a)*0.9,r:1.15,gey:1})}}catch(e){console.warn('geyser col',e)}}}
 
 // ================= DRAG-LINE CUTTING (gem facet tab + trim saw) =================
 // Draw a line across the screen: a plane through that line (along the view direction) slices off
@@ -6562,6 +7020,196 @@ setInterval(()=>{if(GTAO&&GTAO.enabled&&renderPass){if(GTAO.scene!==renderPass.s
  const o0=document.createElement('option');o0.value='0';o0.textContent='매우 낮음 (저사양 · 배터리 절약)';q.insertBefore(o0,q.firstChild);
  const o4=document.createElement('option');o4.value='4';o4.textContent='매우 높음 (고사양 · 앰비언트 오클루전)';q.appendChild(o4);q.value=String(OPT.q);
  const tip=document.createElement('div');tip.style.cssText='font-size:11.5px;color:var(--mut);margin:2px 0 6px';const upd=()=>{tip.textContent={0:'해상도 0.7배 · 그림자·블룸·구름 끔 · 시야 축소 · 풀 최소 — 휴대폰·저사양 PC용',4:'해상도 1.3배 슈퍼샘플링 · 8x MSAA · 8K 부드러운 그림자 · 앰비언트 오클루전 · 시야 확대 · 풀 2만 포기 — 고성능 그래픽카드용'}[+q.value]||''};upd();q.closest('label').after(tip);q.addEventListener('change',upd)}}
+// AO must not see glass: transparent / transmissive meshes (crystals, water, glass cases) are hidden while GTAO renders its
+// depth+normal pass — otherwise a clear crystal gets a dark "plane" of false occlusion cutting through it. No AO in the lab viewer.
+{let _gl=[],_gs=null,_gt=0;function aoGlass(sc){const n=performance.now();if(sc!==_gs||n-_gt>1200){_gs=sc;_gt=n;_gl=[];sc.traverse(o=>{if(!o.isMesh&&!o.isPoints&&!o.isSprite)return;const ms=Array.isArray(o.material)?o.material:[o.material];if(o.isSprite||ms.some(m=>m&&(m.transparent||m.transmission>0||m.isShaderMaterial&&m.transparent)))_gl.push(o)})}return _gl}
+ setInterval(()=>{if(!GTAO||GTAO._glassWrap)return;const r0=GTAO.render.bind(GTAO);GTAO.render=function(rd,wb,rb,dt,mask){const L=aoGlass(this.scene);const vis=L.map(o=>o.visible);L.forEach(o=>o.visible=false);try{return r0(rd,wb,rb,dt,mask)}finally{L.forEach((o,i)=>o.visible=vis[i])}};GTAO._glassWrap=1},500)}
+setInterval(()=>{if(GTAO&&OPT.q===4)GTAO.enabled=MODE!=='view'},300);
+// 매우 높음: richer gem & mineral surfaces (applied to every specimen built while the setting is on)
+{const _mm=mineralMaterial;mineralMaterial=function(m,gen,lod){const mt=_mm.apply(this,arguments);if(OPT.q!==4||lod==='lo'||!mt||!mt.isMeshPhysicalMaterial||mt._hq)return mt;const M=mt.clone?mt:mt;
+ const metal=m.lus==='m';const glassy=m.lus==='v'||m.lus==='a';
+ if(glassy&&!metal){M.clearcoat=Math.max(M.clearcoat||0,m.lus==='a'?0.9:0.55);M.clearcoatRoughness=0.03;M.specularIntensity=Math.max(M.specularIntensity||1,m.lus==='a'?1.35:1.15);if(M.transmission>0&&M.dispersion!==undefined)M.dispersion=Math.min(14,(M.dispersion||0)*1.6+(m.lus==='a'?2:0.4))}
+ if(m.lus==='p'||m.lus==='s'){M.sheen=0.8;M.sheenRoughness=m.lus==='s'?0.25:0.45;M.sheenColor=new THREE.Color(1,1,1).lerp(M.color,0.3);if(m.lus==='p'){M.iridescence=Math.max(M.iridescence||0,0.35);M.iridescenceIOR=1.35;M.iridescenceThicknessRange=[180,520]}}
+ if(metal){M.envMapIntensity=(M.envMapIntensity||1)*1.3;M.roughness=Math.max(0.08,M.roughness*0.8)}else M.envMapIntensity=(M.envMapIntensity||1)*1.2;
+ if(m.lus==='r'||m.lus==='g'){M.clearcoat=Math.max(M.clearcoat||0,0.35);M.clearcoatRoughness=0.12}
+ M._hq=1;M.needsUpdate=true;return M}}
+
+// ================= MASSIVE / NODULAR HABITS: procedural shapes with real variety =================
+// A star-shaped radial field R(v) is built per specimen from a mix of geological "moves" chosen by the
+// mineral's own properties (cleavage, lustre, class): cleaved blocks with terraces, conchoidal scoops,
+// granular aggregates, layered slabs, warty nodules, vuggy masses, fibrous columns, domain-warped lumps.
+function massStyle(m,r){const clv=String(m.clv||'');const good=/완전|양호/.test(clv);const metal=m.lus==='m'||m.lus==='sm';const earthy=m.lus==='e'||m.lus==='r'||m.lus==='g';const glassy=m.lus==='v'||m.lus==='a';
+ const W={cleaved:good?3.2:0.4,conch:!good&&glassy?3:(m.sys==='amo'?4:0.6),granular:/탄산|황산|할로겐|규산염·석영/.test(m.cls)?1.6:0.8,layered:/황산|붕산|층상|운모|녹니석|점토/.test(m.cls)?2.2:0.5,
+  nodular:earthy?2.6:0.7,vuggy:metal?1.6:0.6,fibrous:m.habits.some(h=>['fib','acic'].includes(h))?2.2:0.3,warped:metal?2.4:1.0,lobed:1.0,slab:0.9};
+ let t=0;for(const k in W)t+=W[k];let x=r()*t;for(const k in W){x-=W[k];if(x<=0)return k}return 'warped'}
+function massGeo(m,r){const style=massStyle(m,r);const det=style==='cleaved'||style==='slab'||style==='granular'?5:4;
+ const base=new THREE.IcosahedronGeometry(1,det);const P=base.attributes.position;const v=new THREE.Vector3();const R=new Float32Array(P.count);
+ const rv=()=>new THREE.Vector3(r()*2-1,r()*2-1,r()*2-1).normalize();const sd=r()*1000;
+ // convex polytope from random + cleavage-aligned planes
+ const planes=[];const nP=style==='cleaved'?7+Math.floor(r()*6):style==='slab'?8:5+Math.floor(r()*5);for(let i=0;i<nP;i++)planes.push({n:rv(),d:0.72+r()*0.38});
+ if(style==='cleaved'){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(r()*6,r()*6,r()*6));const ax=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];const rh=m.sys==='tri'||m.sys==='hex'?0.35:0;
+  for(const a of ax){const n=new THREE.Vector3(a[0]+(a[1]?rh:0),a[1],a[2]).normalize().applyQuaternion(q);planes.push({n,d:0.62+r()*0.42,cl:1})}}
+ if(style==='slab'){const n=rv();planes.push({n,d:0.28+r()*0.12},{n:n.clone().negate(),d:0.28+r()*0.12})}
+ const polyR=u=>{let R=9;for(const p of planes){const c=p.n.dot(u);if(c>1e-3)R=Math.min(R,p.d/c)}return R};
+ // extra lobes (union) and pits / scoops (subtraction)
+ const lobes=[];const nL=style==='lobed'?3+Math.floor(r()*4):style==='granular'?26+Math.floor(r()*30):style==='nodular'?2+Math.floor(r()*3):Math.floor(r()*2.5);
+ for(let i=0;i<nL;i++){const c=rv();const g=style==='granular';lobes.push({c:c.multiplyScalar(g?0.62+r()*0.22:0.35+r()*0.4),rr:g?0.16+r()*0.16:0.35+r()*0.35,facet:g?rv():null})}
+ const scoops=[];const nS=style==='conch'?4+Math.floor(r()*5):style==='vuggy'?10+Math.floor(r()*14):style==='cleaved'?Math.floor(r()*3):Math.floor(r()*2);
+ for(let i=0;i<nS;i++)scoops.push({c:rv(),a:style==='vuggy'?0.08+r()*0.16:0.35+r()*0.45,dep:style==='vuggy'?0.06+r()*0.12:0.08+r()*0.16,rip:style==='conch'?30+r()*30:0});
+ const ax=rv();const fibAx=rv();const terr=style==='cleaved'||style==='layered'?(8+Math.floor(r()*10)):0;
+ const warpA=style==='warped'?0.22:style==='nodular'?0.1:0.07,warpF=1.2+r()*1.4;const rough=style==='granular'?0.02:style==='nodular'?0.06:style==='conch'?0.012:0.035;
+ const lobeR=(u,L)=>{const b=u.dot(L.c),cc=L.c.lengthSq()-L.rr*L.rr,disc=b*b-cc;return disc>0?b+Math.sqrt(disc):0};
+ for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).normalize();
+  let Rv=style==='nodular'||style==='lobed'?0.78+0.1*fbm3(v.x*1.3+sd,v.y*1.3,v.z*1.3,3):polyR(v);
+  if(style==='granular')Rv=Math.min(Rv,0.62);
+  for(const L of lobes){let t=lobeR(v,L);if(L.facet&&t>0)t*=1-0.08*Math.abs(v.dot(L.facet));if(t>Rv)Rv=style==='granular'?t:Rv+(t-Rv)*0.85}
+  for(const S of scoops){const ang=Math.acos(clamp(v.dot(S.c),-1,1));if(ang<S.a){const k=1-ang/S.a;let d=S.dep*k*k*(3-2*k);if(S.rip)d+=0.008*Math.sin(ang*S.rip)*k;Rv-=d}}
+  if(terr){const h=v.dot(ax)*Rv*terr;const f=h-Math.floor(h);Rv*=1-0.035*(f<0.5?f:1-f)}
+  if(style==='fibrous'){const a=Math.atan2(v.dot(new THREE.Vector3().crossVectors(fibAx,ax).normalize()),v.dot(ax));Rv*=1+0.025*Math.sin(a*60+fbm3(v.x*3,v.y*3,v.z*3,2)*4)}
+  const w=fbm3(v.x*warpF+sd,v.y*warpF+sd*0.3,v.z*warpF,4);Rv*=1+warpA*w+rough*fbm3(v.x*9+sd,v.y*9,v.z*9,3);
+  R[i]=Math.max(0.18,Rv)}
+ for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).normalize().multiplyScalar(R[i]);P.setXYZ(i,v.x,v.y,v.z)}
+ let geo=THREE.BufferGeometryUtils.mergeVertices(base);geo.computeVertexNormals();
+ if(style==='cleaved'||style==='slab'||style==='granular'){geo=geo.toNonIndexed();geo.computeVertexNormals()}// crisp facets
+ // uv (spherical) for the material's texture lookups
+ const Q=geo.attributes.position;const uv=new Float32Array(Q.count*2);for(let i=0;i<Q.count;i++){v.fromBufferAttribute(Q,i).normalize();uv[i*2]=0.5+Math.atan2(v.z,v.x)/(Math.PI*2);uv[i*2+1]=0.5+Math.asin(clamp(v.y,-1,1))/Math.PI}geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+ // overall proportions vary too: chunky, flat, tall
+ const asp=style==='slab'?[1,0.55,0.9]:style==='layered'?[1,0.6+r()*0.2,1]:[0.85+r()*0.35,0.7+r()*0.45,0.8+r()*0.35];geo.scale(0.5*asp[0],0.45*asp[1],0.45*asp[2]);
+ geo.rotateY(r()*6.28);geo.userData.massStyle=style;return geo}
+{const _ch=crystalHabitGeo;crystalHabitGeo=function(habit,m,r,o){if((habit==='mas'||habit==='nod')&&m){try{return massGeo(m,r)}catch(e){console.warn('massGeo',e)}}return _ch.apply(this,arguments)}}
+// ================= FIBROUS & ACICULAR: real-looking fibre bundles and needle sprays =================
+function _prism(r0,r1,len,sides,bend,wob){const g=new THREE.CylinderGeometry(r1,r0,len,sides,6,false);g.translate(0,len/2,0);const P=g.attributes.position;
+ for(let i=0;i<P.count;i++){const y=P.getY(i)/len;P.setX(i,P.getX(i)+bend*y*y*len+wob*Math.sin(y*9)*len*0.02)}g.computeVertexNormals();if(!g.attributes.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.count*2),2));return g}
+function _place(g,pos,dir,rot){const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),rot));g.applyMatrix4(new THREE.Matrix4().compose(pos,q,new THREE.Vector3(1,1,1)));return g}
+const FIB_HINT=[[/chrysotile|asbest|byssol|tremolite|crocidol|amosite|palygorsk|sepiolite|erionite|millerite/i,'hair'],[/gypsum|ulexite|satin|celestine|calcite|aragonite|serpentin|chalcedony|anthophyll/i,'satin'],[/stilbite|wavellite|pyrophyll|prehnite|cacoxen|malachite|mordenite|thomsonite|scolecite|pectolite|sillimanite|kyanite/i,'fan'],[/okenite|cymrite|gyrolite|bobkingite|cuprite|chalcotrich|sepiolite/i,'felt']];
+const ACIC_HINT=[[/natrolite|mesolite|scolecite|millerite|pectolite|cavansite|aurichalcite|rutile|stibnite|jamesonite|boulangerite/i,'spray'],[/goethite|cacoxen|lepidocroc|wavellite|hemimorph/i,'urchin'],[/aragonite|cerussite|tourmaline|actinolite|okenite|zeolite|epsomite/i,'tufts'],[/stibnite|bismuthinite|tremolite|byssol|sillimanite|kyanite/i,'jackstraw']];
+function habHint(m,H,r,list){const en=(m&&m.en)||'';const hit=H.find(([re])=>re.test(en));const roll=list[Math.floor(r()*list.length)];return hit&&r()<0.75?hit[1]:roll}
+function fibGeo(m,r){r();const style=habHint(m,FIB_HINT,r,['satin','fan','hair','felt']);const parts=[];const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ if(style==='satin'){// tight parallel bundle (satin spar, chrysotile veins): long fibres, slight common curl
+  const n=110+Math.floor(r()*70),curl=(r()-0.5)*0.5,w=0.35+r()*0.2,d=0.18+r()*0.15;for(let i=0;i<n;i++){const x=(r()-0.5)*w,z=(r()-0.5)*d;const L=0.75+r()*0.3-(Math.abs(x)/w)*0.15;parts.push(_place(_prism(0.009+r()*0.006,0.006,L,5,curl+(r()-.5)*0.05,0.2),V(x,0,z),V((r()-.5)*0.03,1,(r()-.5)*0.03),r()*6))}}
+ else if(style==='fan'){// radiating fan / "sheaf" (stilbite bow-ties, wavellite): fibres spread from a root line
+  const n=90+Math.floor(r()*60),spread=0.6+r()*0.6,bow=r()<0.4;for(let i=0;i<n;i++){const a=(r()-0.5)*spread;const L=0.6+r()*0.4;const dir=V(Math.sin(a),Math.cos(a),(r()-.5)*0.25);const g=_prism(0.01+r()*0.006,0.005,L,5,(r()-.5)*0.08,0.1);parts.push(_place(g,V((r()-.5)*0.06,0,(r()-.5)*0.06),dir,r()*6));
+   if(bow)parts.push(_place(g.clone(),V((r()-.5)*0.06,0,(r()-.5)*0.06),dir.clone().multiply(V(1,-1,1)),r()*6))}}
+ else if(style==='hair'){// asbestiform / capillary: very thin, long, wavy, tangled hairs
+  const n=140+Math.floor(r()*80);for(let i=0;i<n;i++){const L=0.6+r()*0.6;const dir=V((r()-.5)*0.9,1,(r()-.5)*0.9);parts.push(_place(_prism(0.004+r()*0.003,0.002,L,4,(r()-.5)*0.6,2.5),V((r()-.5)*0.2,0,(r()-.5)*0.2),dir,r()*6))}}
+ else{// felted mat: short fibres matted over a crusty base
+  const base=icoBlob(r,3,0.18,2.5,r()*100);base.scale(0.42,0.12,0.36);base.translate(0,0.05,0);if(!base.attributes.uv)base.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(base.attributes.position.count*2),2));parts.push(base);
+  const n=220;for(let i=0;i<n;i++){const L=0.08+r()*0.18;const dir=V((r()-.5)*2,0.35+r(),(r()-.5)*2);parts.push(_place(_prism(0.005,0.003,L,4,(r()-.5)*0.3,1),V((r()-.5)*0.7,0.08+r()*0.06,(r()-.5)*0.6),dir,r()*6))}}
+ const g=THREE.BufferGeometryUtils.mergeGeometries(parts.map(p=>p.index?p.toNonIndexed():p).map(p=>{for(const k in p.attributes)if(!['position','normal','uv'].includes(k))p.deleteAttribute(k);return p}));g.computeVertexNormals();g.userData.fibStyle=style;return g}
+function acicGeo(m,r){r();const style=habHint(m,ACIC_HINT,r,['spray','tufts','urchin','jackstraw']);const parts=[];const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ const needle=(L,rad)=>{const g=new THREE.ConeGeometry(rad,L,6,3);g.translate(0,L/2,0);// prism body with a sharp pyramidal tip
+  const P=g.attributes.position;for(let i=0;i<P.count;i++){const y=P.getY(i)/L;const k=y<0.82?1-y*0.15:(1-y)/0.18*0.85;const x=P.getX(i),z=P.getZ(i);const rr=Math.hypot(x,z);if(rr>1e-6){const want=rad*k;P.setX(i,x/rr*want);P.setZ(i,z/rr*want)}}g.computeVertexNormals();return g};
+ if(style==='spray'){// radiating hemispherical spray from one point (mesolite, millerite, natrolite)
+  const n=50+Math.floor(r()*60);for(let i=0;i<n;i++){const u=r()*6.283,v=Math.acos(1-r()*0.95);const dir=V(Math.sin(v)*Math.cos(u),Math.cos(v),Math.sin(v)*Math.sin(u));parts.push(_place(needle(0.55+r()*0.5,0.012+r()*0.012),V(0,0,0),dir,r()*6))}}
+ else if(style==='tufts'){// several small sprays scattered over the surface
+  const nt=3+Math.floor(r()*4);for(let t=0;t<nt;t++){const c=V((r()-.5)*0.7,0,(r()-.5)*0.6);const n=12+Math.floor(r()*16);for(let i=0;i<n;i++){const dir=V((r()-.5)*1.4,0.6+r(),(r()-.5)*1.4);parts.push(_place(needle(0.25+r()*0.35,0.01+r()*0.008),c,dir,r()*6))}}}
+ else if(style==='urchin'){// sea-urchin balls of needles (cavansite-like / goethite urchins)
+  const nb=1+Math.floor(r()*3);for(let b=0;b<nb;b++){const c=V((r()-.5)*0.5,0.18+r()*0.1,(r()-.5)*0.5);const core=icoBlob(r,2,0.1,2,r()*50);core.scale(0.07,0.07,0.07);core.translate(c.x,c.y,c.z);if(!core.attributes.uv)core.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(core.attributes.position.count*2),2));parts.push(core);
+   const n=60;for(let i=0;i<n;i++){const u=r()*6.283,v=Math.acos(r()*2-1);if(Math.cos(v)<-0.5)continue;parts.push(_place(needle(0.22+r()*0.12,0.008),c,V(Math.sin(v)*Math.cos(u),Math.cos(v),Math.sin(v)*Math.sin(u)),r()*6))}}}
+ else{// jackstraw: criss-crossing loose needles
+  const n=40+Math.floor(r()*30);for(let i=0;i<n;i++){const dir=V((r()-.5)*2,0.2+r()*0.5,(r()-.5)*2);parts.push(_place(needle(0.5+r()*0.5,0.012+r()*0.01),V((r()-.5)*0.5,r()*0.12,(r()-.5)*0.5),dir,r()*6))}}
+ const g=THREE.BufferGeometryUtils.mergeGeometries(parts.map(p=>p.index?p.toNonIndexed():p).map(p=>{for(const k in p.attributes)if(!['position','normal','uv'].includes(k))p.deleteAttribute(k);if(!p.attributes.uv)p.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(p.attributes.position.count*2),2));return p}));g.computeVertexNormals();g.userData.acicStyle=style;return g}
+{const _ch2=crystalHabitGeo;crystalHabitGeo=function(habit,m,r,o){if(m&&(habit==='fib'||habit==='acic')&&!(o&&o.attached&&o.jit===0.25)){try{return habit==='fib'?fibGeo(m,r):acicGeo(m,r)}catch(e){console.warn('fib/acic',e)}}return _ch2.apply(this,arguments)}}
+
+// ================= NEW BIOMES: terrain shape, ground colour, vegetation =================
+Object.assign(VEG,{tundra:0.15,canyon:0.03,lavafield:0.01,salar:0,laterite:1.25,fjord:0.75,sinter:0.08,crater:0.25,badlands:0.04,reef:0.3,ophiolite:0.4,greisen:0.5});
+{const _pm=provMod;provMod=function(k,x,z,base){switch(k){
+ case 'tundra':{const poly=Math.pow(Math.abs(noise3(x/7,z/7,1.7)),0.35);return fbm2(x/90,z/90)*5+2-poly*0.5}
+ case 'canyon':{const h0=fbm2(x/170,z/170,4)*34+14;const st=6.5;const q=Math.floor(h0/st),f=h0/st-q;const T=(q+Math.pow(clamp((f-0.78)/0.22,0,1),2))*st;const c=Math.abs(noise3(x/230,z/230,7.1));const carve=c<0.09?-26*(1-c/0.09)*(1-c/0.09):0;return T+carve-base}
+ case 'lavafield':return fbm2(x/45,z/45,4)*5+ridge2(x/22,z/22,3)*4.5+Math.abs(noise3(x/6,z/6,4))*0.9-2;
+ case 'salar':return -base*0.92+0.55+0.12*Math.pow(Math.abs(noise3(x/3.5,z/3.5,2)),0.25);
+ case 'laterite':return fbm2(x/70,z/70,4)*14+6+Math.sin(x/19+fbm2(x/40,z/40)*2)*1.2;
+ case 'fjord':return ridge2(x/170,z/170,5)*78-30;
+ case 'sinter':{const t=base*0.45+fbm2(x/50,z/50)*6;return (Math.floor(t/0.9)*0.9-base)*0.85+2.5}
+ case 'crater':{const lx=((x%CH)+CH)%CH-32,lz=((z%CH)+CH)%CH-32;const d=Math.hypot(lx,lz)+noise3(x/9,z/9,3)*2;return d<25?-14*Math.cos(d/25*Math.PI/2)+2:Math.exp(-((d-27)**2)/14)*9}
+ case 'badlands':{const g=Math.abs(Math.sin(x/9+fbm2(x/30,z/30)*3))*2.5;return ridge2(x/55,z/55,4)*18-4-g}
+ case 'reef':return -base*0.55+fbm2(x/40,z/40,3)*4+3+Math.pow(Math.abs(noise3(x/12,z/12,5)),2)*3;
+ case 'ophiolite':return fbm2(x/80,z/80,4)*16+4+Math.abs(noise3(x/5,z/5,6))*0.8;
+ case 'greisen':return ridge2(x/120,z/120,4)*28-4;
+ default:return _pm(k,x,z,base)}}}
+{const BC={tundra:'#a4a890',canyon:'#b0603a',lavafield:'#2e2c2c',salar:'#f0ece4',laterite:'#8a3a1e',fjord:'#4a6a3a',sinter:'#e2d4b2',crater:'#6a5e50',badlands:'#b89a78',reef:'#d8ccb0',ophiolite:'#4a5a3a',greisen:'#8a8a70'};const C={};for(const k in BC)C[k]=new THREE.Color(BC[k]);
+ const _sc=soilColorFor;soilColorFor=function(k){return C[k]||_sc(k)}}
+// server snapshot of land that existed before the update: keeps its original biome for everyone
+{const _t=tradeNetMsg;tradeNetMsg=function(m){if(m&&m.t==='welcome'&&Array.isArray(m.bioFrozen)){const S0=new Set(SAVE.bioFrozen||[]);let add=0;for(const k of m.bioFrozen)if(!S0.has(k)){S0.add(k);add++}if(add){SAVE.bioFrozen=[...S0];provCache.clear();if(typeof HC!=='undefined')HC.clear()}}return _t(m)}}
+
+// ================= SPELEOTHEMS v2: stalactites with growth rings & drip tips, soda straws, candle stalagmites,
+// columns, curtain draperies, flowstone — every piece remembers the rock it grows from and vanishes if that rock is dug.
+const SPL={};
+function splGeos(){if(SPL.ok)return SPL;SPL.ok=1;const lathe=(f,n=40,seg=14)=>{const pts=[];for(let i=0;i<=n;i++){const t=i/n;pts.push(new THREE.Vector2(Math.max(0.0005,f(t)),t))}const g=new THREE.LatheGeometry(pts,seg);g.computeVertexNormals();return g};
+ // stalactite (hangs from y=0 down to y=-1): thick root, tapering cone with growth rings, slender drip tip
+ SPL.tite=[0,1,2].map(v=>{const g=lathe(t=>0.13*Math.pow(t,1.7+v*0.35)+0.012+0.006*Math.sin(t*46+v)*t,44,14);g.translate(0,-1,0);return g});
+ // soda straw: hollow-looking thin tube
+ SPL.straw=(()=>{const g=new THREE.CylinderGeometry(0.011,0.009,1,8,1,true);g.translate(0,-0.5,0);return g})();
+ // stalagmite (stands on y=0): candle / stacked "fried-egg" profiles with rounded tops
+ SPL.mite=[0,1,2].map(v=>lathe(t=>{const top=Math.sqrt(Math.max(0,1-Math.pow((t-0.86)/0.14,2)))*(t>0.86?1:0);const body=0.16*(1-Math.pow(t,1.6+v*0.6))+0.05;const eggs=v===2?0.03*Math.max(0,Math.sin(t*28)):0;return t>0.86?(0.05+0.11*(1-Math.pow(0.86,1.6+v*0.6)))*top+0.01:body+eggs},48,16));
+ // column (y 0→1): hourglass where a stalactite met a stalagmite
+ SPL.col=lathe(t=>0.2-0.11*Math.sin(t*Math.PI)+0.015*Math.sin(t*38),40,16);
+ // curtain drapery: wavy translucent sheet hanging from y=0, bottom edge ragged
+ SPL.curtain=(()=>{const g=new THREE.PlaneGeometry(0.9,1,28,10);g.translate(0,-0.5,0);const P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i);P.setZ(i,0.07*Math.sin(x*22)+0.02*Math.sin(x*61));if(y<-0.92)P.setY(i,y+0.08*Math.abs(Math.sin(x*17)))}g.computeVertexNormals();return g})();
+ // flowstone mound on the floor against a wall
+ SPL.flow=(()=>{const g=icoBlob(mulberry(9),3,0.18,2.4,7);g.scale(0.55,0.28,0.4);g.translate(0,0.05,0);return g})();
+ SPL.drop=new THREE.SphereGeometry(0.018,10,8);
+ SPL.mat=new THREE.MeshPhysicalMaterial({color:'#ffffff',roughness:0.36,clearcoat:0.55,clearcoatRoughness:0.22,sheen:0.3,sheenRoughness:0.6,sheenColor:new THREE.Color('#fff4e0')});
+ SPL.curt=new THREE.MeshPhysicalMaterial({color:'#ffffff',roughness:0.4,transmission:0.35,thickness:0.05,side:THREE.DoubleSide,clearcoat:0.4,clearcoatRoughness:0.3});
+ SPL.water=new THREE.MeshPhysicalMaterial({color:'#e8f4ff',roughness:0.02,transmission:0.9,thickness:0.02,ior:1.33,transparent:true,opacity:0.9});
+ return SPL}
+const SPL_COLS=['#f1e8d6','#f6f1e6','#e6d3b0','#d8b88a','#c89a6a','#efe2c8'].map(c=>new THREE.Color(c));
+function caveDecorClear(m){if(m.splMeshes){for(const o of m.splMeshes){o.parent&&o.parent.remove(o);o.dispose&&o.dispose()}}m.splMeshes=[];m.splAnch=[]}
+caveDecor=function(m){if(!m.group||m.caveDecor)return;m.caveDecor=1;caveDecorClear(m);const G=splGeos();const KS=hashStr(m.key)+5;let r=mulberry(KS);const solid=(x,y,z)=>m.get(x,y,z)!==0;
+ const L={tite:[[],[],[]],straw:[],mite:[[],[],[]],col:[],curtain:[],flow:[],drop:[]};const anchors=[];
+ for(let y=2;y<MY-2;y++)for(let z=2;z<MZ-2;z++)for(let x=2;x<MX-2;x++){if(m.get(x,y,z)!==0)continue;r=mulberry((KS+x*73856093^y*19349663^z*83492791)>>>0);const ent=Math.abs(x-20)<2&&z<6;
+  const ceil=solid(x,y+1,z),floor=solid(x,y-1,z);const wall=solid(x+1,y,z)?[1,0]:solid(x-1,y,z)?[-1,0]:solid(x,y,z+1)?[0,1]:solid(x,y,z-1)?[0,-1]:null;
+  if(ceil&&floor&&!ent&&r()<0.22){L.col.push({p:[x+0.5,y,z+0.5],s:[0.8+r()*0.7,1,0.8+r()*0.7],ry:r()*6,a:[[x,y+1,z],[x,y-1,z]]});continue}
+  if(ceil){if(wall&&r()<0.07){L.curtain.push({p:[x+0.5+wall[0]*0.38,y+1,z+0.5+wall[1]*0.38],s:[0.8+r()*0.6,0.45+r()*0.6,1],ry:wall[0]?Math.PI/2:0,a:[[x,y+1,z]]})}
+   else if(r()<0.2){const n=1+Math.floor(r()*3);for(let i=0;i<n;i++){const big=r()<0.55;const len=big?0.25+r()*0.75:0.15+r()*0.35;const px=x+0.15+r()*0.7,pz=z+0.15+r()*0.7;
+     if(!big&&r()<0.5){L.straw.push({p:[px,y+1,pz],s:[1,len,1],ry:0,a:[[x,y+1,z]]});L.drop.push({p:[px,y+1-len-0.012,pz],s:[1,1.25,1],ry:0,a:[[x,y+1,z]]})}
+     else{const k=Math.floor(r()*3);const w=0.6+r()*1.2;L.tite[k].push({p:[px,y+1,pz],s:[w,len,w],ry:r()*6,a:[[x,y+1,z]]});if(r()<0.6)L.drop.push({p:[px,y+1-len-0.016,pz],s:[1,1.3,1],ry:0,a:[[x,y+1,z]]})}}}}
+  if(floor&&!ent){if(wall&&r()<0.05)L.flow.push({p:[x+0.5+wall[0]*0.25,y,z+0.5+wall[1]*0.25],s:[0.8+r()*0.8,0.6+r()*0.8,0.8+r()*0.8],ry:wall[0]?Math.PI/2:0,a:[[x,y-1,z]]});
+   else if(r()<0.075){const k=Math.floor(r()*3);const h=0.2+r()*0.8;const w=0.6+r()*1.3;L.mite[k].push({p:[x+0.2+r()*0.6,y,z+0.2+r()*0.6],s:[w,h,w],ry:r()*6,a:[[x,y-1,z]]})}}}
+ const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3(),E=new THREE.Euler();
+ const mk=(geo,mat,list,cap,shadow=true)=>{const n=Math.min(list.length,cap);if(!n)return;const im=new THREE.InstancedMesh(geo,mat,n);for(let i=0;i<n;i++){const it=list[i];P.set(...it.p);S.set(...it.s);Q.setFromEuler(E.set(0,it.ry,0));M4.compose(P,Q,S);im.setMatrixAt(i,M4);if(mat!==G.water)im.setColorAt(i,SPL_COLS[Math.floor(hash2(it.p[0]*7,it.p[2]*11,it.p[1])*SPL_COLS.length)%SPL_COLS.length]);for(const a of it.a)anchors.push(a)}
+  if(im.instanceColor)im.instanceColor.needsUpdate=true;im.castShadow=shadow;im.receiveShadow=true;m.group.add(im);m.splMeshes.push(im)};
+ for(let k=0;k<3;k++){mk(G.tite[k],G.mat,L.tite[k],160);mk(G.mite[k],G.mat,L.mite[k],90)}mk(G.straw,G.mat,L.straw,160,false);mk(G.col,G.mat,L.col,60);mk(G.curtain,G.curt,L.curtain,50);mk(G.flow,G.mat,L.flow,60);mk(G.drop,G.water,L.drop,200,false);
+ m.splAnch=anchors};
+// if the rock a speleothem grows from is dug away, rebuild without it (no floating stalagmites)
+setInterval(()=>{if(typeof MODE==='undefined'||MODE!=='mine')return;const m=MINE.mine;if(!m||!m.splAnch||!m.splAnch.length)return;
+ for(const[x,y,z]of m.splAnch){if(m.get(x,y,z)===0){m.caveDecor=0;caveDecor(m);break}}},400);
+// the rebuild must skip pieces whose anchor is gone: the generator already requires solid rock above/below, so a dug anchor
+// simply stops producing that piece (the random stream shifts a little — fine for decoration).
+
+// ================= LEADERBOARDS: server-wide rankings by several criteria + per-adit records =================
+const RANK={list:[],mines:[],me:null,t:0,tab:'worth',sel:null};
+function rankAllSpecimens(){const out=[...(SAVE.inv||[])];for(const it of(SAVE.vault&&SAVE.vault.items)||[])if(it&&it.g)out.push(it.g);return out.filter(g=>g&&MINERALS[g.sp])}
+function rankVal(g){try{return specimenValue({...g,ident:true},MKT.idx)||0}catch(e){return 0}}
+function rankStats(){const all=rankAllSpecimens();let inv=0,best=null,bv=-1,big=null;const sp=new Set();let leg=0,nov=0;
+ for(const g of all){const v=rankVal(g);inv+=v;if(v>bv){bv=v;best=g}if(!big||(g.size||0)>(big.size||0))big=g;if(g.ident)sp.add(g.sp);if(g.legend)leg++;if(g.nov)nov++}
+ let lands=0;try{lands=Object.values(NET.on?NET.lands:SAVE.lands).filter(l=>l.owner===ME()).length}catch(e){}
+ const nm=g=>g?(g.name||displayName(g)):'';
+ return{worth:Math.round((SAVE.money||0)+inv),money:Math.round(SAVE.money||0),best:best?{name:nm(best),v:Math.round(bv),size:best.size||0,sp:MINERALS[best.sp].ko}:{},big:big?{name:nm(big),size:big.size||0}:{},species:sp.size,legends:leg,novels:nov,ach:(SAVE.ach||[]).length,lands}}
+function rankReport(){if(!NET.on||!STARTED||!SAVE)return;try{NET.send(Object.assign({t:'rank'},rankStats()))}catch(e){}}
+setInterval(rankReport,60000);
+// per-adit records: report each specimen pulled out of a claim's tunnels
+{const _ms=mineLocStamp;mineLocStamp=function(g){const had=g&&g.mineLoc;_ms.apply(this,arguments);if(!had&&g&&g.mineLoc&&NET.on){const L=g.mineLoc;setTimeout(()=>{try{NET.send({t:'mfind',k:L.k,land:L.land,adit:L.adit,lvl:L.lvl||0,gid:g.id,name:g.name||displayName(g),v:Math.round(rankVal(g)),size:g.size||0})}catch(e){}},50)}}}
+function rankFetch(){if(!NET.on)return;RANK.t=Date.now();NET.send({t:'rankGet'})}
+{const _t=tradeNetMsg;tradeNetMsg=function(m){if(m&&m.t==='ranks'){RANK.list=m.list||[];RANK.mines=m.mines||[];RANK.me=m.me;RANK.got=Date.now();if(PANEL==='econ'&&ETAB==='rank')renderPanel();return}return _t(m)}}
+const RANK_TABS=[['worth','💰 총자산',r=>r.worth,r=>fmtMoney(r.worth)],['money','💵 현금',r=>r.money,r=>fmtMoney(r.money)],['best','💎 최고가 표본',r=>(r.best||{}).v||0,r=>`${esc((r.best||{}).name||'-')} · <b class="price">${fmtMoney((r.best||{}).v||0)}</b>`],
+ ['big','📏 최대 표본',r=>(r.big||{}).size||0,r=>`${esc((r.big||{}).name||'-')} · ${fmtSize((r.big||{}).size||0)}`],['species','📚 보유 종 수',r=>r.species,r=>r.species+'종'],
+ ['legends','👑 전설·신종',r=>(r.legends||0)*10+(r.novels||0)*3,r=>`전설 ${r.legends||0} · 신종 ${r.novels||0}`],['ach','🏆 업적',r=>r.ach,r=>`${r.ach}/${ACH.length}`],['lands','⛏ 광구',r=>r.lands,r=>r.lands+'곳'],['mine','🕳 갱도별',null,null]];
+function rankHtml(){const T=RANK_TABS.find(t=>t[0]===RANK.tab)||RANK_TABS[0];let h=`<div class="tabs" style="flex-wrap:wrap">${RANK_TABS.map(([k,n])=>`<button class="sm ${RANK.tab===k?'on':''}" data-rk="${k}">${n}</button>`).join('')}</div>`;
+ const me=Object.assign({id:NET.on?RANK.me:'me',name:SAVE.name},rankStats());
+ if(!NET.on)h+=`<p style="font-size:12.5px;color:var(--mut)">오프라인 — 서버에 접속하면 전체 랭킹이 보입니다. 지금은 내 기록만 표시합니다.</p>`;
+ else h+=`<p style="font-size:12px;color:var(--mut)">서버 전체 · 1분마다 갱신 ${RANK.got?`(받은 시각 ${new Date(RANK.got).toLocaleTimeString()})`:'(불러오는 중…)'} <button class="sm" data-rkr>새로고침</button></p>`;
+ if(T[0]==='mine'){const M=RANK.mines||[];if(RANK.sel){const x=M.find(q=>q.k===RANK.sel);if(x){h+=`<button class="sm" data-rks="">← 갱도 목록</button><h3>${esc(x.adit||'이름 없는 갱도')} <small style="color:var(--mut)">「${esc(x.land||'')}」 [${x.k}] · ${esc(x.owner||'')}</small></h3><p style="font-size:12px;color:var(--mut)">채굴 표본 ${x.n}점 · 누적 가치 ${fmtMoney(x.sum)}</p>`+x.top.map((t,i)=>`<div class="card" style="grid-template-columns:28px 1fr auto;cursor:default"><b>${i+1}</b><div><b>${esc(t.name)}</b><small style="display:block;color:var(--mut)">${esc(t.who)} · ${fmtSize(t.size)}${t.lvl?` · 지하 ${t.lvl}층`:''} · ${new Date(t.t).toLocaleDateString()}</small></div><b class="price">${fmtMoney(t.v)}</b></div>`).join('');return h}}
+  h+=`<h3>갱도별 최고 산출</h3>`+(M.length?M.map((x,i)=>`<div class="card" data-rks="${x.k}" style="grid-template-columns:28px 1fr auto"><b>${i+1}</b><div><b>${esc(x.adit||'이름 없는 갱도')}</b> <small style="color:var(--mut)">「${esc(x.land||'['+x.k+']')}」${x.owner?' · '+esc(x.owner):''}</small><small style="display:block;color:var(--mut)">최고: ${esc(x.top[0]?x.top[0].name:'-')} · ${x.n}점 채굴</small></div><b class="price">${fmtMoney(x.top[0]?x.top[0].v:0)}</b></div>`).join(''):`<p style="color:var(--mut)">아직 기록이 없습니다. 갱도에서 캔 표본이 자동으로 집계됩니다.</p>`);return h}
+ let L=NET.on?RANK.list.slice():[];if(!L.some(r=>r.id===me.id))L.push(me);else L=L.map(r=>r.id===me.id?me:r);
+ L.sort((a,b)=>T[2](b)-T[2](a));const myI=L.findIndex(r=>r.id===me.id);
+ h+=`<p>내 순위: <b>${myI+1}위</b> / ${L.length}명</p>`+L.slice(0,50).map((r,i)=>`<div class="card" style="grid-template-columns:34px 1fr auto;cursor:default;${r.id===me.id?'outline:1px solid var(--acc,#e8b84a)':''}"><b style="font-size:15px">${i<3?['🥇','🥈','🥉'][i]:i+1}</b><div><b>${esc(r.name||'?')}</b>${r.id===me.id?' <small>(나)</small>':''}</div><div style="text-align:right;font-size:12.5px">${T[3](r)}</div></div>`).join('');return h}
+{const _re=renderEcon;renderEcon=function(B,T){if(ETAB==='rank'){const keep=ETAB;ETAB='__';_re(B,T);ETAB=keep;const tb=B.querySelector('.tabs');const body=document.createElement('div');body.innerHTML=rankHtml();B.innerHTML='';if(tb){tb.querySelectorAll('button').forEach(b=>b.classList.remove('on'));B.appendChild(tb)}B.appendChild(body);
+  if(NET.on&&Date.now()-RANK.t>15000)rankFetch();
+  B.querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{ETAB=b.dataset.et;renderPanel()});
+  body.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{RANK.tab=b.dataset.rk;RANK.sel=null;renderPanel()});body.querySelectorAll('[data-rks]').forEach(b=>b.onclick=()=>{RANK.sel=b.dataset.rks||null;renderPanel()});
+  const rr=body.querySelector('[data-rkr]');if(rr)rr.onclick=()=>{rankReport();setTimeout(rankFetch,300)}}else _re(B,T);
+ const tb=B.querySelector('.tabs');if(tb&&!tb.querySelector('[data-et="rank"]')){const b=document.createElement('button');b.className='sm'+(ETAB==='rank'?' on':'');b.dataset.et='rank';b.textContent='🏆 랭킹';b.onclick=()=>{ETAB='rank';rankReport();renderPanel()};tb.appendChild(b)}}}
 
 
 </script>

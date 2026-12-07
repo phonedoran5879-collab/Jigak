@@ -29,7 +29,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
   if(m.t==='bkput'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8||typeof m.data!=='string'||m.data.length>6e6)return send(ws,{t:'bk',ok:false,msg:'invalid'});S.backups=S.backups||{};S.backups[code]={t:Date.now(),data:m.data};send(ws,{t:'bk',ok:true});save();return}
   if(m.t==='bkget'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const b=(S.backups||{})[code];send(ws,b?{t:'bk',ok:true,data:b.data}:{t:'bk',ok:false,msg:'해당 코드의 저장 기록이 없습니다'});return}
   if(m.t==='hello'){c.id=clean(m.pid)||('p'+Math.random().toString(36).slice(2));c.name=clean(m.name)||'탐사자';S.names[c.id]=c.name;if(m.gallery)S.galleries[c.id]={name:c.name,data:m.gallery};
-   send(ws,{t:'welcome',epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{},chests:S.chests||{},gifts:(S.gifts&&S.gifts[c.id])||[]});if(S.gifts&&S.gifts[c.id]){delete S.gifts[c.id];save()}
+   send(ws,{t:'welcome',epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{},chests:S.chests||{},bioFrozen:(S.bioFrozen||(S.bioFrozen=Object.keys(S.lands||{}))),gifts:(S.gifts&&S.gifts[c.id])||[]});if(S.gifts&&S.gifts[c.id]){delete S.gifts[c.id];save()}
    for(const cr of S.credits[c.id]||[])send(ws,{t:'paid',amount:cr.amount,msg:cr.msg});delete S.credits[c.id];for(const pm of S.pending[c.id]||[])send(ws,pm);delete S.pending[c.id];if((S.jail[c.id]||0)>Date.now())send(ws,{t:'jail',until:S.jail[c.id],msg:'수감 기간이 남아 있습니다.'});all({t:'players',list:playersList()});return}
   if(!c.id)return;
   switch(m.t){
@@ -56,6 +56,15 @@ wss.on('connection',ws=>{clients.set(ws,{});
    case 'reportp':{const pid=clean(m.pid);if(pid===c.id)return;const last=repCool.get(c.id)||0;if(Date.now()-last<600000){send(ws,{t:'notice',msg:'신고는 10분에 한 번만 할 수 있습니다'});return}repCool.set(c.id,Date.now());const nm=S.names[pid]||'플레이어';
     if((S.records[pid]||[]).length){S.records[pid]=[];const until=Date.now()+3*3600e3;S.jail[pid]=until;penalize(pid,{t:'fine',pct:0.5,msg:`${c.name}님의 신고로 무단 채굴 전과가 드러났습니다.`});penalize(pid,{t:'jail',until,msg:'전과 신고로 3시간 수감됩니다. 출소하면 전과가 지워집니다.'});send(ws,{t:'notice',msg:`신고가 사실로 확인되어 ${nm}님이 벌금 50%와 3시간 수감 처분을 받았습니다.`});all({t:'chat',name:'경찰',text:`${nm}님이 무단 채굴 전과로 수감되었습니다.`});save()}
     else send(ws,{t:'notice',msg:`${nm}님은 전과 기록이 없습니다. 혐의 없음.`});break}
+   case 'rank':{// player stats for the leaderboard (self-reported, clamped)
+    S.ranks=S.ranks||{};const n=(v,mx)=>Math.max(0,Math.min(mx,+v||0));const b=m.best||{};
+    S.ranks[c.id]={name:c.name,t:Date.now(),worth:n(m.worth,1e14),money:n(m.money,1e14),best:{name:clean(b.name),v:n(b.v,1e13),size:n(b.size,1e5),sp:clean(b.sp)},big:{name:clean((m.big||{}).name),size:n((m.big||{}).size,1e5)},species:n(m.species,5000)|0,legends:n(m.legends,999)|0,novels:n(m.novels,999)|0,ach:n(m.ach,200)|0,lands:n(m.lands,999)|0,gal:n(m.gal,1e13)};break}
+   case 'mfind':{// a specimen dug out of a claim's adit: per-mine records
+    S.mineTop=S.mineTop||{};const k=String(m.k||'').slice(0,20);if(!/^-?\d+,-?\d+$/.test(k))break;const v=Math.max(0,Math.min(1e13,+m.v||0));
+    const T=S.mineTop[k]=S.mineTop[k]||{land:'',adit:'',n:0,sum:0,top:[]};T.land=clean(m.land)||T.land;T.adit=clean(m.adit)||T.adit;T.n++;T.sum+=v;
+    const gid=clean(m.gid);if(!T.top.some(x=>x.gid===gid)){T.top.push({gid,name:clean(m.name),v,size:Math.max(0,+m.size||0),who:c.name,t:Date.now(),lvl:m.lvl|0});T.top.sort((a,b)=>b.v-a.v);T.top=T.top.slice(0,10)}break}
+   case 'rankGet':{const R=Object.values(S.ranks||{}).filter(r=>Date.now()-r.t<60*864e5);const mines=Object.entries(S.mineTop||{}).map(([k,T])=>({k,land:T.land,adit:T.adit,n:T.n,sum:T.sum,top:T.top.slice(0,5),owner:(S.lands[k]&&(S.lands[k].ownerName||S.lands[k].oname))||''})).sort((a,b)=>(b.top[0]?b.top[0].v:0)-(a.top[0]?a.top[0].v:0)).slice(0,60);
+    send(ws,{t:'ranks',me:c.id,list:R.map(r=>Object.assign({id:Object.keys(S.ranks).find(k=>S.ranks[k]===r)},r)),mines});break}
    case 'chat':all({t:'chat',name:c.name,text:String(m.text||'').slice(0,160).replace(/[<>]/g,'')});break;
    case 'trade':{const k=clean(m.en);const d=Math.max(-0.05,Math.min(0.05,+m.d||0));S.prices[k]=Math.max(0.25,Math.min(6,(S.prices[k]||1)*(1+d)));break}
    case 'ore':{const k=clean(m.ore);S.ore[k]=Math.max(0.4,Math.min(3,(S.ore[k]||1)*(1-0.002*(+m.kg||0)/100)));break}
