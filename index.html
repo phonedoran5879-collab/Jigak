@@ -148,7 +148,8 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-const THREE=Object.assign({},T0,{BufferGeometryUtils:BGU,RoomEnvironment,OrbitControls,TransformControls,Sky,EffectComposer,RenderPass,UnrealBloomPass,OutputPass});
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+const THREE=Object.assign({},T0,{BufferGeometryUtils:BGU,RoomEnvironment,OrbitControls,TransformControls,Sky,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,GTAOPass});
 // ================= UTIL =================
 const $=s=>document.querySelector(s);
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, sm=t=>t*t*(3-2*t);
@@ -6532,6 +6533,35 @@ Object.assign(DECO_MESH,{
  flag(g){const M=hqMats();const K=archKit(g);K.box(0.7,0.2,0.7,M.stone,0,0.1,0);K.box(0.5,0.12,0.5,M.stone,0,0.26,0);K.add(new THREE.CylinderGeometry(0.035,0.055,6.2,12),M.chrome||M.iron,0,3.4,0);K.add(new THREE.SphereGeometry(0.07,12,8),M.brass,0,6.55,0);
   const L=landOf(...PL.chunk());const geo=new THREE.PlaneGeometry(1.6,1.0,16,8);const pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i)+0.8;pos.setZ(i,Math.sin(x*3.2)*0.08*x)}geo.computeVertexNormals();
   const fl=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:textTex((L&&L.name)||'광구'),color:'#ffffff',roughness:0.85,side:THREE.DoubleSide}));fl.position.set(0.84,5.9,0);fl.castShadow=true;g.add(fl);g.userData.flagMesh=fl;K.add(new THREE.CylinderGeometry(0.006,0.006,6,4),M.rope,0.06,3.3,0)}});
+
+// ================= GRAPHICS: 매우 낮음 (0) and 매우 높음 (4) on top of 낮음/보통/높음 =================
+let VIEW_BASE=null,VEG_BASE=null,GTAO=null;
+function gfxBase(){if(VIEW_BASE===null){VIEW_BASE=VIEW_R;VEG_BASE=VEG_R}}
+{const _aq=applyQuality;applyQuality=function(){gfxBase();const q=OPT.q;const real=q===0?1:q===4?3:q;OPT.q=real;try{_aq()}finally{OPT.q=q}
+ // reset the extras every time, then add what this level wants
+ VIEW_R=VIEW_BASE;VEG_R=VEG_BASE;if(camera){camera.far=900;camera.updateProjectionMatrix()}if(GTAO)GTAO.enabled=false;if(WORLD.clouds)WORLD.clouds.visible=true;
+ if(q!==0&&OPT._autoOff){OPT._autoOff=0;OPT.shadows=true;OPT.bloom=true;renderer.shadowMap.enabled=true;if(WORLD.sun)WORLD.sun.castShadow=true}
+ if(q===0){if(OPT.shadows||OPT.bloom)OPT._autoOff=1;OPT.bloom=false;OPT.shadows=false;renderer.shadowMap.enabled=false;if(WORLD.sun)WORLD.sun.castShadow=false;GRASS_MAX=500;grassCenter.set(1e9,0,0);
+  PR_MAX=Math.min(devicePixelRatio,0.7);PR=PR_MAX;renderer.setPixelRatio(PR);VIEW_R=Math.min(VIEW_BASE,2);VEG_R=1;if(camera){camera.far=520;camera.updateProjectionMatrix()}if(WORLD.clouds)WORLD.clouds.visible=false;
+  for(const rt of[composer.renderTarget1,composer.renderTarget2])if(rt.samples!==0){rt.samples=0;rt.dispose()}composer.setSize(innerWidth,innerHeight)}
+ if(q===4){GRASS_MAX=20000;grassCenter.set(1e9,0,0);PR_MAX=Math.min(2.5,Math.max(1,devicePixelRatio)*1.3);PR=PR_MAX;renderer.setPixelRatio(PR);VIEW_R=VIEW_BASE+2;VEG_R=VEG_BASE+1;
+  if(camera){camera.far=1500;camera.updateProjectionMatrix()}
+  if(WORLD.sun){WORLD.sun.shadow.mapSize.set(8192,8192);if(WORLD.sun.shadow.map){WORLD.sun.shadow.map.dispose();WORLD.sun.shadow.map=null}WORLD.sun.shadow.radius=3;WORLD.sun.shadow.normalBias=0.02}
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  for(const rt of[composer.renderTarget1,composer.renderTarget2])if(rt.samples!==8){rt.samples=8;rt.dispose()}
+  // ambient occlusion: soft contact shadows in crevices, under rocks, inside the adits
+  try{if(!GTAO){GTAO=new THREE.GTAOPass(renderPass.scene,renderPass.camera,innerWidth,innerHeight);GTAO.updateGtaoMaterial({radius:0.7,distanceExponent:1.4,thickness:1.2,scale:1.1,samples:16,distanceFallOff:1});GTAO.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:6,rings:2,samples:16});GTAO.blendIntensity=0.85;composer.insertPass(GTAO,1)}GTAO.enabled=true}catch(e){console.warn('GTAO',e)}
+  // crisp textures at grazing angles
+  try{const an=renderer.capabilities.getMaxAnisotropy();const seen=new Set();for(const sc of[WORLD.scene,MINE.scene,GAL.scene])sc&&sc.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)for(const k of['map','normalMap','roughnessMap','bumpMap']){const t=m&&m[k];if(t&&!seen.has(t)){seen.add(t);if(t.anisotropy<an){t.anisotropy=an;t.needsUpdate=true}}}})}catch(e){}
+  composer.setSize(innerWidth,innerHeight)}
+ if(q!==4&&WORLD.sun&&WORLD.sun.shadow.mapSize.x>4096){WORLD.sun.shadow.mapSize.set(real===3?4096:2048,real===3?4096:2048);if(WORLD.sun.shadow.map){WORLD.sun.shadow.map.dispose();WORLD.sun.shadow.map=null}}}}
+// keep AO pointed at whatever is on screen (world / adit / museum / viewer)
+setInterval(()=>{if(GTAO&&GTAO.enabled&&renderPass){if(GTAO.scene!==renderPass.scene)GTAO.scene=renderPass.scene;if(GTAO.camera!==renderPass.camera)GTAO.camera=renderPass.camera}},100);
+// the settings menu: two more choices
+{const _rs=renderSys;renderSys=function(B,T){_rs(B,T);const q=B.querySelector('#oq');if(!q||q.querySelector('option[value="0"]'))return;
+ const o0=document.createElement('option');o0.value='0';o0.textContent='매우 낮음 (저사양 · 배터리 절약)';q.insertBefore(o0,q.firstChild);
+ const o4=document.createElement('option');o4.value='4';o4.textContent='매우 높음 (고사양 · 앰비언트 오클루전)';q.appendChild(o4);q.value=String(OPT.q);
+ const tip=document.createElement('div');tip.style.cssText='font-size:11.5px;color:var(--mut);margin:2px 0 6px';const upd=()=>{tip.textContent={0:'해상도 0.7배 · 그림자·블룸·구름 끔 · 시야 축소 · 풀 최소 — 휴대폰·저사양 PC용',4:'해상도 1.3배 슈퍼샘플링 · 8x MSAA · 8K 부드러운 그림자 · 앰비언트 오클루전 · 시야 확대 · 풀 2만 포기 — 고성능 그래픽카드용'}[+q.value]||''};upd();q.closest('label').after(tip);q.addEventListener('change',upd)}}
 
 
 </script>
