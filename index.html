@@ -133,6 +133,8 @@ body[data-mode=view] #tbtn,body[data-mode=view] #joy,body[data-mode=view] #bar,b
  <div class="row" style="margin-bottom:10px"><label style="flex:1">탐사자 이름<br><input id="tname" maxlength="16" style="width:100%"></label><label style="flex:1">월드 시드<br><input id="tseed" maxlength="20" style="width:100%"></label></div>
  <div class="row"><button class="pri" id="tstart" style="flex:1">탐사 시작</button><button id="tfs">전체화면</button></div>
  <div class="row" style="margin-top:10px"><input id="tcodein" maxlength="9" placeholder="8자리 백업 코드" style="flex:1;text-transform:uppercase;letter-spacing:.1em"><button id="tcode">코드로 불러오기</button><button id="timport" class="sm">긴 백업 문자열</button></div>
+ <div class="row" style="margin-top:8px"><input id="tbyname" maxlength="16" placeholder="닉네임으로 불러오기 (임시·비번 없음)" style="flex:1"><button id="tbynb" class="sm">불러오기</button></div>
+ <div id="tacc" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)"><div style="font-size:12.5px;margin-bottom:6px">👤 <b>계정 로그인</b> — 로그인하면 기기·기종이 달라도 같은 데이터로 이어서 합니다</div><div class="row" id="taform"><input id="taid" maxlength="24" placeholder="아이디" autocomplete="username" style="flex:1;min-width:90px"><input id="tapw" type="password" maxlength="64" placeholder="비밀번호" autocomplete="current-password" style="flex:1;min-width:90px"><button class="pri" id="talog">로그인</button><button id="tareg">회원가입</button></div><div class="row" id="taon" style="display:none"><span id="taname" style="flex:1;font-size:13px"></span><button class="sm" id="taout">로그아웃</button></div></div>
  <p id="tnet" style="margin:12px 0 0;font-size:12.5px"></p>
 </div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -2027,7 +2029,7 @@ function specimenMass(g){const m=MINERALS[g.sp];const L=g.size/10;const fill=g.g
 function specimenValue(g,market){const m=MINERALS[g.sp];const ce=m.colors[g.col]||m.colors[0];
  let v=m.price*ce.mult;const L=g.size;
  if(g.method==='pan'||g.worn){ // sold by weight / carat for alluvial pieces
-  v*=Math.pow(L/30,2.4)*(m.en==='Gold'?6:1)}else v*=Math.pow(L/30,1.35);
+  v*=(g.method==='pan'&&m.en!=='Gold'?Math.pow(L/30,1.7)*1.8*(1+0.35*Math.max(0,(g.grains||1)-1)):Math.pow(L/30,2.4))*(m.en==='Gold'?6:1)}else v*=Math.pow(L/30,1.35);
  v*=0.25+g.q*g.q*2.6; if(g.mx>=0)v*=1.25+(g.n>3?0.2:0); if(g.twin)v*=1.35; if(g.para)v*=1.6; if(g.zone>=0)v*=1.5; if(g.eff)v*=2.2; if(g.inc==='rutile'||g.inc==='horsetail'||g.inc==='insect')v*=1.8; if(g.fl)v*=1.08;
  if(g.geode)v*=g.geode.open?1.5:0.8;
  for(const a of g.assoc||[])v*=1.12;
@@ -2040,7 +2042,7 @@ function specimenValue(g,market){const m=MINERALS[g.sp];const ce=m.colors[g.col]
  v*=(1-clamp(g.decay||0,0,0.9))*(typeof fakeValueMult==='function'?fakeValueMult(g):1);if(g.age)v*=g.age>2500?1.15:g.age>1000?1.08:1.03;if(g.restored)v*=0.92;
  if(typeof dirtFactor==='function')v*=dirtFactor(g);
  if(typeof evMult==='function'&&SAVE)v*=evMult(m);
- return Math.max(100,Math.round(v*KRW/10)*10)}
+ return g.method==='pan'?Math.max(10,Math.round(v*KRW)):Math.max(100,Math.round(v*KRW/10)*10)}
 function colorWord(hex){const c=new THREE.Color(hex);const h={};c.getHSL(h);if(h.l<0.15)return '흑색';if(h.s<0.12)return h.l>0.82?'무색·백색':'회색';const H=h.h*360;const w=H<15||H>340?'적색':H<40?'주황':H<65?'황색':H<160?'녹색':H<200?'청록':H<255?'청색':H<290?'자색':'분홍';return (h.l<0.3?'짙은 ':'')+w}
 const HABK={qtz:'주상',hexp:'주상',trig:'주상',tetp:'주상',orp:'주상',mono:'주상',scep:'주상',cub:'입방체',oct:'팔면체',dod:'십이면체',trp:'다면체',pyr:'다면체',co:'다면체',tet:'사면체',tab:'판상',hex:'판상',pinac:'판상',tric:'판상',blade:'칼날상',bip:'쌍추',tdp:'쌍추',rhb:'능면체',scal:'편삼각면체',acic:'침상',fib:'섬유상',bot:'포도상',ren:'신장상',mas:'괴상',nug:'덩어리',den:'수지상',wire:'철사상',mica:'운모상',rose:'장미상',druz:'정동피막',sta:'종유상',sph:'구상',mac:'쌍정'};
 function displayName(g){const m=MINERALS[g.sp];if(!g.ident){if(g.guess)return '추정: '+MINERALS[g.guess].ko;if(g.geode&&!g.geode.open)return '미개봉 정동';return `미확인 · ${colorWord(m.colors[g.col].hex)} ${LUS[m.lus].replace('광택','')} ${g.worn?'원마 알갱이':HABK[g.habit]||''}`}const c=m.colors[g.col];return(c&&c.name!==m.ko&&!c.name.match(/^(무색|백색|흑색|회색|갈색|녹색|청색|황색)$/)?c.name+' · ':'')+m.ko+(g.cut?' (패싯)':g.cab?' (카보숑)':'')}
@@ -3510,7 +3512,7 @@ let CLOUD=null;(async()=>{try{if(window.claude&&window.claude.use)CLOUD=await wi
 function netBk(msg){return new Promise((res,rej)=>{if(!netAvailable())return rej(new Error('noserver'));const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');const to=setTimeout(()=>{ws.close();rej(new Error('timeout'))},25000);ws.onopen=()=>ws.send(JSON.stringify(msg));ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='bk'){clearTimeout(to);ws.close();m.ok?res(m.data):rej(new Error(m.msg||'notfound'))}};ws.onerror=()=>{clearTimeout(to);rej(new Error('ws'))}})}
 let cloudBusy=false,cloudLast=0;
 async function cloudSave(force){if(!SAVE||!SAVE.bcode||cloudBusy)return null;if(!force&&Date.now()-cloudLast<60000)return null;cloudBusy=true;try{saveGame();const code=await exportCode();
-  if(netAvailable()){await netBk({t:'bkput',code:SAVE.bcode,data:code});cloudLast=Date.now();return 'server'}
+  if(netAvailable()){await netBk({t:'bkput',code:SAVE.bcode,data:code,name:SAVE.name});cloudLast=Date.now();return 'server'}
   if(CLOUD){const parts=[];for(let i=0;i<code.length;i+=180000)parts.push(code.slice(i,i+180000));for(let i=0;i<parts.length;i++)await CLOUD.doc(`saves/${SAVE.bcode}/p/${i}`).set({d:parts[i]});await CLOUD.doc('saves/'+SAVE.bcode).set({n:parts.length,t:Date.now(),name:SAVE.name});cloudLast=Date.now();return 'db'}
   return null}catch(e){console.warn('cloud save',e);return null}finally{cloudBusy=false}}
 async function cloudLoad(code){code=code.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8)throw new Error('8자리 코드를 입력하세요');
@@ -7213,6 +7215,83 @@ function rankHtml(){const T=RANK_TABS.find(t=>t[0]===RANK.tab)||RANK_TABS[0];let
 // ---- setting: mine without picking up ore (specimens only) ----
 {const _rs=renderSys;renderSys=function(B,T){_rs(B,T);const h=document.createElement('div');h.innerHTML=`<h3>채굴</h3><label style="font-size:13px"><input type="checkbox" id="onore" ${OPT.noOre?'checked':''}> 광석 줍지 않기 — 갱도에서 캘 때 광석은 버리고 광물 표본만 자루에 담기</label>`;const anchor=[...B.querySelectorAll('h3')].find(x=>x.textContent==='화면');B.insertBefore(h,anchor||null);
  h.querySelector('#onore').onchange=e=>{OPT.noOre=e.target.checked;toast(OPT.noOre?'이제 광석은 줍지 않고 표본만 담습니다':'광석도 다시 자루에 담습니다');saveGame()}}}
+
+// ================= ACCOUNTS: log in with id + password → the same save on every device =================
+const ACCT={id:null,tok:null,code:null,mode:null};
+try{Object.assign(ACCT,JSON.parse(localStorage.getItem('jigak_acct')||'{}'))}catch(e){}
+function acctStore(){try{localStorage.setItem('jigak_acct',JSON.stringify(ACCT))}catch(e){}}
+function netAc(msg){return new Promise((res,rej)=>{if(!netAvailable())return rej(new Error('noserver'));const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');const to=setTimeout(()=>{try{ws.close()}catch(e){}rej(new Error('서버 응답 없음'))},25000);
+ ws.onopen=()=>ws.send(JSON.stringify(msg));ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='ac'){clearTimeout(to);ws.close();m.ok?res(m):rej(new Error(m.msg||'실패'))}};ws.onerror=()=>{clearTimeout(to);rej(new Error('서버 연결 실패'))}})}
+async function encodeSave(o){const s=JSON.stringify(o);const cs=new CompressionStream('gzip');const b=await new Response(new Blob([s]).stream().pipeThrough(cs)).arrayBuffer();let bin='';const u=new Uint8Array(b);for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return 'JG1:'+btoa(bin)}
+async function pwHash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:120000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+// artifact-storage fallback (when the page isn't served by the game server)
+async function cloudAc(kind,id,pw,code,data){if(!CLOUD)throw new Error('이 화면에서는 로그인 저장소를 쓸 수 없습니다');id=String(id||'').trim().toLowerCase();if(!/^[a-z0-9_가-힣]{3,24}$/.test(id))throw new Error('아이디는 3~24자 (영문 소문자·숫자·_·한글)');const ref=CLOUD.doc('acct/'+id);const d=await ref.get();
+ if(kind==='acReg'){if(d.exists)throw new Error('이미 있는 아이디입니다');if(String(pw).length<4)throw new Error('비밀번호는 4자 이상');const salt=genBcode()+genBcode();await ref.set({salt,hash:await pwHash(pw,salt),code,t:Date.now()});return{id,code,data:null,tok:'db'}}
+ if(!d.exists)throw new Error('없는 아이디입니다');const A=d.data();if(kind==='acLogin'&&(await pwHash(pw,A.salt))!==A.hash)throw new Error('비밀번호가 틀렸습니다');let dd=null;try{dd=await cloudLoad(A.code)}catch(e){}return{id,code:A.code,data:dd,tok:'db'}}
+async function acctCall(kind,id,pw){const local=loadSave();const code=local?local.bcode:genBcode();
+ if(netAvailable()){const msg={t:kind,id,pw,tok:ACCT.tok,code};if(kind==='acReg'&&local)msg.data=await encodeSave(local);return Object.assign(await netAc(msg),{mode:'server'})}
+ const r=await cloudAc(kind,id,pw,code);if(kind==='acReg'&&local){const keep=SAVE;SAVE=local;try{await cloudSave(true)}finally{SAVE=keep}}return Object.assign(r,{mode:'db'})}
+async function acctApply(r){const local=loadSave();Object.assign(ACCT,{id:r.id,tok:r.tok,code:r.code,mode:r.mode});acctStore();let msg='';
+ if(r.data){let pull=!local||local.bcode!==r.code;if(!pull){// same save on both sides: keep whichever is newer
+   try{const keep=SAVE;await importCode(r.data);const remote=SAVE;SAVE=keep;pull=(remote.savedAt||0)>(local.savedAt||0);if(!pull)localStorage.setItem('jigak_save_v1',JSON.stringify(local))}catch(e){pull=false}}
+  if(pull){if(local&&local.bcode!==r.code)msg=` (이 기기에 있던 다른 데이터는 백업 코드 ${local.bcode}로 남아 있습니다)`;await importCode(r.data);msg='☁ 계정 데이터를 불러왔습니다'+msg}else msg='이 기기의 데이터가 더 최신이라 그대로 이어갑니다'}
+ else msg=local?'이 기기의 데이터를 계정에 연결했습니다':'새 계정입니다 — 탐사를 시작하면 자동으로 계정에 저장됩니다';
+ const sv=loadSave();if(sv){$('#tname').value=sv.name;$('#tseed').value=sv.seed;$('#tstart').textContent='이어하기'}acctUI();return msg}
+function acctUI(){const on=!!ACCT.id;const f=$('#taform'),o=$('#taon');if(!f)return;f.style.display=on?'none':'';o.style.display=on?'':'none';if(on)$('#taname').innerHTML=`<b>${esc(ACCT.id)}</b> 로그인됨 · 어느 기기에서든 이 계정으로 이어집니다`}
+function acctLogout(){if(ACCT.mode==='server'&&netAvailable())netAc({t:'acOut',id:ACCT.id,tok:ACCT.tok}).catch(()=>{});Object.assign(ACCT,{id:null,tok:null,code:null,mode:null});acctStore();acctUI()}
+// the account owns the save code: whatever save is running gets written to the account's slot
+{const _sg=saveGame;saveGame=function(){if(SAVE&&!RESETTING){SAVE.savedAt=Date.now();if(ACCT.code&&SAVE.bcode!==ACCT.code)SAVE.bcode=ACCT.code}return _sg.apply(this,arguments)}}
+setTimeout(()=>{const nt=t=>{const e=$('#tnet');if(e)e.textContent=t};acctUI();
+ const go=async reg=>{const id=$('#taid').value.trim(),pw=$('#tapw').value;if(!id||!pw)return nt('아이디와 비밀번호를 입력하세요');nt(reg?'가입하는 중…':'로그인하는 중…');try{const r=await acctCall(reg?'acReg':'acLogin',id,pw);$('#tapw').value='';nt('✓ '+(reg?'가입 완료. ':'로그인 완료. ')+await acctApply(r))}catch(e){nt((reg?'가입':'로그인')+' 실패: '+(e.message||e))}};
+ const L=$('#talog'),R=$('#tareg'),O=$('#taout');if(L)L.onclick=()=>go(false);if(R)R.onclick=()=>go(true);if(O)O.onclick=()=>{acctLogout();nt('로그아웃했습니다. 이 기기의 데이터는 그대로 남습니다.')};const pw=$('#tapw');if(pw)pw.onkeydown=e=>{if(e.key==='Enter')go(false)};
+ // auto-login: pull the newest account save when the title screen opens
+ if(ACCT.id&&!STARTED){const auto=async n=>{try{if(ACCT.mode==='db'&&!CLOUD){if(n<6)return setTimeout(()=>auto(n+1),700);throw new Error('저장소 없음')}const r=ACCT.mode==='db'?Object.assign(await cloudAc('acTok',ACCT.id,'',ACCT.code),{mode:'db'}):Object.assign(await netAc({t:'acTok',id:ACCT.id,tok:ACCT.tok}),{mode:'server'});if(STARTED)return;nt('✓ '+ACCT.id+' 자동 로그인 · '+await acctApply(r))}catch(e){if(/만료|없는 아이디/.test(e.message||'')){acctLogout();nt('로그인이 만료되었습니다. 다시 로그인하세요')}else nt('자동 로그인 실패 — 이 기기 데이터로 진행합니다 ('+(e.message||e)+')')}};auto(0)}},0);
+// settings: account section
+{const _rs=renderSys;renderSys=function(B,T){_rs(B,T);const h=document.createElement('div');h.innerHTML=`<h3>계정</h3><p style="font-size:13px">${ACCT.id?`👤 <b>${esc(ACCT.id)}</b> 로그인됨 — 다른 기기에서도 이 아이디로 로그인하면 지금 데이터로 이어집니다. <button class="sm" id="acsv">지금 계정에 저장</button> <button class="sm" id="acout">로그아웃</button>`:'로그인하지 않았습니다. 타이틀 화면에서 회원가입/로그인하면 현재 데이터가 계정에 연결됩니다.'}</p>`;const a=[...B.querySelectorAll('h3')].find(x=>x.textContent.startsWith('저장'));B.insertBefore(h,a||null);
+ const s=h.querySelector('#acsv');if(s)s.onclick=async()=>{const r=await cloudSave(true);toast(r?'계정에 저장했습니다':'저장 실패 — 서버에 연결되어 있는지 확인하세요')};const o=h.querySelector('#acout');if(o)o.onclick=()=>{acctLogout();toast('로그아웃했습니다');renderPanel()}}}
+// ===== TEMP: load any player's data by nickname only (no password) — remove later =====
+setTimeout(()=>{const btn=$('#tbynb');if(!btn)return;const nt=t=>{const e=$('#tnet');if(e)e.textContent=t};
+ btn.onclick=async()=>{const nm=$('#tbyname').value.trim();if(!nm)return nt('닉네임을 입력하세요');if(!netAvailable())return nt('이 기능은 온라인 서버에 접속한 상태에서만 됩니다');nt('"'+nm+'" 데이터를 불러오는 중…');
+  try{const data=await netBk({t:'byName',name:nm});await importCode(data);const sv=loadSave();if(sv){$('#tname').value=sv.name;$('#tseed').value=sv.seed;$('#tstart').textContent='이어하기'}nt('✓ "'+nm+'" 데이터를 불러왔습니다. 탐사 시작을 누르세요. (임시 기능)')}
+  catch(e){nt('불러오기 실패: '+(e.message||e))}};
+ const inp=$('#tbyname');if(inp)inp.onkeydown=e=>{if(e.key==='Enter')btn.onclick()}},0);
+
+// ================= LEGEND SPECIMENS: each legend gets its own monumental, one-of-a-kind form =================
+const LEG_FORMS=[['crown','왕관'],['cathedral','대성당'],['starburst','성광'],['spiral','나선 탑'],['cross','쌍룡 교차'],['floater','부유 쌍추'],['cascade','계단 폭포'],['peacock','공작 날개'],['throne','정동 옥좌']];
+function legFormOf(g){const k=hashStr((g.legend.title||'')+'|'+g.legend.mo+'|'+g.sp);return LEG_FORMS[k%LEG_FORMS.length]}
+const LEG_NONPRISM=new Set(['acic','fib','bot','ren','sph','mas','nod','nug','den','wire','leaf','mica','rose','cock','druz','sta','hop','sun','retic','tab','hex','pinac','mica']);
+function legHabit(g,m){if(!LEG_NONPRISM.has(g.habit))return g.habit;return m.sys==='cub'?'oct':m.en==='Quartz'?'qtz':(m.sys==='tri'||m.sys==='hex')?'hexp':m.sys==='tet'?'tetp':m.sys==='mono'?'mono':'orp'}
+function legUnit(habit,m,r,dt){let geo=crystalHabitGeo(habit,m,r,{jit:0.05,elong:dt?2.2:1.6+r()*0.6,attached:!dt});if(geo.index)geo=geo.toNonIndexed();for(const k in geo.attributes)if(!['position','normal','uv'].includes(k))geo.deleteAttribute(k);normalizeGeo(geo,1);geo.computeBoundingBox();const bb=geo.boundingBox;geo.translate(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);geo.computeBoundingBox();const bb2=geo.boundingBox;const h=bb2.max.y,wd=Math.max(bb2.max.x-bb2.min.x,bb2.max.z-bb2.min.z,1e-3);geo.scale(1/wd,1/h,1/wd);// height 1, base at 0
+ return geo}
+function buildLegend(g,lod){const m=MINERALS[g.sp];const [form]=legFormOf(g);const r=mulberry((g.seed^0x9e3779b9)>>>0);const grp=new THREE.Group();grp.userData.gen=g;const crystals=[];
+ const habit=legHabit(g,m);const mat=mineralMaterial(m,{...g,sat:Math.max(g.sat||1,1.1),cloud:0,crack:0,rough:0},lod);const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ let ci=0;const N=Math.max(1,g.n||1);
+ const put=(p,dir,h,w,opt={})=>{const geo=legUnit(habit,m,mulberry((g.seed+ci*7919)>>>0),opt.dt);const me=new THREE.Mesh(geo,mat);me.castShadow=me.receiveShadow=true;if(mat.userData.U||mat.userData.gem)attachCam(me);me.position.copy(p);me.quaternion.setFromUnitVectors(V(0,1,0),dir.clone().normalize());me.rotateY(r()*6.28);me.scale.set(w,h,w);me.userData.ci=ci%N;me.userData.cseed=g.seed+(ci%N)*7919;grp.add(me);crystals.push(me);ci++;
+  if(opt.scepter){const cap=legUnit(habit,m,mulberry((g.seed+ci*131)>>>0));const c=new THREE.Mesh(cap,mat);c.castShadow=true;const top=p.clone().addScaledVector(dir.clone().normalize(),h*0.82);c.position.copy(top);c.quaternion.copy(me.quaternion);c.scale.set(w*1.55,h*0.32,w*1.55);c.userData.ci=me.userData.ci;grp.add(c);crystals.push(c)}
+  if(opt.dt){const b=me.clone();b.quaternion.setFromUnitVectors(V(0,1,0),dir.clone().normalize().negate());b.rotateY(r()*6.28);grp.add(b);crystals.push(b)}return me};
+ const rock=ROCKS[g.mx>=0?g.mx:Math.floor(r()*Math.min(ROCKS.length,6))];
+ const base=(sx,sy,sz,shape='block',y=0)=>{const geo=matrixGeo(mulberry(g.seed+5),shape,rock,g);geo.computeBoundingBox();const bb=geo.boundingBox;const s=bb.getSize(V());geo.translate(-(bb.min.x+bb.max.x)/2,-bb.max.y,-(bb.min.z+bb.max.z)/2);geo.scale(sx/s.x,sy/s.y,sz/s.z);geo.translate(0,y+sy*0.12,0);const me=new THREE.Mesh(geo,rockMaterial(rock,+clamp((g.size/2.6)/(10+rock.grain*32),0.05,6).toFixed(2),0.006,true));me.castShadow=me.receiveShadow=true;grp.add(me);grp.userData.matrix=me;return me};
+ const out=(a,tilt)=>V(Math.sin(tilt)*Math.cos(a),Math.cos(tilt),Math.sin(tilt)*Math.sin(a));
+ if(form==='crown'){base(1.3,0.35,1.3);put(V(0,0,0),V(0,1,0),1.7,0.32,{scepter:true});const k=9;for(let i=0;i<k;i++){const a=i/k*6.283;put(V(Math.cos(a)*0.42,0,Math.sin(a)*0.42),out(a,0.42),0.85+0.15*Math.cos(i*2.1),0.17)}for(let i=0;i<14;i++){const a=r()*6.283,d=0.2+r()*0.35;put(V(Math.cos(a)*d,0,Math.sin(a)*d),out(a,0.2+r()*0.5),0.3+r()*0.25,0.08)}}
+ else if(form==='cathedral'){base(1.7,0.3,0.8);const k=9;for(let i=0;i<k;i++){const t=i/(k-1)*2-1;const h=1.9-Math.abs(t)*1.25+r()*0.1;put(V(t*0.68,0,(r()-.5)*0.12-Math.abs(t)*0.1),V(t*0.08,1,0),h,0.15+0.06*(1-Math.abs(t)),{scepter:i%2===0})}for(let i=0;i<10;i++)put(V((r()-.5)*1.3,0,0.18+r()*0.15),V((r()-.5)*0.4,1,0.3),0.25+r()*0.3,0.07)}
+ else if(form==='starburst'){const k=46;for(let i=0;i<k;i++){const y=1-2*(i+0.5)/k,rad=Math.sqrt(1-y*y),a=i*2.39996;const d=V(Math.cos(a)*rad,y,Math.sin(a)*rad);put(V(0,0,0),d,0.75+r()*0.35,0.12)}const core=new THREE.Mesh(new THREE.IcosahedronGeometry(0.18,2),mat);grp.add(core)}
+ else if(form==='spiral'){base(1.1,0.28,1.1);const k=17;for(let i=0;i<k;i++){const t=i/(k-1);const a=t*6.283*1.6;const R=0.38*(1-t*0.6);const y=t*1.35;const p=V(Math.cos(a)*R,y,Math.sin(a)*R);const tan=V(-Math.sin(a),0.9,Math.cos(a));put(p,tan,0.42+t*0.25,0.1)}put(V(0,1.2,0),V(0,1,0),0.85,0.16,{scepter:true});const col=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.09,1.3,8),mat);col.position.y=0.65;grp.add(col)}
+ else if(form==='cross'){base(1.4,0.3,1.0);put(V(-0.15,0,0),V(0.55,1,0.1),1.9,0.3,{dt:false});put(V(0.15,0,0),V(-0.55,1,-0.1),1.9,0.3);for(let i=0;i<12;i++){const a=r()*6.283;put(V(Math.cos(a)*0.5,0,Math.sin(a)*0.35),out(a,0.3+r()*0.4),0.3+r()*0.35,0.09)}}
+ else if(form==='floater'){put(V(0,0.4,0),V(1,0.08,0.05),1.15,0.34,{dt:true});for(let i=0;i<8;i++){const a=r()*6.283;const p=V((r()-.5)*1.4,0.4+Math.sin(a)*0.25,Math.cos(a)*0.25);put(p,V((r()-.5),r()-.3,(r()-.5)),0.22+r()*0.15,0.07,{dt:true})}}
+ else if(form==='cascade'){for(let s=0;s<4;s++){const y=s*0.26,z=-s*0.24;const b=base(1.5-s*0.18,0.3,0.5,'block',y);b.position.z=z;for(let i=0;i<7-s;i++){const x=(i/(6-s||1)-0.5)*(1.2-s*0.2);put(V(x,y,z+0.05),V((r()-.5)*0.2,1,0.25),0.45+s*0.15+r()*0.1,0.11)}}}
+ else if(form==='peacock'){base(0.9,0.3,0.7);const k=15;for(let i=0;i<k;i++){const t=i/(k-1)*2-1;const a=t*1.25;const h=1.7-Math.abs(t)*0.55;put(V(t*0.08,0,0),V(Math.sin(a),Math.cos(a),0.12*Math.cos(t*3)),h,0.11)}for(let i=0;i<k-4;i++){const t=(i/(k-5))*2-1;const a=t*1.0;put(V(t*0.05,0,0.08),V(Math.sin(a),Math.cos(a),0.45),0.95-Math.abs(t)*0.3,0.08)}}
+ else{// throne: open geode half-shell lined with crystals pointing in
+  const sh=new THREE.SphereGeometry(1,40,24,0,6.283,0,Math.PI*0.62);const P=sh.attributes.position;for(let i=0;i<P.count;i++){const n=1+0.06*Math.sin(P.getX(i)*9)*Math.cos(P.getZ(i)*7);P.setXYZ(i,P.getX(i)*n,P.getY(i)*n,P.getZ(i)*n)}sh.rotateX(-Math.PI*0.5);sh.computeVertexNormals();
+  const shell=new THREE.Mesh(sh,new THREE.MeshStandardMaterial({color:'#6b6158',roughness:0.95,side:THREE.DoubleSide}));shell.position.set(0,0.95,0.2);shell.scale.set(0.95,0.95,0.6);shell.castShadow=shell.receiveShadow=true;grp.add(shell);grp.userData.matrix=shell;
+  for(let i=0;i<70;i++){const u=r()*6.283,v=Math.acos(1-r()*1.2);const n=V(Math.sin(v)*Math.cos(u),Math.sin(v)*Math.sin(u),-Math.cos(v));const p=V(n.x*0.92,n.y*0.92,n.z*0.55).add(V(0,0.95,0.2));put(p,n.clone().negate().add(V(0,0,-0.3)),0.22+r()*0.28,0.08)}put(V(0,0.05,0.15),V(0,1,-0.15),1.05,0.22,{scepter:true})}
+ // golden sparkle motes around the specimen
+ const sp=[];for(let i=0;i<60;i++){const a=r()*6.283,rr=0.5+r()*0.6;sp.push(Math.cos(a)*rr,0.1+r()*1.8,Math.sin(a)*rr)}const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+ const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:'#ffe08a',size:0.02,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false}));pts.userData.legSpark=1;pts.raycast=()=>{};grp.add(pts);
+ grp.userData.crystals=crystals;grp.userData.legend=form;applyDirtLook(grp,g);finalizeScale(grp,g);pts.material.size=Math.max(0.0015,g.size/1000*0.022);
+ pts.onBeforeRender=()=>{pts.material.opacity=0.55+0.35*Math.sin(performance.now()*0.003)};return grp}
+{const _bl=buildSpecimen;buildSpecimen=function(g,lod){if(g&&g.legend&&!g.legend.pending&&!g.cut&&!g.cab&&!g.geode&&!(g.trims&&g.trims.length)){try{const o=buildLegend(g,lod||'hi');if(typeof LP!=='undefined'&&LP._tag)o.userData.lpGen=g;return o}catch(e){console.warn('legend form',e)}}return _bl.apply(this,arguments)}}
+// show the form on the name
+{const _dnL=displayName;displayName=function(g){const n=_dnL(g);if(g&&g.legend&&!g.legend.pending&&!g.cut&&!g.cab)return n.replace(' (',` · ${legFormOf(g)[1]}형 (`);return n}}
 
 
 </script>
