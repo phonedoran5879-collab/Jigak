@@ -73,9 +73,10 @@ wss.on('connection',ws=>{clients.set(ws,{});
    case 'mfind':{// a specimen dug out of a claim's adit: per-mine records
     S.mineTop=S.mineTop||{};const k=String(m.k||'').slice(0,20);if(!/^-?\d+,-?\d+$/.test(k))break;const v=Math.max(0,Math.min(1e13,+m.v||0));
     const T=S.mineTop[k]=S.mineTop[k]||{land:'',adit:'',n:0,sum:0,top:[]};T.land=clean(m.land)||T.land;T.adit=clean(m.adit)||T.adit;T.n++;T.sum+=v;
-    const gid=clean(m.gid);if(!T.top.some(x=>x.gid===gid)){T.top.push({gid,name:clean(m.name),v,size:Math.max(0,+m.size||0),who:c.name,t:Date.now(),lvl:m.lvl|0});T.top.sort((a,b)=>b.v-a.v);T.top=T.top.slice(0,10)}break}
+    const gid=clean(m.gid);if(!T.top.some(x=>x.gid===gid)){T.top.push({gid,name:clean(m.name),v,size:Math.max(0,+m.size||0),who:c.name,t:Date.now(),lvl:m.lvl|0});T.top.sort((a,b)=>b.v-a.v);T.top=T.top.slice(0,30)}break}
    case 'rankGet':{const R=Object.values(S.ranks||{}).filter(r=>Date.now()-r.t<60*864e5);const mines=Object.entries(S.mineTop||{}).map(([k,T])=>({k,land:T.land,adit:T.adit,n:T.n,sum:T.sum,top:T.top.slice(0,5),owner:(S.lands[k]&&(S.lands[k].ownerName||S.lands[k].oname))||''})).sort((a,b)=>(b.top[0]?b.top[0].v:0)-(a.top[0]?a.top[0].v:0)).slice(0,60);
-    send(ws,{t:'ranks',me:c.id,list:R.map(r=>Object.assign({id:Object.keys(S.ranks).find(k=>S.ranks[k]===r)},r)),mines});break}
+    const mineSpecs=[];for(const[k,T]of Object.entries(S.mineTop||{}))for(const x of T.top)mineSpecs.push(Object.assign({k,land:T.land,adit:T.adit},x));mineSpecs.sort((a,b)=>b.v-a.v);
+    send(ws,{t:'ranks',mineSpecs:mineSpecs.slice(0,100),me:c.id,list:R.map(r=>Object.assign({id:Object.keys(S.ranks).find(k=>S.ranks[k]===r)},r)),mines});break}
    case 'chat':all({t:'chat',name:c.name,text:String(m.text||'').slice(0,160).replace(/[<>]/g,'')});break;
    case 'trade':{const k=clean(m.en);const d=Math.max(-0.05,Math.min(0.05,+m.d||0));S.prices[k]=Math.max(0.25,Math.min(6,(S.prices[k]||1)*(1+d)));break}
    case 'ore':{const k=clean(m.ore);S.ore[k]=Math.max(0.4,Math.min(3,(S.ore[k]||1)*(1-0.002*(+m.kg||0)/100)));break}
@@ -110,9 +111,10 @@ wss.on('connection',ws=>{clients.set(ws,{});
    case 'novel':{S.novels=S.novels||[];const code=clean(m.code).slice(0,16);if(!code||S.novels.some(n=>n.code===code))break;const name=clean(m.name).replace(/\s+/g,' ').trim().slice(0,14);if(name.length<2)break;
     if(S.novels.some(n=>n.name===name)){send(ws,{t:'err',msg:'이미 등록된 광물 이름입니다. 다른 이름을 정해 주세요'});send(ws,{t:'novelFail',code});break}
     const n={code,name,finder:c.name,fid:c.id,t:Date.now(),base:m.base|0,hex:clean(m.hex).slice(0,7),cls:clean(m.cls).slice(0,16),formula:clean(m.formula).slice(0,30)};S.novels.push(n);all({t:'novels',list:S.novels});all({t:'notice',msg:`🎉 신종 광물 등재! ${c.name}님이 새로운 광물 「${name}」을(를) 발견했습니다.`});save();break}
-   case 'legend':{S.legends=S.legends||{};const mo=String(m.month||'').slice(0,14);if(!/^\d{4}-\d{2}(#\d{1,4})?$/.test(mo))break;if(S.legends[mo]){send(ws,{t:'legendRes',ok:false,month:mo});break}
-    {const[b,n]=mo.split('#');if(n){const prev=+n>1?b+'#'+(+n-1):b;const P=S.legends[prev];if(!P||Date.now()<P.t+3600e3){send(ws,{t:'legendRes',ok:false,month:mo});break}}}
-    S.legends[mo]={finder:c.name,fid:c.id,t:Date.now(),title:clean(m.title).slice(0,24),sp:m.sp|0};send(ws,{t:'legendRes',ok:true,month:mo});all({t:'legends',map:S.legends});all({t:'notice',msg:`👑 이달의 전설 표본 「${S.legends[mo].title}」이(가) ${c.name}님에게 발견되었습니다! 1시간 뒤 새 전설 표본이 나타납니다.`});save();break}
+   case 'legend':{S.legends=S.legends||{};const mo=String(m.month||'').slice(0,14);if(!/^\d{4}-\d{2}(#\d{1,4})?$/.test(mo))break;let key=mo;if(S.legends[mo]){if(S.legends[mo].fid===c.id){send(ws,{t:'legendRes',ok:true,month:mo});break}// already recorded (the reply was lost)
+     if(!m.late){send(ws,{t:'legendRes',ok:false,month:mo});break}key=mo+'@'+Date.now().toString(36)}// found while offline and someone else got this slot meanwhile: keep both
+    else if(!m.late){const[b,n]=mo.split('#');if(n){const prev=+n>1?b+'#'+(+n-1):b;const P=S.legends[prev];if(!P||Date.now()<P.t+3600e3){send(ws,{t:'legendRes',ok:false,month:mo});break}}}
+    const mo0=mo;{const mo=key;S.legends[mo]={finder:c.name,fid:c.id,t:Date.now(),title:clean(m.title).slice(0,24),sp:m.sp|0};send(ws,{t:'legendRes',ok:true,month:mo0});all({t:'legends',map:S.legends});all({t:'notice',msg:`👑 이달의 전설 표본 「${S.legends[mo].title}」이(가) ${c.name}님에게 발견되었습니다!${mo.includes('@')?'':' 1시간 뒤 새 전설 표본이 나타납니다.'}`});save()}break}
    case 'chestNew':case 'chestPut':case 'chestTake':case 'chestDel':{// shared storage boxes: anyone with mining rights on the land can put / take
     S.chests=S.chests||{};const okL=k=>{const L=S.lands[k];return L&&(L.owner===c.id||(L.perms||[]).includes(c.id))};
     if(m.t==='chestNew'){const k=String(m.k||'');if(!/^-?\d+,-?\d+$/.test(k)||!okL(k)){send(ws,{t:'err',msg:'채굴권이 있는 땅에만 보관함을 놓을 수 있습니다'});break}if(Object.values(S.chests).filter(q=>q.k===k).length>=12){send(ws,{t:'err',msg:'한 땅에 보관함은 12개까지입니다'});break}
