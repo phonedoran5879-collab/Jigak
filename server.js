@@ -26,7 +26,7 @@ const landsOut=()=>all({t:'lands',lands:S.lands});let _lt=0;const landsSoon=()=>
 const repCool=new Map();const CHK=64;
 wss.on('connection',ws=>{clients.set(ws,{});
  ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch(e){return}const c=clients.get(ws);
-  if(m.t==='bkput'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8||typeof m.data!=='string'||m.data.length>6e6)return send(ws,{t:'bk',ok:false,msg:'invalid'});S.backups=S.backups||{};S.backups[code]={t:Date.now(),data:m.data};if(m.name){S.nameDir=S.nameDir||{};S.nameDir[String(m.name).trim().toLowerCase()]=code}send(ws,{t:'bk',ok:true});save();return}
+  if(m.t==='bkput'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8||typeof m.data!=='string'||m.data.length>6e6)return send(ws,{t:'bk',ok:false,msg:'invalid'});S.backups=S.backups||{};S.backups[code]={t:Date.now(),data:m.data};send(ws,{t:'bk',ok:true});save();return}
   // ---- accounts: id + password → one save that follows the player across devices ----
   if(m.t==='acReg'||m.t==='acLogin'||m.t==='acTok'){S.accounts=S.accounts||{};const id=String(m.id||'').trim().toLowerCase().slice(0,24);const fail=msg=>send(ws,{t:'ac',ok:false,msg});
    if(!/^[a-z0-9_가-힣]{3,24}$/.test(id))return fail('아이디는 3~24자 (영문 소문자·숫자·_·한글)');const A=S.accounts[id];const hash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32).toString('hex');
@@ -39,9 +39,6 @@ wss.on('connection',ws=>{clients.set(ws,{});
    if(!(A.toks||[]).includes(String(m.tok)))return fail('로그인이 만료되었습니다. 다시 로그인하세요');const b=(S.backups||{})[A.code];A.last=Date.now();return send(ws,{t:'ac',ok:true,id,tok:m.tok,code:A.code,data:b?b.data:null,bt:b?b.t:0})}
   if(m.t==='acOut'){const A=(S.accounts||{})[String(m.id||'').toLowerCase()];if(A&&A.toks){A.toks=A.toks.filter(t=>t!==m.tok);save()}return send(ws,{t:'ac',ok:true})}
   if(m.t==='bkget'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const b=(S.backups||{})[code];send(ws,b?{t:'bk',ok:true,data:b.data}:{t:'bk',ok:false,msg:'해당 코드의 저장 기록이 없습니다'});return}
-  if(m.t==='byName'){ // TEMP: load a player's data by nickname, no password
-    const nm=String(m.name||'').trim().toLowerCase();const code=(S.nameDir||{})[nm];const b=code&&(S.backups||{})[code];
-    send(ws,b?{t:'bk',ok:true,data:b.data}:{t:'bk',ok:false,msg:'그 닉네임의 저장 데이터를 찾을 수 없습니다 (해당 플레이어가 서버에 한 번 이상 저장한 적이 있어야 합니다)'});return}
   if(m.t==='hello'){c.id=clean(m.pid)||('p'+Math.random().toString(36).slice(2));c.name=clean(m.name)||'탐사자';S.names[c.id]=c.name;if(m.gallery)S.galleries[c.id]={name:c.name,data:m.gallery};
    send(ws,{t:'welcome',epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{},chests:S.chests||{},bioFrozen:(S.bioFrozen||(S.bioFrozen=Object.keys(S.lands||{}))),gifts:(S.gifts&&S.gifts[c.id])||[]});if(S.gifts&&S.gifts[c.id]){delete S.gifts[c.id];save()}
    for(const cr of S.credits[c.id]||[])send(ws,{t:'paid',amount:cr.amount,msg:cr.msg});delete S.credits[c.id];for(const pm of S.pending[c.id]||[])send(ws,pm);delete S.pending[c.id];if((S.jail[c.id]||0)>Date.now())send(ws,{t:'jail',until:S.jail[c.id],msg:'수감 기간이 남아 있습니다.'});all({t:'players',list:playersList()});return}

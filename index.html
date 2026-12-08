@@ -133,7 +133,6 @@ body[data-mode=view] #tbtn,body[data-mode=view] #joy,body[data-mode=view] #bar,b
  <div class="row" style="margin-bottom:10px"><label style="flex:1">탐사자 이름<br><input id="tname" maxlength="16" style="width:100%"></label><label style="flex:1">월드 시드<br><input id="tseed" maxlength="20" style="width:100%"></label></div>
  <div class="row"><button class="pri" id="tstart" style="flex:1">탐사 시작</button><button id="tfs">전체화면</button></div>
  <div class="row" style="margin-top:10px"><input id="tcodein" maxlength="9" placeholder="8자리 백업 코드" style="flex:1;text-transform:uppercase;letter-spacing:.1em"><button id="tcode">코드로 불러오기</button><button id="timport" class="sm">긴 백업 문자열</button></div>
- <div class="row" style="margin-top:8px"><input id="tbyname" maxlength="16" placeholder="닉네임으로 불러오기 (임시·비번 없음)" style="flex:1"><button id="tbynb" class="sm">불러오기</button></div>
  <div id="tacc" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)"><div style="font-size:12.5px;margin-bottom:6px">👤 <b>계정 로그인</b> — 로그인하면 기기·기종이 달라도 같은 데이터로 이어서 합니다</div><div class="row" id="taform"><input id="taid" maxlength="24" placeholder="아이디" autocomplete="username" style="flex:1;min-width:90px"><input id="tapw" type="password" maxlength="64" placeholder="비밀번호" autocomplete="current-password" style="flex:1;min-width:90px"><button class="pri" id="talog">로그인</button><button id="tareg">회원가입</button></div><div class="row" id="taon" style="display:none"><span id="taname" style="flex:1;font-size:13px"></span><button class="sm" id="taout">로그아웃</button></div></div>
  <p id="tnet" style="margin:12px 0 0;font-size:12.5px"></p>
 </div></div>
@@ -7249,12 +7248,6 @@ setTimeout(()=>{const nt=t=>{const e=$('#tnet');if(e)e.textContent=t};acctUI();
 // settings: account section
 {const _rs=renderSys;renderSys=function(B,T){_rs(B,T);const h=document.createElement('div');h.innerHTML=`<h3>계정</h3><p style="font-size:13px">${ACCT.id?`👤 <b>${esc(ACCT.id)}</b> 로그인됨 — 다른 기기에서도 이 아이디로 로그인하면 지금 데이터로 이어집니다. <button class="sm" id="acsv">지금 계정에 저장</button> <button class="sm" id="acout">로그아웃</button>`:'로그인하지 않았습니다. 타이틀 화면에서 회원가입/로그인하면 현재 데이터가 계정에 연결됩니다.'}</p>`;const a=[...B.querySelectorAll('h3')].find(x=>x.textContent.startsWith('저장'));B.insertBefore(h,a||null);
  const s=h.querySelector('#acsv');if(s)s.onclick=async()=>{const r=await cloudSave(true);toast(r?'계정에 저장했습니다':'저장 실패 — 서버에 연결되어 있는지 확인하세요')};const o=h.querySelector('#acout');if(o)o.onclick=()=>{acctLogout();toast('로그아웃했습니다');renderPanel()}}}
-// ===== TEMP: load any player's data by nickname only (no password) — remove later =====
-setTimeout(()=>{const btn=$('#tbynb');if(!btn)return;const nt=t=>{const e=$('#tnet');if(e)e.textContent=t};
- btn.onclick=async()=>{const nm=$('#tbyname').value.trim();if(!nm)return nt('닉네임을 입력하세요');if(!netAvailable())return nt('이 기능은 온라인 서버에 접속한 상태에서만 됩니다');nt('"'+nm+'" 데이터를 불러오는 중…');
-  try{const data=await netBk({t:'byName',name:nm});await importCode(data);const sv=loadSave();if(sv){$('#tname').value=sv.name;$('#tseed').value=sv.seed;$('#tstart').textContent='이어하기'}nt('✓ "'+nm+'" 데이터를 불러왔습니다. 탐사 시작을 누르세요. (임시 기능)')}
-  catch(e){nt('불러오기 실패: '+(e.message||e))}};
- const inp=$('#tbyname');if(inp)inp.onkeydown=e=>{if(e.key==='Enter')btn.onclick()}},0);
 
 // ================= LEGEND SPECIMENS: each legend gets its own monumental, one-of-a-kind form =================
 const LEG_FORMS=[['crown','왕관'],['cathedral','대성당'],['starburst','성광'],['spiral','나선 탑'],['cross','쌍룡 교차'],['floater','부유 쌍추'],['cascade','계단 폭포'],['peacock','공작 날개'],['throne','정동 옥좌']];
