@@ -16,6 +16,23 @@ const byId=id=>{for(const[ws,c]of clients)if(c.id===id)return ws;return null};
 const playersList=()=>[...clients.values()].filter(c=>c.id).map(c=>({id:c.id,name:c.name}));
 const credit=(pid,amount,msg)=>{const ws=byId(pid);if(ws)send(ws,{t:'paid',amount,msg});else{S.credits[pid]=(S.credits[pid]||[]);S.credits[pid].push({amount,msg})}};
 const clean=s=>String(s||'').slice(0,40).replace(/[<>]/g,'');
+// ---- guild helpers ----
+const GPERKS={sell:{ko:'판매 협상력',max:5,cost:l=>2e8*l*l,req:l=>l},cap:{ko:'연합 숙소 확장',max:4,cost:l=>3e8*l*l,req:l=>l*2},daily:{ko:'연합 배당금',max:5,cost:l=>2.5e8*l*l,req:l=>l+1}};
+const gLevel=g=>Math.min(20,1+Math.floor(Math.log10(1+(g.xp||0)/1e7)*3));
+const gCap=g=>10+5*((g.perks||{}).cap||0);
+const gMine=pid=>{const id=(S.gmem||{})[pid];return id&&S.guilds&&S.guilds[id]};
+const gStaff=(g,pid)=>g.leader===pid||g.officers.includes(pid);
+const gLog=(g,t)=>{g.log=[{t:Date.now(),m:t}].concat(g.log||[]).slice(0,50)};
+const gWorth=g=>Object.keys(g.members).reduce((a,pid)=>a+(((S.ranks||{})[pid]||{}).worth||0),0);
+const gSummary=g=>({id:g.id,name:g.name,tag:g.tag,lv:gLevel(g),n:Object.keys(g.members).length,cap:gCap(g),leader:(g.members[g.leader]||{}).name||'',open:g.open,worth:gWorth(g),treasury:g.treasury,made:g.made});
+const gNotify=(g,o,staffOnly)=>{for(const pid of Object.keys(g.members)){if(staffOnly&&!gStaff(g,pid))continue;const w=byId(pid);if(w)send(w,o)}};
+const gFull=g=>Object.assign(gSummary(g),{leaderId:g.leader,officers:g.officers,members:Object.entries(g.members).map(([id,v])=>Object.assign({id,on:!!byId(id),worth:((S.ranks||{})[id]||{}).worth||0},v)),apps:Object.entries(g.apps||{}).map(([id,v])=>Object.assign({id},v)),perks:g.perks,xp:g.xp,notice:g.notice,log:(g.log||[]).slice(0,30),chat:(g.chat||[]).slice(-30)});
+const gPush=(pid,ws)=>{const g=gMine(pid);send(ws,{t:'gInfo',g:g?gFull(g):null,perkDefs:Object.fromEntries(Object.entries(GPERKS).map(([k,P])=>[k,{ko:P.ko,max:P.max,costs:[1,2,3,4,5].slice(0,P.max).map(P.cost),reqs:[1,2,3,4,5].slice(0,P.max).map(P.req)}]))})};
+const gPushAll=g=>{for(const pid of Object.keys(g.members)){const w=byId(pid);if(w)gPush(pid,w)}};
+const gJoin=(g,pid,name)=>{S.gmem[pid]=g.id;g.members[pid]={name,joined:Date.now(),contrib:0};delete g.apps[pid];for(const o of Object.values(S.guilds))if(o.apps)delete o.apps[pid];gLog(g,`${name}님이 연합에 가입했습니다`);save();gPushAll(g)};
+const gRemove=(g,pid,msg)=>{delete g.members[pid];delete S.gmem[pid];g.officers=g.officers.filter(x=>x!==pid);gLog(g,msg);if(!Object.keys(g.members).length)delete S.guilds[g.id];save();gPushAll(g)};
+const gTagOf=pid=>{const g=gMine(pid);return g?g.tag:''};
+
 const offers=new Map();const poffers=new Map();
 const feed=it=>{S.feed=S.feed||[];it.t=Date.now();S.feed.unshift(it);S.feed=S.feed.slice(0,60);all({t:'feed',item:it})};
 // expire buy requests after 7 days (refund escrow)
@@ -44,7 +61,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
    for(const cr of S.credits[c.id]||[])send(ws,{t:'paid',amount:cr.amount,msg:cr.msg});delete S.credits[c.id];for(const pm of S.pending[c.id]||[])send(ws,pm);delete S.pending[c.id];if((S.jail[c.id]||0)>Date.now())send(ws,{t:'jail',until:S.jail[c.id],msg:'수감 기간이 남아 있습니다.'});all({t:'players',list:playersList()});return}
   if(!c.id)return;
   switch(m.t){
-   case 'pos':{c.scene=String(m.scene||'');all({t:'pos',id:c.id,name:c.name,x:m.x,y:m.y,z:m.z,ry:m.ry,scene:m.scene,sp:m.sp,rd:m.rd?1:0,tl:typeof m.tl==='string'?m.tl.slice(0,12):'hand',sw:(m.sw|0)%1000,md:m.md==='swim'||m.md==='carry'?m.md:'',pt:typeof m.pt==='string'?m.pt.slice(0,24):''},ws);if(m.scene!=='world')break;const k=Math.floor(m.x/CHK)+','+Math.floor(m.z/CHK);const L=S.lands[k];if(L&&L.sec&&L.sec.camera&&L.owner!==c.id){L.visits=L.visits||[];const last=L.visits.filter(v=>v.id===c.id).pop();if(!last||Date.now()-last.t>120000){L.visits.push({id:c.id,name:c.name,t:Date.now()});if(L.visits.length>40)L.visits.shift();landsSoon()}}break}
+   case 'pos':{c.scene=String(m.scene||'');all({t:'pos',id:c.id,name:c.name,gt:gTagOf(c.id),ti:c.title||((S.ptitle||{})[c.id])||'',x:m.x,y:m.y,z:m.z,ry:m.ry,scene:m.scene,sp:m.sp,rd:m.rd?1:0,tl:typeof m.tl==='string'?m.tl.slice(0,12):'hand',sw:(m.sw|0)%1000,md:m.md==='swim'||m.md==='carry'?m.md:'',pt:typeof m.pt==='string'?m.pt.slice(0,24):''},ws);if(m.scene!=='world')break;const k=Math.floor(m.x/CHK)+','+Math.floor(m.z/CHK);const L=S.lands[k];if(L&&L.sec&&L.sec.camera&&L.owner!==c.id){L.visits=L.visits||[];const last=L.visits.filter(v=>v.id===c.id).pop();if(!last||Date.now()-last.t>120000){L.visits.push({id:c.id,name:c.name,t:Date.now()});if(L.visits.length>40)L.visits.shift();landsSoon()}}break}
    case 'restore':{// server data was wiped (redeploy/sleep on an ephemeral disk): the player's device re-registers what it owned
     let n=0;for(const k in m.lands||{}){if(!/^-?\d+,-?\d+$/.test(k)||S.lands[k])continue;const L=m.lands[k]||{};const a=L.adit&&typeof L.adit==='object'?{x:+L.adit.x||0,z:+L.adit.z||0,ry:+L.adit.ry||0,name:clean(L.adit.name).slice(0,20)}:null;
      S.lands[k]={owner:c.id,ownerName:c.name,name:clean(L.name).slice(0,24),adit:a,perms:(L.perms||[]).map(clean).slice(0,20),bans:(L.bans||[]).map(clean).slice(0,50),banNames:L.banNames||{},illegal:{},sec:L.sec?{sensor:!!L.sec.sensor,siren:!!L.sec.siren,camera:!!L.sec.camera}:undefined,structs:Array.isArray(L.structs)?L.structs.slice(0,60):[]};n++}
@@ -69,15 +86,52 @@ wss.on('connection',ws=>{clients.set(ws,{});
     else send(ws,{t:'notice',msg:`${nm}님은 전과 기록이 없습니다. 혐의 없음.`});break}
    case 'rank':{// player stats for the leaderboard (self-reported, clamped)
     S.ranks=S.ranks||{};const n=(v,mx)=>Math.max(0,Math.min(mx,+v||0));const b=m.best||{};
-    S.ranks[c.id]={name:c.name,t:Date.now(),worth:n(m.worth,1e14),money:n(m.money,1e14),best:{name:clean(b.name),v:n(b.v,1e13),size:n(b.size,1e5),sp:clean(b.sp)},big:{name:clean((m.big||{}).name),size:n((m.big||{}).size,1e5)},species:n(m.species,5000)|0,legends:n(m.legends,999)|0,novels:n(m.novels,999)|0,ach:n(m.ach,200)|0,lands:n(m.lands,999)|0,gal:n(m.gal,1e13)};break}
+    S.ranks[c.id]={name:c.name,t:Date.now(),worth:n(m.worth,1e14),money:n(m.money,1e14),best:{name:clean(b.name),v:n(b.v,1e13),size:n(b.size,1e5),sp:clean(b.sp)},big:{name:clean((m.big||{}).name),size:n((m.big||{}).size,1e5)},species:n(m.species,5000)|0,legends:n(m.legends,999)|0,novels:n(m.novels,999)|0,ach:n(m.ach,200)|0,sets:n(m.sets,500)|0,lands:n(m.lands,999)|0,gal:n(m.gal,1e13)};break}
    case 'mfind':{// a specimen dug out of a claim's adit: per-mine records
     S.mineTop=S.mineTop||{};const k=String(m.k||'').slice(0,20);if(!/^-?\d+,-?\d+$/.test(k))break;const v=Math.max(0,Math.min(1e13,+m.v||0));
     const T=S.mineTop[k]=S.mineTop[k]||{land:'',adit:'',n:0,sum:0,top:[]};T.land=clean(m.land)||T.land;T.adit=clean(m.adit)||T.adit;T.n++;T.sum+=v;
     const gid=clean(m.gid);if(!T.top.some(x=>x.gid===gid)){T.top.push({gid,name:clean(m.name),v,size:Math.max(0,+m.size||0),who:c.name,t:Date.now(),lvl:m.lvl|0});T.top.sort((a,b)=>b.v-a.v);T.top=T.top.slice(0,30)}break}
    case 'rankGet':{const R=Object.values(S.ranks||{}).filter(r=>Date.now()-r.t<60*864e5);const mines=Object.entries(S.mineTop||{}).map(([k,T])=>({k,land:T.land,adit:T.adit,n:T.n,sum:T.sum,top:T.top.slice(0,5),owner:(S.lands[k]&&(S.lands[k].ownerName||S.lands[k].oname))||''})).sort((a,b)=>(b.top[0]?b.top[0].v:0)-(a.top[0]?a.top[0].v:0)).slice(0,60);
     const mineSpecs=[];for(const[k,T]of Object.entries(S.mineTop||{}))for(const x of T.top)mineSpecs.push(Object.assign({k,land:T.land,adit:T.adit},x));mineSpecs.sort((a,b)=>b.v-a.v);
-    send(ws,{t:'ranks',mineSpecs:mineSpecs.slice(0,100),me:c.id,list:R.map(r=>Object.assign({id:Object.keys(S.ranks).find(k=>S.ranks[k]===r)},r)),mines});break}
-   case 'chat':all({t:'chat',name:c.name,text:String(m.text||'').slice(0,160).replace(/[<>]/g,'')});break;
+    const guilds=Object.values(S.guilds||{}).map(gSummary).sort((a,b)=>b.worth+b.treasury-(a.worth+a.treasury));
+    send(ws,{t:'ranks',guilds,mineSpecs:mineSpecs.slice(0,100),me:c.id,list:R.map(r=>{const id=Object.keys(S.ranks).find(k=>S.ranks[k]===r);return Object.assign({id,gt:gTagOf(id),ti:(S.ptitle||{})[id]||''},r)}),mines});break}
+   // ===================== 광부 연합 (guilds) =====================
+   case 'setTitle':{c.title=clean(m.title).slice(0,16);S.ptitle=S.ptitle||{};S.ptitle[c.id]=c.title;break}
+   case 'gList':{send(ws,{t:'gList',list:Object.values(S.guilds||{}).map(g=>gSummary(g))});break}
+   case 'gGet':{gPush(c.id,ws);break}
+   case 'gCreate':{S.guilds=S.guilds||{};S.gmem=S.gmem||{};if(S.gmem[c.id]){send(ws,{t:'gRes',ok:false,msg:'이미 연합에 소속되어 있습니다'});break}
+    const name=clean(m.name).trim().slice(0,16),tag=clean(m.tag).trim().toUpperCase().replace(/[^A-Z0-9가-힣]/g,'').slice(0,4);
+    if(name.length<2||tag.length<2){send(ws,{t:'gRes',ok:false,msg:'연합 이름은 2~16자, 태그는 2~4자(영문·숫자·한글)'});break}
+    if(Object.values(S.guilds).some(g=>g.name===name||g.tag===tag)){send(ws,{t:'gRes',ok:false,msg:'같은 이름이나 태그의 연합이 이미 있습니다'});break}
+    const id='G'+Date.now().toString(36);S.guilds[id]={id,name,tag,leader:c.id,officers:[],members:{[c.id]:{name:c.name,joined:Date.now(),contrib:0}},apps:{},treasury:0,xp:0,perks:{},open:!!m.open,notice:'',made:Date.now(),log:[]};S.gmem[c.id]=id;
+    gLog(S.guilds[id],`${c.name}님이 연합을 창설했습니다`);save();send(ws,{t:'gRes',ok:true,act:'create',msg:`연합 「${name}」 [${tag}]을(를) 창설했습니다`});gPush(c.id,ws);all({t:'notice',msg:`🏰 새 광부 연합 「${name}」 [${tag}] 창설!`});break}
+   case 'gApply':{S.guilds=S.guilds||{};S.gmem=S.gmem||{};const g=S.guilds[m.gid];if(!g||S.gmem[c.id]){send(ws,{t:'gRes',ok:false,msg:'가입할 수 없습니다'});break}
+    if(Object.keys(g.members).length>=gCap(g)){send(ws,{t:'gRes',ok:false,msg:'연합 인원이 가득 찼습니다'});break}
+    if(g.open){gJoin(g,c.id,c.name);send(ws,{t:'gRes',ok:true,act:'join',msg:`「${g.name}」에 가입했습니다`});break}
+    g.apps[c.id]={name:c.name,t:Date.now()};save();send(ws,{t:'gRes',ok:true,msg:`「${g.name}」에 가입 신청을 보냈습니다`});gNotify(g,{t:'gPing',msg:`📨 ${c.name}님의 가입 신청이 왔습니다`},true);for(const pid of Object.keys(g.members))if(gStaff(g,pid)){const w=byId(pid);if(w)gPush(pid,w)}break}
+   case 'gAccept':case 'gReject':{const g=gMine(c.id);if(!g||!gStaff(g,c.id))break;const pid=String(m.pid);const a=g.apps[pid];if(!a)break;delete g.apps[pid];
+    if(m.t==='gAccept'){if(S.gmem[pid]||Object.keys(g.members).length>=gCap(g)){send(ws,{t:'gRes',ok:false,msg:'이미 다른 연합 소속이거나 인원이 가득 찼습니다'});gPush(c.id,ws);break}gJoin(g,pid,a.name);const w=byId(pid);if(w)send(w,{t:'gRes',ok:true,act:'join',msg:`🏰 「${g.name}」 가입이 승인되었습니다`})}
+    save();gPushAll(g);break}
+   case 'gLeave':{const g=gMine(c.id);if(!g)break;if(g.leader===c.id&&Object.keys(g.members).length>1){send(ws,{t:'gRes',ok:false,msg:'연합장은 먼저 다른 멤버에게 연합장을 넘기거나 연합을 해산해야 합니다'});break}
+    gRemove(g,c.id,`${c.name}님이 연합을 떠났습니다`);send(ws,{t:'gRes',ok:true,act:'leave',msg:'연합을 떠났습니다'});send(ws,{t:'gInfo',g:null});break}
+   case 'gKick':{const g=gMine(c.id);const pid=String(m.pid);if(!g||!gStaff(g,c.id)||pid===g.leader||pid===c.id||!g.members[pid])break;if(g.officers.includes(pid)&&g.leader!==c.id)break;
+    const nm=g.members[pid].name;gRemove(g,pid,`${nm}님이 연합에서 추방되었습니다`);const w=byId(pid);if(w){send(w,{t:'gInfo',g:null});send(w,{t:'gRes',ok:true,act:'leave',msg:`「${g.name}」에서 추방되었습니다`})}break}
+   case 'gRole':{const g=gMine(c.id);const pid=String(m.pid);if(!g||g.leader!==c.id||!g.members[pid]||pid===c.id)break;
+    if(m.role==='leader'){g.leader=pid;g.officers=g.officers.filter(x=>x!==pid);if(!g.officers.includes(c.id))g.officers.push(c.id);gLog(g,`${g.members[pid].name}님이 새 연합장이 되었습니다`)}
+    else if(m.role==='officer'){if(!g.officers.includes(pid))g.officers.push(pid);gLog(g,`${g.members[pid].name}님이 간부가 되었습니다`)}else{g.officers=g.officers.filter(x=>x!==pid)}save();gPushAll(g);break}
+   case 'gDisband':{const g=gMine(c.id);if(!g||g.leader!==c.id)break;const ids=Object.keys(g.members);const refund=Math.floor(g.treasury*0.5);
+    for(const pid of ids){delete S.gmem[pid];const w=byId(pid);if(w){send(w,{t:'gInfo',g:null});send(w,{t:'gRes',ok:true,act:'leave',msg:`연합 「${g.name}」이(가) 해산되었습니다`})}}
+    delete S.guilds[g.id];if(refund){send(ws,{t:'paid',amount:refund,msg:`연합 해산 — 금고의 절반 ${refund.toLocaleString()}원 반환`})}save();break}
+   case 'gDonate':{const g=gMine(c.id);const a=Math.floor(+m.amount||0);if(!g||a<10000||a>1e12)break;g.treasury+=a;g.xp+=a;g.members[c.id].contrib=(g.members[c.id].contrib||0)+a;gLog(g,`${c.name}님이 금고에 ${a.toLocaleString()}원을 기부했습니다`);save();gPushAll(g);break}
+   case 'gPerk':{const g=gMine(c.id);if(!g||!gStaff(g,c.id))break;const P=GPERKS[m.k];if(!P)break;const lv=(g.perks[m.k]||0);if(lv>=P.max){break}const cost=P.cost(lv+1);
+    if(g.treasury<cost){send(ws,{t:'gRes',ok:false,msg:'금고 잔액이 부족합니다'});break}if(gLevel(g)<P.req(lv+1)){send(ws,{t:'gRes',ok:false,msg:`연합 레벨 ${P.req(lv+1)} 이상 필요`});break}
+    g.treasury-=cost;g.perks[m.k]=lv+1;gLog(g,`${c.name}님이 「${P.ko}」을(를) ${lv+1}단계로 올렸습니다`);save();gPushAll(g);break}
+   case 'gSet':{const g=gMine(c.id);if(!g||!gStaff(g,c.id))break;if(m.notice!=null)g.notice=String(m.notice).slice(0,200).replace(/[<>]/g,'');if(m.open!=null&&g.leader===c.id)g.open=!!m.open;save();gPushAll(g);break}
+   case 'gDaily':{const g=gMine(c.id);if(!g)break;const lv=(g.perks||{}).daily||0;if(!lv){send(ws,{t:'gRes',ok:false,msg:'연합 배당금 강화가 필요합니다'});break}
+    const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);const me=g.members[c.id];if(me.daily===day){send(ws,{t:'gRes',ok:false,msg:'오늘 배당금은 이미 받았습니다'});break}
+    me.daily=day;const amt=lv*3e6*(1+gLevel(g)*0.1);save();send(ws,{t:'paid',amount:Math.round(amt),msg:`🏰 「${g.name}」 연합 배당금`});gPush(c.id,ws);break}
+   case 'gChat':{const g=gMine(c.id);if(!g)break;const msg={t:'gChat',name:c.name,text:String(m.text||'').slice(0,160).replace(/[<>]/g,''),at:Date.now()};g.chat=(g.chat||[]).concat(msg).slice(-40);gNotify(g,msg);break}
+   case 'chat':all({t:'chat',name:(gTagOf(c.id)?'['+gTagOf(c.id)+'] ':'')+c.name,text:String(m.text||'').slice(0,160).replace(/[<>]/g,'')});break;
    case 'trade':{const k=clean(m.en);const d=Math.max(-0.05,Math.min(0.05,+m.d||0));S.prices[k]=Math.max(0.25,Math.min(6,(S.prices[k]||1)*(1+d)));break}
    case 'ore':{const k=clean(m.ore);S.ore[k]=Math.max(0.4,Math.min(3,(S.ore[k]||1)*(1-0.002*(+m.kg||0)/100)));break}
    case 'list':{if(!m.gen||!(m.price>0))return;const l={id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),seller:c.id,sellerName:c.name,stall:clean(m.stall).slice(0,16),name:clean(m.name).slice(0,30),gen:m.gen,price:Math.round(+m.price)};S.listings.unshift(l);S.listings=S.listings.slice(0,300);all({t:'listings',list:S.listings});feed({k:'list',a:c.name,what:l.name||'',price:l.price});save();break}
