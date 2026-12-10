@@ -16,6 +16,11 @@ const byId=id=>{for(const[ws,c]of clients)if(c.id===id)return ws;return null};
 const playersList=()=>[...clients.values()].filter(c=>c.id).map(c=>({id:c.id,name:c.name}));
 const credit=(pid,amount,msg)=>{const ws=byId(pid);if(ws)send(ws,{t:'paid',amount,msg});else{S.credits[pid]=(S.credits[pid]||[]);S.credits[pid].push({amount,msg})}};
 const clean=s=>String(s||'').slice(0,40).replace(/[<>]/g,'');
+// ---- admin & server events ----
+const ADMIN_HASH=process.env.ADMIN_PW_HASH||'b6b5f25538e1cc71ead02b8a1172123ee04a2a6b818da6d1f6bbf66179ec7ce1';
+const adminTry=new Map();
+const gEvents=()=>{const E=S.events||{};const out={};for(const k in E){if(E[k].until>Date.now())out[k]=E[k]}return out};
+
 // ---- guild helpers ----
 const GPERKS={sell:{ko:'판매 협상력',max:5,cost:l=>2e8*l*l,req:l=>l},cap:{ko:'연합 숙소 확장',max:4,cost:l=>3e8*l*l,req:l=>l*2},daily:{ko:'연합 배당금',max:5,cost:l=>2.5e8*l*l,req:l=>l+1}};
 const gLevel=g=>Math.min(20,1+Math.floor(Math.log10(1+(g.xp||0)/1e7)*3));
@@ -44,24 +49,13 @@ const repCool=new Map();const CHK=64;
 wss.on('connection',ws=>{clients.set(ws,{});
  ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch(e){return}const c=clients.get(ws);
   if(m.t==='bkput'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8||typeof m.data!=='string'||m.data.length>6e6)return send(ws,{t:'bk',ok:false,msg:'invalid'});S.backups=S.backups||{};S.backups[code]={t:Date.now(),data:m.data};send(ws,{t:'bk',ok:true});save();return}
-  // ---- accounts: id + password → one save that follows the player across devices ----
-  if(m.t==='acReg'||m.t==='acLogin'||m.t==='acTok'){S.accounts=S.accounts||{};const id=String(m.id||'').trim().toLowerCase().slice(0,24);const fail=msg=>send(ws,{t:'ac',ok:false,msg});
-   if(!/^[a-z0-9_가-힣]{3,24}$/.test(id))return fail('아이디는 3~24자 (영문 소문자·숫자·_·한글)');const A=S.accounts[id];const hash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32).toString('hex');
-   const issue=A=>{const tok=crypto.randomBytes(18).toString('hex');A.toks=(A.toks||[]).concat(tok).slice(-12);A.last=Date.now();save();const b=(S.backups||{})[A.code];send(ws,{t:'ac',ok:true,id,tok,code:A.code,data:b?b.data:null,bt:b?b.t:0})};
-   if(m.t==='acReg'){if(A)return fail('이미 있는 아이디입니다');const pw=String(m.pw||'');if(pw.length<4||pw.length>64)return fail('비밀번호는 4자 이상');const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8)return fail('저장 코드 오류');
-    if(Object.values(S.accounts).some(a=>a.code===code))return fail('이 저장 데이터는 이미 다른 계정에 연결되어 있습니다');const salt=crypto.randomBytes(12).toString('hex');const N=S.accounts[id]={salt,hash:hash(pw,salt),code,made:Date.now()};
-    if(typeof m.data==='string'&&m.data.length<6e6){S.backups=S.backups||{};S.backups[code]={t:Date.now(),data:m.data}}return issue(N)}
-   if(!A)return fail('없는 아이디입니다');
-   if(m.t==='acLogin'){const h=hash(m.pw||'',A.salt);if(!crypto.timingSafeEqual(Buffer.from(h),Buffer.from(A.hash)))return fail('비밀번호가 틀렸습니다');return issue(A)}
-   if(!(A.toks||[]).includes(String(m.tok)))return fail('로그인이 만료되었습니다. 다시 로그인하세요');const b=(S.backups||{})[A.code];A.last=Date.now();return send(ws,{t:'ac',ok:true,id,tok:m.tok,code:A.code,data:b?b.data:null,bt:b?b.t:0})}
-  if(m.t==='acOut'){const A=(S.accounts||{})[String(m.id||'').toLowerCase()];if(A&&A.toks){A.toks=A.toks.filter(t=>t!==m.tok);save()}return send(ws,{t:'ac',ok:true})}
   if(m.t==='bkget'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const b=(S.backups||{})[code];send(ws,b?{t:'bk',ok:true,data:b.data}:{t:'bk',ok:false,msg:'해당 코드의 저장 기록이 없습니다'});return}
   if(m.t==='hello'){c.id=clean(m.pid)||('p'+Math.random().toString(36).slice(2));c.name=clean(m.name)||'탐사자';S.names[c.id]=c.name;if(m.gallery)S.galleries[c.id]={name:c.name,data:m.gallery};
-   send(ws,{t:'welcome',epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{},chests:S.chests||{},bioFrozen:(S.bioFrozen||(S.bioFrozen=Object.keys(S.lands||{}))),gifts:(S.gifts&&S.gifts[c.id])||[]});if(S.gifts&&S.gifts[c.id]){delete S.gifts[c.id];save()}
+   send(ws,{t:'welcome',events:gEvents(),epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{},chests:S.chests||{},bioFrozen:(S.bioFrozen||(S.bioFrozen=Object.keys(S.lands||{}))),gifts:(S.gifts&&S.gifts[c.id])||[]});if(S.gifts&&S.gifts[c.id]){delete S.gifts[c.id];save()}
    for(const cr of S.credits[c.id]||[])send(ws,{t:'paid',amount:cr.amount,msg:cr.msg});delete S.credits[c.id];for(const pm of S.pending[c.id]||[])send(ws,pm);delete S.pending[c.id];if((S.jail[c.id]||0)>Date.now())send(ws,{t:'jail',until:S.jail[c.id],msg:'수감 기간이 남아 있습니다.'});all({t:'players',list:playersList()});return}
   if(!c.id)return;
   switch(m.t){
-   case 'pos':{c.scene=String(m.scene||'');all({t:'pos',id:c.id,name:c.name,gt:gTagOf(c.id),ti:c.title||((S.ptitle||{})[c.id])||'',x:m.x,y:m.y,z:m.z,ry:m.ry,scene:m.scene,sp:m.sp,rd:m.rd?1:0,tl:typeof m.tl==='string'?m.tl.slice(0,12):'hand',sw:(m.sw|0)%1000,md:m.md==='swim'||m.md==='carry'?m.md:'',pt:typeof m.pt==='string'?m.pt.slice(0,24):''},ws);if(m.scene!=='world')break;const k=Math.floor(m.x/CHK)+','+Math.floor(m.z/CHK);const L=S.lands[k];if(L&&L.sec&&L.sec.camera&&L.owner!==c.id){L.visits=L.visits||[];const last=L.visits.filter(v=>v.id===c.id).pop();if(!last||Date.now()-last.t>120000){L.visits.push({id:c.id,name:c.name,t:Date.now()});if(L.visits.length>40)L.visits.shift();landsSoon()}}break}
+   case 'pos':{c.scene=String(m.scene||'');all({t:'pos',id:c.id,name:c.name,gt:gTagOf(c.id),ti:c.title||((S.ptitle||{})[c.id])||'',x:m.x,y:m.y,z:m.z,ry:m.ry,scene:m.scene,sp:m.sp,rd:m.rd?1:0,tl:typeof m.tl==='string'?m.tl.slice(0,12):'hand',sw:(m.sw|0)%1000,md:m.md==='swim'||m.md==='carry'?m.md:'',pt:typeof m.pt==='string'?m.pt.slice(0,24):'',cs:typeof m.cs==='string'?m.cs.slice(0,48):'',sub:m.sub?1:0},ws);if(m.scene!=='world')break;const k=Math.floor(m.x/CHK)+','+Math.floor(m.z/CHK);const L=S.lands[k];if(L&&L.sec&&L.sec.camera&&L.owner!==c.id){L.visits=L.visits||[];const last=L.visits.filter(v=>v.id===c.id).pop();if(!last||Date.now()-last.t>120000){L.visits.push({id:c.id,name:c.name,t:Date.now()});if(L.visits.length>40)L.visits.shift();landsSoon()}}break}
    case 'restore':{// server data was wiped (redeploy/sleep on an ephemeral disk): the player's device re-registers what it owned
     let n=0;for(const k in m.lands||{}){if(!/^-?\d+,-?\d+$/.test(k)||S.lands[k])continue;const L=m.lands[k]||{};const a=L.adit&&typeof L.adit==='object'?{x:+L.adit.x||0,z:+L.adit.z||0,ry:+L.adit.ry||0,name:clean(L.adit.name).slice(0,20)}:null;
      S.lands[k]={owner:c.id,ownerName:c.name,name:clean(L.name).slice(0,24),adit:a,perms:(L.perms||[]).map(clean).slice(0,20),bans:(L.bans||[]).map(clean).slice(0,50),banNames:L.banNames||{},illegal:{},sec:L.sec?{sensor:!!L.sec.sensor,siren:!!L.sec.siren,camera:!!L.sec.camera}:undefined,structs:Array.isArray(L.structs)?L.structs.slice(0,60):[]};n++}
@@ -131,6 +125,20 @@ wss.on('connection',ws=>{clients.set(ws,{});
     const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);const me=g.members[c.id];if(me.daily===day){send(ws,{t:'gRes',ok:false,msg:'오늘 배당금은 이미 받았습니다'});break}
     me.daily=day;const amt=lv*3e6*(1+gLevel(g)*0.1);save();send(ws,{t:'paid',amount:Math.round(amt),msg:`🏰 「${g.name}」 연합 배당금`});gPush(c.id,ws);break}
    case 'gChat':{const g=gMine(c.id);if(!g)break;const msg={t:'gChat',name:c.name,text:String(m.text||'').slice(0,160).replace(/[<>]/g,''),at:Date.now()};g.chat=(g.chat||[]).concat(msg).slice(-40);gNotify(g,msg);break}
+   case 'adminAuth':{const ip=(ws._socket&&ws._socket.remoteAddress)||'?';const a=adminTry.get(ip)||{n:0,t:0};if(Date.now()-a.t>600000){a.n=0}a.t=Date.now();a.n++;adminTry.set(ip,a);
+    if(a.n>8){send(ws,{t:'adminRes',ok:false,msg:'시도가 너무 많습니다. 10분 뒤 다시 시도하세요'});break}
+    const h=require('crypto').createHash('sha256').update(String(m.pw||'')).digest('hex');if(h===ADMIN_HASH){c.admin=true;a.n=0;send(ws,{t:'adminRes',ok:true})}else send(ws,{t:'adminRes',ok:false,msg:'관리자 인증 실패'});break}
+   case 'adminLegendReset':{if(!c.admin)break;S.legends=S.legends||{};const mo=String(m.month||'').slice(0,16);if(!/^\d{4}-\d{2}(#\d+)?$/.test(mo))break;
+    if(S.legends[mo]){S.legends[mo].t=Math.min(S.legends[mo].t,Date.now()-3600e3-1000)}else S.legends[mo]={finder:'(관리자 리셋)',fid:'admin',t:Date.now()-3600e3-1000,title:'(리셋됨)',sp:0,reset:1};
+    save();all({t:'legends',map:S.legends});all({t:'notice',msg:'👑 관리자가 전설 표본을 새로 바꿨습니다! 도감에서 새 전설 조건을 확인하세요.'});send(ws,{t:'adminRes',ok:true,msg:'전설 표본을 리셋했습니다'});break}
+   case 'adminEvent':{if(!c.admin)break;S.events=S.events||{};const kind=m.kind==='ghost'?'ghost':null;if(!kind)break;
+    if(m.stop){delete S.events[kind];save();all({t:'events',events:gEvents()});all({t:'notice',msg:'👻 유령 광산 이벤트가 종료되었습니다.'});break}
+    const min=Math.max(1,Math.min(24*60,Math.floor(+m.minutes||30)));const x=+m.x||0,z=+m.z||0;S.events[kind]={id:kind+Date.now().toString(36),start:Date.now(),until:Date.now()+min*60e3,x,z,by:c.name};save();
+    all({t:'events',events:gEvents()});all({t:'notice',msg:`👻 유령 광산이 나타났습니다! ${min}분 동안 열립니다 — 좌표 (${Math.round(x)}, ${Math.round(z)})`});break}
+   case 'lcScore':{S.lc=S.lc||{};const wk=String(m.wk||'').slice(0,10);if(!/^\d{4}-W\d{2}$/.test(wk))break;const sc=Math.max(0,Math.min(120,Math.round(+m.score||0)));const W=S.lc[wk]=S.lc[wk]||{};const cur=W[c.id];
+    if(!cur||sc>cur.score){W[c.id]={name:c.name,score:sc,gem:clean(m.gem),facets:Math.min(200,m.facets|0),t:Date.now()};for(const k of Object.keys(S.lc))if(k<wk&&Object.keys(S.lc).length>8)delete S.lc[k];save();if(sc>=90)all({t:'notice',msg:`💎 세공 장인전 — ${c.name}님이 ${sc}점을 기록했습니다!`})}
+    send(ws,{t:'lcTop',wk,list:Object.values(W).sort((a,b)=>b.score-a.score).slice(0,20)});break}
+   case 'lcGet':{const wk=String(m.wk||'');const W=(S.lc||{})[wk]||{};send(ws,{t:'lcTop',wk,list:Object.values(W).sort((a,b)=>b.score-a.score).slice(0,20)});break}
    case 'chat':all({t:'chat',name:(gTagOf(c.id)?'['+gTagOf(c.id)+'] ':'')+c.name,text:String(m.text||'').slice(0,160).replace(/[<>]/g,'')});break;
    case 'trade':{const k=clean(m.en);const d=Math.max(-0.05,Math.min(0.05,+m.d||0));S.prices[k]=Math.max(0.25,Math.min(6,(S.prices[k]||1)*(1+d)));break}
    case 'ore':{const k=clean(m.ore);S.ore[k]=Math.max(0.4,Math.min(3,(S.ore[k]||1)*(1-0.002*(+m.kg||0)/100)));break}
