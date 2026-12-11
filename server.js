@@ -35,8 +35,17 @@ const gFull=g=>Object.assign(gSummary(g),{leaderId:g.leader,officers:g.officers,
 const gPush=(pid,ws)=>{const g=gMine(pid);send(ws,{t:'gInfo',g:g?gFull(g):null,perkDefs:Object.fromEntries(Object.entries(GPERKS).map(([k,P])=>[k,{ko:P.ko,max:P.max,costs:[1,2,3,4,5].slice(0,P.max).map(P.cost),reqs:[1,2,3,4,5].slice(0,P.max).map(P.req)}]))})};
 const gPushAll=g=>{for(const pid of Object.keys(g.members)){const w=byId(pid);if(w)gPush(pid,w)}};
 const gJoin=(g,pid,name)=>{S.gmem[pid]=g.id;g.members[pid]={name,joined:Date.now(),contrib:0};delete g.apps[pid];for(const o of Object.values(S.guilds))if(o.apps)delete o.apps[pid];gLog(g,`${name}님이 연합에 가입했습니다`);save();gPushAll(g)};
-const gRemove=(g,pid,msg)=>{delete g.members[pid];delete S.gmem[pid];g.officers=g.officers.filter(x=>x!==pid);gLog(g,msg);if(!Object.keys(g.members).length)delete S.guilds[g.id];save();gPushAll(g)};
+const gRemove=(g,pid,msg)=>{try{ggReturn(g,pid,'연합을 떠나 연합 전시장에 출품했던 표본이 돌아왔습니다')}catch(e){}delete g.members[pid];delete S.gmem[pid];g.officers=g.officers.filter(x=>x!==pid);gLog(g,msg);if(!Object.keys(g.members).length)delete S.guilds[g.id];save();gPushAll(g)};
 const gTagOf=pid=>{const g=gMine(pid);return g?g.tag:''};
+// ---- 연합 전시장: a shared hall per guild. Members lend specimens (the full specimen travels with the item and goes back
+// to them when they take it out, leave the guild, or the guild disbands); furniture is bought by whoever places it.
+const GG_MAXI=150,GG_MAXF=90;
+const ggOf=g=>{g.gal=g.gal||{items:[],furn:[]};return g.gal};
+const ggLv=g=>Math.min(5,1+Math.floor((gLevel(g)-1)/3)+(Object.keys(g.members).length>=8?1:0));
+const ggData=g=>{const G=ggOf(g);return{items:G.items,furn:G.furn,lv:ggLv(g),theme:g.galTheme||'marble'}};
+const ggCast=(g,except)=>{const o=JSON.stringify({t:'ggalUpd',gid:g.id,data:ggData(g)});for(const[w,c2]of clients)if(w!==except&&c2.ggal===g.id&&w.readyState===1)w.send(o)};
+const ggReturn=(g,pid,why)=>{const G=ggOf(g);const mine=G.items.filter(i=>i.by===pid);if(!mine.length)return;G.items=G.items.filter(i=>i.by!==pid);for(const it of mine)penalize(pid,{t:'ggalBack',gen:it.gen,msg:why});ggCast(g)};
+const ggPos=a=>Array.isArray(a)?a.slice(0,4).map(v=>Math.max(-200,Math.min(200,+v||0))):[0,0,0];
 
 const offers=new Map();const poffers=new Map();
 const feed=it=>{S.feed=S.feed||[];it.t=Date.now();S.feed.unshift(it);S.feed=S.feed.slice(0,60);all({t:'feed',item:it})};
@@ -91,6 +100,20 @@ wss.on('connection',ws=>{clients.set(ws,{});
     send(ws,{t:'ranks',guilds,mineSpecs:mineSpecs.slice(0,100),me:c.id,list:R.map(r=>{const id=Object.keys(S.ranks).find(k=>S.ranks[k]===r);return Object.assign({id,gt:gTagOf(id),ti:(S.ptitle||{})[id]||''},r)}),mines});break}
    // ===================== 광부 연합 (guilds) =====================
    case 'setTitle':{c.title=clean(m.title).slice(0,16);S.ptitle=S.ptitle||{};S.ptitle[c.id]=c.title;break}
+   case 'ggalGet':{const g=(m.gid&&S.guilds&&S.guilds[m.gid])||gMine(c.id);if(!g){send(ws,{t:'ggal',none:1});break}c.ggal=g.id;send(ws,{t:'ggal',gid:g.id,name:g.name,tag:g.tag,member:!!g.members[c.id],staff:gStaff(g,c.id),data:ggData(g)});break}
+   case 'ggalLeave':{c.ggal=null;break}
+   case 'ggalAdd':{const g=gMine(c.id);const it=m.item||{};if(!g||!it.gen||!it.gid)break;const G=ggOf(g);const raw=JSON.stringify(it.gen);if(raw.length>120000){send(ws,{t:'gRes',ok:false,msg:'표본 데이터가 너무 큽니다'});break}
+    if(G.items.length>=GG_MAXI){send(ws,{t:'ggalBack',gen:it.gen,msg:`연합 전시장이 가득 찼습니다 (최대 ${GG_MAXI}점) — 표본을 돌려드립니다`});break}
+    const gid=clean(it.gid);if(G.items.some(i=>i.gid===gid)){send(ws,{t:'ggalBack',gen:it.gen,msg:'이미 출품된 표본입니다'});break}
+    G.items.push({gid,p:ggPos(it.p),q:ggPos(it.q),gen:it.gen,by:c.id,byName:c.name,t:Date.now()});gLog(g,`${c.name}님이 연합 전시장에 「${clean(it.gen.name||'표본')}」을(를) 출품했습니다`);save();ggCast(g);break}
+   case 'ggalMove':{const g=gMine(c.id);if(!g)break;const G=ggOf(g);const o=m.kind==='f'?G.furn.find(f=>f.id===m.id):G.items.find(i=>i.gid===m.id);if(!o||(o.by!==c.id&&!gStaff(g,c.id)))break;
+    o.p=ggPos(m.p);if(m.kind==='f')o.ry=+m.ry||0;else o.q=ggPos(m.q);save();ggCast(g,ws);break}
+   case 'ggalTake':{const g=gMine(c.id);if(!g)break;const G=ggOf(g);const it=G.items.find(i=>i.gid===m.id);if(!it||it.by!==c.id)break;G.items=G.items.filter(i=>i!==it);send(ws,{t:'ggalBack',gen:it.gen,msg:'연합 전시장에서 표본을 회수했습니다'});save();ggCast(g);break}
+   case 'ggalFurn':{const g=gMine(c.id);if(!g)break;const G=ggOf(g);
+    if(m.op==='add'){const f=m.f||{};if(G.furn.length>=GG_MAXF)break;G.furn.push({id:clean(f.id),t:clean(f.t),p:ggPos(f.p),ry:+f.ry||0,by:c.id,byName:c.name})}
+    else if(m.op==='del'){const f=G.furn.find(x=>x.id===m.id);if(!f||(f.by!==c.id&&!gStaff(g,c.id)))break;G.furn=G.furn.filter(x=>x!==f)}
+    save();ggCast(g,ws);break}
+   case 'ggalTheme':{const g=gMine(c.id);if(!g||!gStaff(g,c.id))break;g.galTheme=clean(m.theme);save();ggCast(g);break}
    case 'gList':{send(ws,{t:'gList',list:Object.values(S.guilds||{}).map(g=>gSummary(g))});break}
    case 'gGet':{gPush(c.id,ws);break}
    case 'gCreate':{S.guilds=S.guilds||{};S.gmem=S.gmem||{};if(S.gmem[c.id]){send(ws,{t:'gRes',ok:false,msg:'이미 연합에 소속되어 있습니다'});break}
@@ -113,7 +136,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
    case 'gRole':{const g=gMine(c.id);const pid=String(m.pid);if(!g||g.leader!==c.id||!g.members[pid]||pid===c.id)break;
     if(m.role==='leader'){g.leader=pid;g.officers=g.officers.filter(x=>x!==pid);if(!g.officers.includes(c.id))g.officers.push(c.id);gLog(g,`${g.members[pid].name}님이 새 연합장이 되었습니다`)}
     else if(m.role==='officer'){if(!g.officers.includes(pid))g.officers.push(pid);gLog(g,`${g.members[pid].name}님이 간부가 되었습니다`)}else{g.officers=g.officers.filter(x=>x!==pid)}save();gPushAll(g);break}
-   case 'gDisband':{const g=gMine(c.id);if(!g||g.leader!==c.id)break;const ids=Object.keys(g.members);const refund=Math.floor(g.treasury*0.5);
+   case 'gDisband':{const g=gMine(c.id);if(!g||g.leader!==c.id)break;const ids=Object.keys(g.members);try{for(const it of ggOf(g).items)penalize(it.by,{t:'ggalBack',gen:it.gen,msg:'연합이 해산되어 연합 전시장에 출품했던 표본이 돌아왔습니다'});g.gal.items=[]}catch(e){}const refund=Math.floor(g.treasury*0.5);
     for(const pid of ids){delete S.gmem[pid];const w=byId(pid);if(w){send(w,{t:'gInfo',g:null});send(w,{t:'gRes',ok:true,act:'leave',msg:`연합 「${g.name}」이(가) 해산되었습니다`})}}
     delete S.guilds[g.id];if(refund){send(ws,{t:'paid',amount:refund,msg:`연합 해산 — 금고의 절반 ${refund.toLocaleString()}원 반환`})}save();break}
    case 'gDonate':{const g=gMine(c.id);const a=Math.floor(+m.amount||0);if(!g||a<10000||a>1e12)break;g.treasury+=a;g.xp+=a;g.members[c.id].contrib=(g.members[c.id].contrib||0)+a;gLog(g,`${c.name}님이 금고에 ${a.toLocaleString()}원을 기부했습니다`);save();gPushAll(g);break}

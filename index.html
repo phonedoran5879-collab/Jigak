@@ -99,7 +99,7 @@ body.pnl #bar,body.pnl #tbtn,body.pnl #joy,body.pan #bar,body.pan #tbtn,body.pan
 #modal .box,#mbox{max-height:calc(100vh - 20px);overflow:auto}
 }
 #tbR.on{background:var(--acc);color:#fff}
-body[data-mode=view] #tbtn,body[data-mode=view] #joy,body[data-mode=view] #bar,body[data-mode=view] #menu,body[data-mode=view] #prompt{display:none!important}
+body[data-mode=sea] #tbtn,body[data-mode=sea] #bar,body[data-mode=view] #tbtn,body[data-mode=view] #joy,body[data-mode=view] #bar,body[data-mode=view] #menu,body[data-mode=view] #prompt{display:none!important}
 @media (max-height:500px){
 #view .top{right:calc(min(330px,46vw) + 14px);flex-wrap:nowrap;overflow-x:auto;top:6px;left:6px;gap:4px;scrollbar-width:none}
 #view .top button{white-space:nowrap;padding:6px 9px;font-size:12px;flex:0 0 auto}
@@ -2401,7 +2401,7 @@ function setupInput(canvas){
  canvas.addEventListener('wheel',e=>{if(onWheel&&onWheel(e))return;INP.dist=clamp(INP.dist*(1+Math.sign(e.deltaY)*0.1),1.6,40)},{passive:true});
  // touch: left half = joystick, right half = look; tap = click
  const joy=$('#joy'),knob=joy.querySelector('i');
- canvas.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX<innerWidth*0.4&&!INP.touchMove&&(MODE==='world'||MODE==='mine'||MODE==='gal'||MODE==='mkt')){INP.touchMove={id:t.identifier,x:t.clientX,y:t.clientY};joy.style.display='block';joy.style.left=(t.clientX-65)+'px';joy.style.top=(t.clientY-65)+'px'}else if(!INP.touchLook){INP.touchLook={id:t.identifier,x:t.clientX,y:t.clientY,sx:t.clientX,sy:t.clientY,t:performance.now()};onPointer&&onPointer('down',{clientX:t.clientX,clientY:t.clientY,touch:1})}else{INP.pinch={d:Math.hypot(t.clientX-INP.touchLook.x,t.clientY-INP.touchLook.y),dist:INP.dist}}}e.preventDefault()},{passive:false});
+ canvas.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX<innerWidth*0.4&&!INP.touchMove&&(MODE==='world'||MODE==='mine'||MODE==='gal'||MODE==='mkt'||MODE==='sea')){INP.touchMove={id:t.identifier,x:t.clientX,y:t.clientY};joy.style.display='block';joy.style.left=(t.clientX-65)+'px';joy.style.top=(t.clientY-65)+'px'}else if(!INP.touchLook){INP.touchLook={id:t.identifier,x:t.clientX,y:t.clientY,sx:t.clientX,sy:t.clientY,t:performance.now()};onPointer&&onPointer('down',{clientX:t.clientX,clientY:t.clientY,touch:1})}else{INP.pinch={d:Math.hypot(t.clientX-INP.touchLook.x,t.clientY-INP.touchLook.y),dist:INP.dist}}}e.preventDefault()},{passive:false});
  canvas.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(INP.touchMove&&t.identifier===INP.touchMove.id){const rx=(t.clientX-INP.touchMove.x)/50,ry=(t.clientY-INP.touchMove.y)/50;const dx=clamp(rx,-1,1),dy=clamp(ry,-1,1);INP.mx=dx;INP.mz=dy;INP.jrun=Math.hypot(rx,ry)>1.45;joy.classList.toggle('run',INP.jrun);knob.style.transform=`translate(${dx*40}px,${dy*40}px)`}
   else if(INP.touchLook&&t.identifier===INP.touchLook.id){if(INP.pinch){}else if(!(onPointer&&onPointer('move',{clientX:t.clientX,clientY:t.clientY,touch:1,drag:1}))){INP.yaw-=(t.clientX-INP.touchLook.x)*0.006;INP.pitch=clamp(INP.pitch+(t.clientY-INP.touchLook.y)*0.005,MODE==='mine'?-1.3:-0.35,1.35)}INP.touchLook.x=t.clientX;INP.touchLook.y=t.clientY}
   else if(INP.pinch&&INP.touchLook){const d=Math.hypot(t.clientX-INP.touchLook.x,t.clientY-INP.touchLook.y);INP.dist=clamp(INP.pinch.dist*INP.pinch.d/Math.max(d,1),1.6,40);onWheel&&onWheel({deltaY:0,pinch:INP.pinch.d/Math.max(d,1)})}}e.preventDefault()},{passive:false});
@@ -8107,7 +8107,9 @@ function cgRender(){const S=SAVE.cg;let h='';
   if(CG.phase==='pick')h+=`<div style="text-align:center;font-size:13px;color:var(--acc)">내 차례 — 내 카드에서 겨룰 능력치를 누르세요</div>`;
   if(CG.phase==='next')h+=`<div style="text-align:center"><button class="pri" id="cgnext">다음</button></div>`;
   if(CG.phase==='end')h+=`<div style="text-align:center"><button class="pri" id="cgagain">대기실로</button> <button id="cgx">닫기</button></div>`}
+ const inMatch=CG.phase!=='lobby'&&CG.phase!=='end';h=`<button id="cgclose" class="sm" style="float:right;margin:-4px -4px 6px 8px;min-width:44px;min-height:36px">${inMatch?'기권 ✕':'✕ 닫기'}</button>`+h;
  modal(h);const B=$('#mbox');const q=s=>B.querySelector(s);
+ {const c=q('#cgclose');if(c)c.onclick=()=>{if(inMatch){if(!confirm('기권하고 나갈까요? 참가비는 돌려받지 못합니다.'))return;S.l=(S.l||0)+1;toast('기권했습니다')}CG.phase='lobby';if(inMatch)CG.quit=true;closeModal()}}
  const x=q('#cgx');if(x)x.onclick=()=>closeModal();const au=q('#cgauto');if(au)au.onclick=()=>{CG.sel=new Set(cgAutoDeck(6).map(g=>g.id));cgRender()};
  B.querySelectorAll('[data-cgp]').forEach(e=>e.onclick=()=>{const id=e.dataset.cgp;if(CG.sel.has(id))CG.sel.delete(id);else if(CG.sel.size<6)CG.sel.add(id);cgRender()});
  B.querySelectorAll('[data-cgf]').forEach(b=>b.onclick=()=>cgStart(b.dataset.cgf));
@@ -8134,6 +8136,9 @@ function cgFinish(){const S=SAVE.cg;const win=CG.me.length>CG.fo.length;const F=
 .cgflip{animation:cgflip .55s ease-out}@keyframes cgflip{0%{transform:rotateY(90deg) scale(.95)}100%{transform:rotateY(0) scale(1)}}
 .cgwinbox>div{box-shadow:0 0 0 2px #e8c040,0 0 24px rgba(232,192,64,.65)!important}.cglosebox>div{filter:grayscale(.6) brightness(.75)}
 .cgbanner{animation:cgpop .4s ease-out}@keyframes cgpop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}`;document.head.appendChild(st)}
+
+// a forfeited match must not be revived by the opponent's pending timers
+{const _p=cgPlay;cgPlay=function(){if(CG.quit)return;return _p.apply(this,arguments)}}{const _n=cgNext;cgNext=function(){if(CG.quit)return;return _n.apply(this,arguments)}}{const _s=cgStart;cgStart=function(){CG.quit=false;return _s.apply(this,arguments)}}
 
 // ================= 💎 보석 세공 장인전: a timed faceting contest with a weekly server leaderboard =================
 const LC={active:false,g:null,end:0,top:[],wk:'',timer:null};
@@ -8351,7 +8356,7 @@ function seaHud(on){let h=$('#seahud');if(!on){if(h)h.remove();return}if(!h){h=d
  h.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;pointer-events:none;z-index:50;font:13px "IBM Plex Sans KR",sans-serif;color:#cfefff';
  h.innerHTML=`<div style="position:absolute;left:12px;top:10px;background:rgba(0,20,30,.6);border:1px solid rgba(120,200,255,.35);border-radius:10px;padding:8px 12px;min-width:190px"><div style="font-weight:700">🚢 지각-1</div><div id="shDepth" style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">2,400 m</div><div>배터리 <span id="shBat"></span></div><div style="height:6px;background:#123;border-radius:3px;margin:3px 0 6px"><i id="shBatBar" style="display:block;height:100%;border-radius:3px;background:#4ad8ff;width:100%"></i></div><div>시료 <b id="shCargo">0</b>/${subCargo()} · 수온 2.1℃</div><div id="shTgt" style="color:#9fe8b8;margin-top:4px"></div></div>
   <canvas id="shRadar" width="300" height="300" style="position:absolute;right:12px;top:10px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(0,40,55,.75),rgba(0,18,26,.85));border:1px solid rgba(120,200,255,.4)"></canvas>
-  <div style="position:absolute;right:12px;bottom:90px;display:flex;flex-direction:column;gap:8px;pointer-events:auto">${[['▲','up'],['▼','dn'],['🦾 채취','grab'],['📡 소나','sonar'],['⬆ 부상','surf']].map(([t,k])=>`<button data-sh="${k}" style="min-width:74px;padding:10px 12px;border-radius:12px;background:rgba(0,30,45,.75);color:#cfefff;border:1px solid rgba(120,200,255,.4);font-size:14px">${t}</button>`).join('')}</div>`;
+  <div id="shBtns" style="position:absolute;right:12px;bottom:90px;display:flex;flex-direction:column;gap:8px;pointer-events:auto">${[['▲','up'],['▼','dn'],['🦾 채취','grab'],['📡 소나','sonar'],['⬆ 부상','surf']].map(([t,k])=>`<button data-sh="${k}" style="min-width:74px;padding:10px 12px;border-radius:12px;background:rgba(0,30,45,.75);color:#cfefff;border:1px solid rgba(120,200,255,.4);font-size:14px">${t}</button>`).join('')}</div>`;
  h.querySelectorAll('[data-sh]').forEach(b=>{const k=b.dataset.sh;if(k==='up'||k==='dn'){const on=v=>e=>{e.preventDefault();SUBM.keys[k]=v};b.addEventListener('pointerdown',on(1));b.addEventListener('pointerup',on(0));b.addEventListener('pointerleave',on(0))}else b.onclick=()=>{if(k==='grab')seaGrab();else if(k==='sonar')seaSonar();else seaSurface()}})}
 function seaRadar(){const c=$('#shRadar');if(!c||!SUBM.sub)return;const x=c.getContext('2d'),W=300,R=140,RG=40;x.clearRect(0,0,W,W);x.save();x.translate(150,150);
  x.strokeStyle='rgba(120,210,255,.25)';x.lineWidth=2;for(const k of[1/3,2/3,1]){x.beginPath();x.arc(0,0,R*k,0,7);x.stroke()}x.beginPath();x.moveTo(-R,0);x.lineTo(R,0);x.moveTo(0,-R);x.lineTo(0,R);x.stroke();
@@ -8366,8 +8371,8 @@ function seaHudUpd(){seaRadar();const s=SUBM.sub;if(!s)return;const d=Math.round
 const _seaY=new THREE.Vector3(0,1,0);
 function seaTick(dt){const S=SUBM.site,sub=SUBM.sub;if(!sub)return;SUBM.t+=dt;const t=SUBM.t;for(const f of S.anim)f(t);
  // piloting: camera-relative thrust like walking; Space/Shift (or ▲▼) for depth
- const mv=moveVec?moveVec():{x:0,z:0};const fw=new THREE.Vector3(-Math.sin(INP.yaw),0,-Math.cos(INP.yaw)),rt=new THREE.Vector3(Math.cos(INP.yaw),0,-Math.sin(INP.yaw));
- const acc=new THREE.Vector3().addScaledVector(fw,-(mv.z||0)).addScaledVector(rt,mv.x||0);if(acc.lengthSq()>1)acc.normalize();const boost=KEY.ShiftRight?1.7:1;acc.multiplyScalar(5.5*boost);
+ const[mvx,mvz]=moveVec();const mv={x:mvx,z:mvz};const fw=new THREE.Vector3(-Math.sin(INP.yaw),0,-Math.cos(INP.yaw)),rt=new THREE.Vector3(Math.cos(INP.yaw),0,-Math.sin(INP.yaw));
+ const acc=new THREE.Vector3().addScaledVector(fw,-(mv.z||0)).addScaledVector(rt,mv.x||0);if(acc.lengthSq()>1)acc.normalize();const boost=(KEY.ShiftRight||INP.jrun)?1.7:1;acc.multiplyScalar(5.5*boost);
  const vy=((KEY.Space||SUBM.keys.up)?1:0)-((KEY.ShiftLeft||KEY.ControlLeft||KEY.KeyC||SUBM.keys.dn)?1:0);acc.y=vy*3.2;
  SUBM.vel.addScaledVector(acc,dt);SUBM.vel.multiplyScalar(Math.pow(0.35,dt));sub.position.addScaledVector(SUBM.vel,dt);
  // seafloor & vent collisions, walls, ceiling
@@ -8392,6 +8397,9 @@ function seaTick(dt){const S=SUBM.site,sub=SUBM.sub;if(!sub)return;SUBM.t+=dt;co
  SUBM.bat-=dt/subDur();if(SUBM.bat<0.15&&!SUBM.warned){SUBM.warned=1;toast('⚠ 배터리 15% — 곧 부상하세요!')}if(SUBM.bat<=0){SUBM.bat=0;seaSurface('배터리 방전 — 비상 부상합니다');SUBM.warned=0}
  seaHudUpd()}
 {const _fr=frame;let last=performance.now();frame=function(){_fr();const now=performance.now();const dt=Math.min(0.1,(now-last)/1000);last=now;if(MODE==='sea'&&SUBM.diving){try{seaTick(dt)}catch(e){errRecord('seaTick: '+e.message,'')}}}}
+
+// phones held sideways: the depth buttons ran up into the radar — they move to a row along the bottom and the radar shrinks
+{const st=document.createElement('style');st.textContent='@media (max-height:560px){#shBtns{flex-direction:row!important;bottom:10px!important;right:10px!important;gap:6px!important}#shBtns button{min-width:56px!important;padding:9px 8px!important;font-size:13px!important}#shRadar{width:104px!important;height:104px!important}}';document.head.appendChild(st)}
 
 // ================= POLISH PASS: pyrite, thumbnails, alexandrite & new-content touch-ups =================
 // ---- pyrite (and its look-alikes): pale brass-yellow mirror metal, crisp studio reflections, occasional iridescent tarnish ----
@@ -8704,6 +8712,109 @@ let MX_DET=5;
   if(hi&&!bad&&i===rec.length)lo.userData.hiGeo=hi;else if(hi)hi.dispose()}
  return lo}}
 {const _bs=buildSpecimen;buildSpecimen=function(g){const o=_bs.apply(this,arguments);try{if(o)o.traverse(me=>{if(me.isMesh&&me.userData.matrix&&me.geometry.userData.hiGeo){const h=me.geometry.userData.hiGeo;delete me.geometry.userData.hiGeo;if(g&&g.trims&&g.trims.length){applyTrims(h,g.trims);h.computeVertexNormals()}me.geometry.dispose();me.geometry=h}})}catch(e){console.warn('mx hi',e)}return o}}
+
+// ================= 토지 목록 3탭 (소유된 땅 · 내 땅 · 플레이어 신고) + 연합 전시장 =================
+// ---------- land list ----------
+renderLands=function(B,T){T.textContent='토지 목록';const me=ME();const[pc,pz]=PL.chunk();if(!['list','mine','rep'].includes(LTAB))LTAB='list';
+ const lands=allLands(16);const all=Object.entries(lands).map(([k,l])=>{const[cx,cz]=k.split(',').map(Number);return{k,l,cx,cz,d:Math.hypot(cx-pc,cz-pz)*CH}});
+ const mine=all.filter(o=>o.l.owner===me),others=all.filter(o=>o.l.owner!==me);
+ let h=`<div class="tabs"><button class="sm ${LTAB==='list'?'on':''}" data-lt="list">소유된 땅</button><button class="sm ${LTAB==='mine'?'on':''}" data-lt="mine">내 땅 ${mine.length?`<small>${mine.length}</small>`:''}</button><button class="sm ${LTAB==='rep'?'on':''}" data-lt="rep">플레이어 신고</button></div>`;
+ const q=LQ.trim().toLowerCase();const match=o=>!q||(o.l.name||'').toLowerCase().includes(q)||(o.l.ownerName||'').toLowerCase().includes(q)||o.k.includes(q)||((o.l.adit&&o.l.adit.name)||'').toLowerCase().includes(q);
+ const search=ph=>`<input id="lq" placeholder="${ph}" value="${esc(LQ)}" style="width:100%;margin:6px 0">`;
+ if(LTAB==='list'){const L=others.filter(match).sort((a,b)=>a.d-b.d);
+  h+=`<p style="font-size:12.5px;color:var(--mut);margin:4px 0">다른 탐사자${NET.on?'':'·NPC'}가 소유한 땅입니다. 가까운 순으로 보여 줍니다.</p>`+search('땅 이름·소유자·좌표 검색')+
+   (L.length?L.slice(0,200).map(o=>`<div class="card" data-go="${o.k}"><div class="sw" style="background:${PROV[provinceIdx(o.cx,o.cz)].col}"></div><div><b>${esc(landTitle(o.l,o.k))}</b><small>${esc(o.l.ownerName||'?')} · ${PROV[provinceIdx(o.cx,o.cz)].ko} · ${(o.d/1000).toFixed(1)} km${o.l.adit?' · '+(o.l.adit.name?esc(o.l.adit.name):'갱도'):''}${isBanned(o.l)?' · ⛔출입금지':''}</small></div><div style="display:flex;flex-direction:column;gap:4px"><button class="sm">이동</button></div></div>`).join(''):'<p style="color:var(--mut)">조건에 맞는 땅이 없습니다.</p>')}
+ else if(LTAB==='mine'){const L=mine.filter(match).sort((a,b)=>a.d-b.d);SAVE.crew=SAVE.crew||{};
+  const crews=mine.filter(o=>SAVE.crew[o.k]).length,crates=mine.reduce((a,o)=>a+(((SAVE.crate||{})[o.k]||[]).length),0),alerts=mine.reduce((a,o)=>a+Object.values(o.l.illegal||{}).filter(I=>I.found).length,0);
+  h+=`<div class="p" style="padding:8px 10px;margin:6px 0;display:flex;gap:14px;flex-wrap:wrap;font-size:13px"><span>🗺 보유 <b>${mine.length}</b>필지</span><span>⛏ 광부 고용 <b>${crews}</b>곳</span><span>📦 집하장 <b>${crates}</b>개</span>${alerts?`<span style="color:var(--acc)">🚨 무단 채굴 적발 <b>${alerts}</b>건</span>`:''}</div>`;
+  if(!mine.length)h+=`<p style="color:var(--mut)">아직 가진 땅이 없습니다. 지도(M)에서 칸을 골라 토지를 사 보세요.</p><button class="pri" id="lmap">지도 열기</button>`;
+  else h+=search('내 땅 이름·갱도·좌표 검색')+L.map(o=>{const c=SAVE.crew[o.k];const cr=((SAVE.crate||{})[o.k]||[]).length;const ill=Object.values(o.l.illegal||{}).filter(I=>I.found).length;const sec=landSec(o.k);const secN=sec.sensor+sec.siren+sec.camera;const st=(SAVE.structs||[]).filter(s=>s.k===o.k).length;
+   const crewTxt=c?`⛏ 광부 ${c.n}명 · 다음 교대 ${Math.max(0,Math.ceil((c.next-Date.now())/60000))}분`:'광부 없음';
+   return `<div class="card" data-go="${o.k}"><div class="sw" style="background:${PROV[provinceIdx(o.cx,o.cz)].col}"></div><div><b>${esc(landTitle(o.l,o.k))}</b><small>${PROV[provinceIdx(o.cx,o.cz)].ko} · [${o.k}] · ${(o.d/1000).toFixed(1)} km</small>
+    <small style="display:block">${o.l.adit?'🕳 '+(o.l.adit.name?esc(o.l.adit.name):'갱도 있음'):'갱도 없음'} · ${crewTxt}${cr?` · 📦 ${cr}`:''} · 🏗 ${st} · 🛡 ${secN}/3${(o.l.bans||[]).length?` · ⛔ ${(o.l.bans||[]).length}명 출입금지`:''}${ill?` · <span style="color:var(--acc)">🚨 ${ill}</span>`:''}</small></div>
+    <div style="display:flex;flex-direction:column;gap:4px"><button class="sm pri">이동</button><button class="sm" data-lman="${o.k}">관리</button><button class="sm" data-ren="${o.k}">이름</button></div></div>`}).join('')}
+ else{h+=`<p style="font-size:12.5px;color:var(--mut)">무단 채굴 전과가 있는 플레이어를 신고하면, 그 플레이어는 보유 현금 50% 벌금과 3시간 수감을 받고 전과가 지워집니다. 전과가 없으면 아무 일도 일어나지 않습니다. 신고는 10분에 한 번 할 수 있습니다.</p>`;
+  if(!NET.on)h+=`<p>오프라인에서는 다른 플레이어가 없습니다. (오프라인에서는 전과가 있으면 가끔 익명 신고가 들어옵니다.)</p>`;
+  else h+=(NET.players.length?NET.players.map(p=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${esc(p.name)}</span><button class="sm" data-rp="${esc(p.id)}">신고</button></div>`).join(''):'<p>접속자 없음</p>')}
+ B.innerHTML=h;B.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{LTAB=b.dataset.lt;LQ='';renderPanel()});
+ const lq=B.querySelector('#lq');if(lq)imeInput(lq,()=>{LQ=lq.value;renderPanel();setTimeout(()=>{const n=$('#lq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},0)});
+ B.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>travelTo(c.dataset.go));B.querySelectorAll('[data-ren]').forEach(b=>b.onclick=e=>{e.stopPropagation();renameDialog(b.dataset.ren)});
+ B.querySelectorAll('[data-lman]').forEach(b=>b.onclick=e=>{e.stopPropagation();const[cx,cz]=b.dataset.lman.split(',').map(Number);MAPSEL={cx,cz};openPanel('map')});
+ const lm=B.querySelector('#lmap');if(lm)lm.onclick=()=>openPanel('map');
+ B.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{if(Date.now()-(SAVE.lastReport||0)<10*60e3){toast('신고는 10분에 한 번만 할 수 있습니다');return}SAVE.lastReport=Date.now();NET.send({t:'reportp',pid:b.dataset.rp});toast('신고를 접수했습니다…')})};
+
+// ---------- 연합 전시장 ----------
+// Every guild has one shared hall. Members lend specimens to it (the specimen leaves their storage and comes back when
+// they take it out, leave the guild, or the guild disbands) and place furniture they pay for themselves. Anyone can visit.
+// While inside, the guild hall's data stands in for SAVE.gallery so the regular placing/moving tools work unchanged;
+// saving swaps the player's own gallery back in first, and every edit is also sent to the server and shared live.
+const GG={entering:false,fk:''};
+function ggNorm(d){d=d||{};return{items:Array.isArray(d.items)?d.items:[],furn:Array.isArray(d.furn)?d.furn:[],lv:d.lv||1,theme:d.theme||'marble'}}
+function ggOpen(gid){if(!NET.on){toast('연합 전시장은 온라인 서버에 접속했을 때만 이용할 수 있습니다');return}if(MODE!=='world'&&MODE!=='gal'){toast('바깥(월드)이나 전시장에서만 입장할 수 있습니다');return}if(PL.carry){toast('대형 표본을 든 채로는 입장할 수 없습니다');return}
+ NET.send({t:'ggalGet',gid:gid||null});toast('연합 전시장 불러오는 중…')}
+function ggRestore(){if(!GAL.guild)return;try{NET.send({t:'ggalLeave'})}catch(e){}if(GAL._myGal)SAVE.gallery=GAL._myGal;GAL._myGal=null;GAL.guild=null}
+function ggEnter(m){if(PANEL)closePanel();const data=ggNorm(m.data);
+ if(MODE==='gal'){if(GAL.inspect)endInspect();if(GAL.placing)cancelPlace();if(GAL.guild)ggRestore()}
+ GAL._myGal=SAVE.gallery;SAVE.gallery=data;GAL.guild={gid:m.gid,name:m.name,tag:m.tag,member:!!m.member,staff:!!m.staff};GG.fk='';
+ GG.entering=true;try{enterGallery(`🏰 [${m.tag}] ${m.name}`,data)}finally{GG.entering=false}
+ GAL.readonly=!m.member;GG.fk=JSON.stringify(data.furn.map(f=>[f.id,f.p,f.ry]));renderGalUI();
+ toast(m.member?`🏛 「${m.name}」 연합 전시장 — 표본을 출품하면 연합원 모두가 함께 봅니다`:`🏛 「${m.name}」 연합 전시장을 구경합니다`,1)}
+function ggMineObj(o){const d=o&&(o.userData.item||(o.userData.fid&&SAVE.gallery.furn.find(f=>f.id===o.userData.fid)));return d&&d.by===NET.id}
+function ggCan(o,act){const G=GAL.guild;if(!G||!G.member||!o)return false;if(o.userData.item)return act==='take'?ggMineObj(o):(ggMineObj(o)||G.staff);return ggMineObj(o)||G.staff}
+{const _eg=enterGallery;enterGallery=function(owner,data){if(GAL.guild&&!GG.entering)ggRestore();return _eg.apply(this,arguments)}}
+{const _xg=exitGallery;exitGallery=function(){if(GAL.guild){if(GAL.inspect)endInspect();if(GAL.placing)cancelPlace();ggRestore()}return _xg.apply(this,arguments)}}
+{const _sg=saveGame;saveGame=function(){if(GAL.guild&&GAL._myGal){const g=SAVE.gallery;SAVE.gallery=GAL._myGal;try{return _sg.apply(this,arguments)}finally{SAVE.gallery=g}}return _sg.apply(this,arguments)}}
+{const _gp=galleryPayload;galleryPayload=function(){if(GAL.guild&&GAL._myGal){const g=SAVE.gallery;SAVE.gallery=GAL._myGal;try{return _gp.apply(this,arguments)}finally{SAVE.gallery=g}}return _gp.apply(this,arguments)}}
+{const _ls=labelSprite;labelSprite=function(a,b){if(GAL.guild&&b)b=String(b).replace('· 기증','· 출품');return _ls.call(this,a,b)}}
+{const _gg=galGen;galGen=function(it){const g=_gg(it);if(GAL.guild&&g&&it.byName&&!g.donor)return Object.assign({},g,{donor:it.byName});return g}}
+{const _sp=startPlace;startPlace=function(kind,arg){if(GAL.guild&&kind==='spec'){if(!GAL.guild.member)return;if(GAL._myGal&&GAL._myGal.items.some(i=>i.gid===arg)){toast('내 전시장에 전시 중인 표본입니다 — 먼저 회수하세요');return}if(SAVE.gallery.items.length>=150){toast('연합 전시장이 가득 찼습니다 (최대 150점)');return}}return _sp.apply(this,arguments)}}
+{const _cp=commitPlace;commitPlace=function(){const P=GAL.placing;const r=_cp.apply(this,arguments);if(GAL.guild&&P){try{
+  if(P.kind==='furn'){const f=SAVE.gallery.furn[SAVE.gallery.furn.length-1];if(f){f.by=NET.id;f.byName=SAVE.name;NET.send({t:'ggalFurn',op:'add',f})}}
+  else{const it=SAVE.gallery.items.find(i=>i.gid===P.g.id);if(it){const gen=JSON.parse(JSON.stringify(P.g));it.gen=gen;it.by=NET.id;it.byName=SAVE.name;SAVE.inv=SAVE.inv.filter(x=>x.id!==P.g.id);NET.send({t:'ggalAdd',item:{gid:it.gid,p:it.p,q:it.q,gen}});saveGame();toast('연합 전시장에 출품했습니다 — "회수"하면 내 창고로 돌아옵니다',1)}}}catch(e){console.warn('ggal place',e)}}return r}}
+{const _cs=commitSel;commitSel=function(){const o=GAL.sel;const r=_cs.apply(this,arguments);if(GAL.guild&&o&&ggCan(o,'move')){if(o.userData.item){const it=o.userData.item;NET.send({t:'ggalMove',kind:'i',id:it.gid,p:it.p,q:it.q})}else if(o.userData.fid){NET.send({t:'ggalMove',kind:'f',id:o.userData.fid,p:o.position.toArray(),ry:o.rotation.y})}}return r}}
+{const _sl=selectGal;selectGal=function(o){if(GAL.guild){GAL.readonly=!GAL.guild.member||(o?!ggCan(o,'move'):false)}const r=_sl.apply(this,arguments);return r}}
+{const _rg=renderGalUI;renderGalUI=function(){const r=_rg.apply(this,arguments);if(!GAL.guild)return r;const G=GAL.guild;const top=$('#vtop'),T=$('#vtools');
+  // top bar: the hall's name, no personal decorating; staff pick the interior
+  const dc=top.querySelector('#gdeco');if(dc)dc.remove();const sp=top.querySelector('span.p');if(sp)sp.textContent=`🏛 [${G.tag}] ${G.name} 연합 전시장${G.member?'':' (구경 중)'}`;
+  if(G.member&&!sp){const s=document.createElement('span');s.className='p';s.style.padding='6px 10px';s.textContent=`🏛 [${G.tag}] ${G.name} 연합 전시장 · ${SAVE.gallery.items.length}점`;top.appendChild(s);
+   if(G.staff){const sel=document.createElement('select');sel.innerHTML=Object.entries(GTHEME).map(([k,v])=>`<option value="${k}" ${SAVE.gallery.theme===k?'selected':''}>${esc(v.ko.replace(/\s*\(.*\)/,''))}</option>`).join('');sel.title='연합 전시장 인테리어 (간부 이상)';sel.onchange=()=>NET.send({t:'ggalTheme',theme:sel.value});top.appendChild(sel)}}
+  if(G.member){const ga=top.querySelector('#gadd');if(ga)ga.textContent='표본 출품'}
+  // selection panel: who lent it, and only the right people may take/remove
+  const o=GAL.sel;if(o&&T&&T.style.display!=='none'&&!GAL.placing&&!GAL.inspect){const d=o.userData.item||SAVE.gallery.furn.find(f=>f.id===o.userData.fid);
+   if(d&&d.byName){const b=T.querySelector('b');if(b){const s=document.createElement('div');s.style.cssText='font-size:12px;color:var(--acc);margin-top:2px';s.textContent=(o.userData.item?'출품: ':'설치: ')+d.byName;b.after(s)}}
+   if(GAL.readonly)T.querySelectorAll('p').forEach(p=>{if(p.textContent.includes('기즈모'))p.remove()});
+  const rm=T.querySelector('#grm');if(rm){if(!ggCan(o,o.userData.item?'take':'del'))rm.remove();else{rm.textContent=o.userData.item?'회수 (내 창고로)':(ggMineObj(o)?'철거(환불 50%)':'철거');
+     rm.onclick=()=>{if(o.userData.item){const it=o.userData.item;NET.send({t:'ggalTake',id:it.gid});SAVE.gallery.items=SAVE.gallery.items.filter(i=>i!==it);GAL.objs.delete(it.gid);const l=GAL.labels.children.find(l=>l.userData.for===it.gid);if(l)GAL.labels.remove(l)}
+      else{const f=SAVE.gallery.furn.find(x=>x.id===o.userData.fid);NET.send({t:'ggalFurn',op:'del',id:o.userData.fid});SAVE.gallery.furn=SAVE.gallery.furn.filter(x=>x.id!==o.userData.fid);GAL.furn=GAL.furn.filter(x=>x!==o);if(f&&f.by===NET.id&&FURN[o.userData.furn])addMoney(FURN[o.userData.furn].price*0.5)}
+      GAL.tc.detach();GAL.scene.remove(o);disposeObj(o);GAL.sel=null;GAL.readonly=!G.member;saveGame();renderGalUI()}}}}
+  return r}}
+// live updates from other members
+function ggApply(d){d=ggNorm(d);const G=SAVE.gallery;const V=new THREE.Vector3();const want=new Map(d.items.map(i=>[i.gid,i]));
+ for(const[k,o]of[...GAL.objs]){const it=want.get(k);const l=GAL.labels.children.find(l=>l.userData.for===k);
+  if(!it){if(GAL.sel===o){GAL.tc.detach();GAL.sel=null}GAL.scene.remove(o);disposeObj(o);GAL.objs.delete(k);if(l)GAL.labels.remove(l);continue}
+  if(GAL.sel!==o){o.position.fromArray(it.p);if(it.q&&it.q.length===4)o.quaternion.fromArray(it.q);if(l)l.position.copy(o.position).add(V.set(0,0.06,0))}o.userData.item=it}
+ const queued=new Set(GAL.queue.map(i=>i.gid));GAL.queue=GAL.queue.filter(i=>want.has(i.gid));for(const it of d.items)if(!GAL.objs.has(it.gid)&&!queued.has(it.gid))GAL.queue.push(it);
+ const fk=JSON.stringify(d.furn.map(f=>[f.id,f.p,f.ry]));if(fk!==GG.fk){GG.fk=fk;const ids=new Set(d.furn.map(f=>f.id));const have=new Map(GAL.furn.map(m=>[m.userData.fid,m]));
+  for(const m of GAL.furn)if(!ids.has(m.userData.fid)){if(GAL.sel===m){GAL.tc.detach();GAL.sel=null}GAL.scene.remove(m)}GAL.furn=GAL.furn.filter(m=>ids.has(m.userData.fid));
+  for(const f of d.furn){let m=have.get(f.id);if(!m){if(!FURN[f.t])continue;m=furnMesh(f.t);m.userData.fid=f.id;GAL.scene.add(m);GAL.furn.push(m)}if(GAL.sel!==m){m.position.fromArray(f.p);m.rotation.y=f.ry||0}}}
+ G.items=d.items;G.furn=d.furn;if(d.lv!==G.lv||d.theme!==G.theme){G.lv=d.lv;G.theme=d.theme;buildGalShell(d.lv,d.theme)}
+ if(!GAL.placing&&!GAL.inspect)renderGalUI()}
+{const _tn=tradeNetMsg;tradeNetMsg=function(m){if(!m)return _tn(m);
+ if(m.t==='ggal'){if(m.none){toast('소속된 연합이 없습니다 — 연합(U) 탭에서 가입하거나 다른 연합 전시장을 방문하세요');return true}if(MODE!=='world'&&MODE!=='gal'){toast('바깥(월드)이나 전시장에서만 입장할 수 있습니다');return true}ggEnter(m);return true}
+ if(m.t==='ggalUpd'){if(MODE==='gal'&&GAL.guild&&GAL.guild.gid===m.gid){try{ggApply(m.data)}catch(e){console.warn('ggal sync',e)}}return true}
+ if(m.t==='ggalBack'){const g=m.gen;if(g&&GAL.guild&&GAL.objs.has(g.id)){const o=GAL.objs.get(g.id);if(GAL.sel===o){GAL.tc.detach();GAL.sel=null}GAL.scene.remove(o);disposeObj(o);GAL.objs.delete(g.id);SAVE.gallery.items=SAVE.gallery.items.filter(i=>i.gid!==g.id);const l=GAL.labels.children.find(l=>l.userData.for===g.id);if(l)GAL.labels.remove(l)}if(g&&g.id&&!SAVE.inv.some(x=>x.id===g.id))SAVE.inv.push(g);toast('🏛 '+(m.msg||'표본이 돌아왔습니다')+(g?` — ${g.ident?displayName(g):'표본'}`:''),1);saveGame();if(PANEL==='inv')renderPanel();return true}
+ if(m.t==='gList'){const r=_tn(m);if(PANEL==='gal')renderPanel();return r}
+ return _tn(m)}}
+// entry points: the 전시장 panel and the 연합 panel
+function ggListHtml(){const my=GUILD.me;const L=(GUILD.list||[]).filter(x=>!my||x.id!==my.id);
+ return `<h3>🏛 연합 전시장</h3>${!NET.on?'<p style="font-size:12.5px;color:var(--mut)">온라인 서버에 접속하면 광부 연합의 공동 전시장을 이용할 수 있습니다.</p>':
+  (my?`<div class="row" style="justify-content:space-between;margin-bottom:6px"><span><b>[${esc(my.tag)}] ${esc(my.name)}</b> <small style="color:var(--mut)">우리 연합 · 연합원이 함께 꾸미는 전시장</small></span><button class="pri sm" data-ggo="">입장</button></div>`:'<p style="font-size:12.5px;color:var(--mut)">연합에 가입하면 연합원과 함께 표본을 출품하는 공동 전시장을 쓸 수 있습니다.</p>')+
+  (L.length?L.map(x=>`<div class="row" style="justify-content:space-between;padding:3px 0"><span>[${esc(x.tag)}] ${esc(x.name)} <small style="color:var(--mut)">Lv.${x.lv} · ${x.n}명</small></span><button class="sm" data-ggo="${esc(x.id)}">구경</button></div>`).join(''):'<p style="font-size:12px;color:var(--mut)">다른 연합이 없습니다.</p>')}`}
+function ggBind(B){B.querySelectorAll('[data-ggo]').forEach(b=>b.onclick=()=>{const id=b.dataset.ggo;closePanel();ggOpen(id||null)})}
+{const _rp=renderPanel;renderPanel=function(arg){const r=_rp.apply(this,arguments);try{const B=$('#pbody');
+  if(PANEL==='gal'){if(NET.on&&Date.now()-(GUILD.listT||0)>8000){GUILD.listT=Date.now();NET.send({t:'gList'});if(!GUILD.me&&Date.now()-GUILD.got>20000){GUILD.got=Date.now();NET.send({t:'gGet'})}}const d=document.createElement('div');d.className='p';d.style.cssText='padding:8px 10px;margin-top:10px';d.innerHTML=ggListHtml();B.appendChild(d);ggBind(d)}
+  else if(PANEL==='guild'&&NET.on){if(GUILD.me){const hd=[...B.children].find(e=>e.querySelector&&e.querySelector('b')&&/Lv\./.test(e.textContent)&&!e.classList.contains('tabs'));const d=document.createElement('div');d.style.margin='4px 0 8px';d.innerHTML=`<button class="pri" data-ggo="" style="width:100%">🏛 우리 연합 전시장 입장 <small style="opacity:.8">— 연합원이 함께 표본 출품</small></button>`;if(hd)hd.after(d);else B.prepend(d);ggBind(d)}
+   else B.querySelectorAll('[data-gap]').forEach(b=>{const v=document.createElement('button');v.className='sm';v.textContent='🏛 전시장';v.style.marginRight='4px';v.onclick=()=>{closePanel();ggOpen(b.dataset.gap)};b.before(v)})}}catch(e){console.warn('ggal ui',e)}return r}}
 
 
 </script>
