@@ -6,6 +6,7 @@ let S={prices:{},hist:{},ore:{},lands:{},listings:[],galleries:{},credits:{},nam
 try{S=Object.assign(S,JSON.parse(fs.readFileSync(DATA,'utf8')))}catch(e){}
 for(const k of['records','jail','pending'])S[k]=S[k]||{};if(!S.epoch)S.epoch='E'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const save=()=>{try{fs.writeFileSync(DATA,JSON.stringify(S))}catch(e){console.error('save',e.message)}};setInterval(save,10000);
+process.on('SIGINT',()=>{save();process.exit(0)});
 const page=()=>fs.readFileSync(path.join(__dirname,'index.html'),'utf8').replace('<meta name="geo-server" content="0">','<meta name="geo-server" content="1">');
 const srv=http.createServer((req,res)=>{if(req.url==='/healthz'){res.end('ok');return}if(req.url==='/'||req.url.startsWith('/index.html')||req.url.startsWith('/?')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(page());return}const nm=path.join(__dirname,decodeURIComponent(req.url.split('?')[0]));if(req.url.startsWith('/node_modules/three/')&&nm.startsWith(path.join(__dirname,'node_modules'))&&fs.existsSync(nm)){res.writeHead(200,{'Content-Type':'text/javascript'});res.end(fs.readFileSync(nm));return}res.writeHead(404);res.end()});
 const wss=new WebSocketServer({server:srv,path:'/ws',maxPayload:8*1024*1024});
@@ -35,7 +36,7 @@ const gFull=g=>Object.assign(gSummary(g),{leaderId:g.leader,officers:g.officers,
 const gPush=(pid,ws)=>{const g=gMine(pid);send(ws,{t:'gInfo',g:g?gFull(g):null,perkDefs:Object.fromEntries(Object.entries(GPERKS).map(([k,P])=>[k,{ko:P.ko,max:P.max,costs:[1,2,3,4,5].slice(0,P.max).map(P.cost),reqs:[1,2,3,4,5].slice(0,P.max).map(P.req)}]))})};
 const gPushAll=g=>{for(const pid of Object.keys(g.members)){const w=byId(pid);if(w)gPush(pid,w)}};
 const gJoin=(g,pid,name)=>{S.gmem[pid]=g.id;g.members[pid]={name,joined:Date.now(),contrib:0};delete g.apps[pid];for(const o of Object.values(S.guilds))if(o.apps)delete o.apps[pid];gLog(g,`${name}님이 연합에 가입했습니다`);save();gPushAll(g)};
-const gRemove=(g,pid,msg)=>{try{ggReturn(g,pid,'연합을 떠나 연합 전시장에 출품했던 표본이 돌아왔습니다')}catch(e){}delete g.members[pid];delete S.gmem[pid];g.officers=g.officers.filter(x=>x!==pid);gLog(g,msg);if(!Object.keys(g.members).length)delete S.guilds[g.id];save();gPushAll(g)};
+const gRemove=(g,pid,msg)=>{try{ggReturn(g,pid,'연합을 떠나 연합 전시장에 출품했던 표본이 돌아왔습니다')}catch(e){}delete g.members[pid];delete S.gmem[pid];g.officers=g.officers.filter(x=>x!==pid);gLog(g,msg);if(!Object.keys(g.members).length){delete S.guilds[g.id];S.gdead=S.gdead||{};S.gdead[g.id]=1}save();gPushAll(g)};
 const gTagOf=pid=>{const g=gMine(pid);return g?g.tag:''};
 // ---- 연합 전시장: a shared hall per guild. Members lend specimens (the full specimen travels with the item and goes back
 // to them when they take it out, leave the guild, or the guild disbands); furniture is bought by whoever places it.
@@ -45,6 +46,19 @@ const ggLv=g=>Math.min(5,1+Math.floor((gLevel(g)-1)/3)+(Object.keys(g.members).l
 const ggData=g=>{const G=ggOf(g);return{items:G.items,furn:G.furn,lv:ggLv(g),theme:g.galTheme||'marble'}};
 const ggCast=(g,except)=>{const o=JSON.stringify({t:'ggalUpd',gid:g.id,data:ggData(g)});for(const[w,c2]of clients)if(w!==except&&c2.ggal===g.id&&w.readyState===1)w.send(o)};
 const ggReturn=(g,pid,why)=>{const G=ggOf(g);const mine=G.items.filter(i=>i.by===pid);if(!mine.length)return;G.items=G.items.filter(i=>i.by!==pid);for(const it of mine)penalize(pid,{t:'ggalBack',gen:it.gen,msg:why});ggCast(g)};
+// ---- guild recovery: Render's free plan wipes data.json when the server sleeps or redeploys, which deleted every guild.
+// Each member's game keeps a copy of its guild (and of the specimens it lent to the guild hall); when the server no longer
+// knows a guild, the first member to reconnect rebuilds it and every lent specimen is put back by its owner.
+// Guilds that were really disbanded are remembered in S.gdead so they are never rebuilt.
+const gRestore=(c,snap,lent)=>{S.guilds=S.guilds||{};S.gmem=S.gmem||{};S.gdead=S.gdead||{};
+ if(snap&&snap.id&&typeof snap.id==='string'&&!S.gdead[snap.id]&&snap.members&&snap.members[c.id]){let g=S.guilds[snap.id];
+  if(!g){const name=clean(snap.name).slice(0,16),tag=clean(snap.tag).slice(0,4);if(name&&tag&&!Object.values(S.guilds).some(o=>o.name===name||o.tag===tag)){
+    const members={};for(const[pid,v]of Object.entries(snap.members).slice(0,60)){if(S.gmem[pid]&&S.gmem[pid]!==snap.id)continue;members[clean(pid)]={name:clean(v&&v.name)||'탐사자',joined:+(v&&v.joined)||Date.now(),contrib:Math.max(0,+(v&&v.contrib)||0)}}
+    const leader=members[snap.leader]?snap.leader:c.id;const perks={};for(const k of Object.keys(GPERKS))perks[k]=Math.max(0,Math.min(GPERKS[k].max,(snap.perks||{})[k]|0));
+    g=S.guilds[snap.id]={id:snap.id,name,tag,leader,officers:(snap.officers||[]).filter(x=>members[x]&&x!==leader),members,apps:{},treasury:Math.max(0,Math.min(1e13,+snap.treasury||0)),xp:Math.max(0,Math.min(1e14,+snap.xp||0)),perks,open:!!snap.open,notice:String(snap.notice||'').slice(0,200),made:+snap.made||Date.now(),log:[],galTheme:clean(snap.galTheme)||undefined};
+    for(const pid of Object.keys(members))if(!S.gmem[pid])S.gmem[pid]=g.id;gLog(g,'서버가 다시 시작되어 연합을 복구했습니다');save()}}
+  else if(g.members[c.id]&&!S.gmem[c.id])S.gmem[c.id]=g.id}
+ const g=gMine(c.id);if(g&&Array.isArray(lent)&&lent.length){const G=ggOf(g);let n=0;for(const it of lent.slice(0,GG_MAXI)){if(!it||it.guild!==g.id||!it.gen||!it.gid)continue;const gid=clean(it.gid);if(G.items.some(i=>i.gid===gid)||G.items.length>=GG_MAXI)continue;if(JSON.stringify(it.gen).length>120000)continue;G.items.push({gid,p:ggPos(it.p),q:ggPos(it.q),gen:it.gen,by:c.id,byName:c.name,t:Date.now()});n++}if(n){save();ggCast(g)}}};
 const ggPos=a=>Array.isArray(a)?a.slice(0,4).map(v=>Math.max(-200,Math.min(200,+v||0))):[0,0,0];
 
 const offers=new Map();const poffers=new Map();
@@ -60,6 +74,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
   if(m.t==='bkput'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8||typeof m.data!=='string'||m.data.length>6e6)return send(ws,{t:'bk',ok:false,msg:'invalid'});S.backups=S.backups||{};S.backups[code]={t:Date.now(),data:m.data};send(ws,{t:'bk',ok:true});save();return}
   if(m.t==='bkget'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const b=(S.backups||{})[code];send(ws,b?{t:'bk',ok:true,data:b.data}:{t:'bk',ok:false,msg:'해당 코드의 저장 기록이 없습니다'});return}
   if(m.t==='hello'){c.id=clean(m.pid)||('p'+Math.random().toString(36).slice(2));c.name=clean(m.name)||'탐사자';S.names[c.id]=c.name;if(m.gallery)S.galleries[c.id]={name:c.name,data:m.gallery};
+   try{gRestore(c,m.guild,m.lent)}catch(e){console.error('gRestore',e.message)}
    send(ws,{t:'welcome',events:gEvents(),epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{},chests:S.chests||{},bioFrozen:(S.bioFrozen||(S.bioFrozen=Object.keys(S.lands||{}))),gifts:(S.gifts&&S.gifts[c.id])||[]});if(S.gifts&&S.gifts[c.id]){delete S.gifts[c.id];save()}
    for(const cr of S.credits[c.id]||[])send(ws,{t:'paid',amount:cr.amount,msg:cr.msg});delete S.credits[c.id];for(const pm of S.pending[c.id]||[])send(ws,pm);delete S.pending[c.id];if((S.jail[c.id]||0)>Date.now())send(ws,{t:'jail',until:S.jail[c.id],msg:'수감 기간이 남아 있습니다.'});all({t:'players',list:playersList()});return}
   if(!c.id)return;
@@ -138,7 +153,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
     else if(m.role==='officer'){if(!g.officers.includes(pid))g.officers.push(pid);gLog(g,`${g.members[pid].name}님이 간부가 되었습니다`)}else{g.officers=g.officers.filter(x=>x!==pid)}save();gPushAll(g);break}
    case 'gDisband':{const g=gMine(c.id);if(!g||g.leader!==c.id)break;const ids=Object.keys(g.members);try{for(const it of ggOf(g).items)penalize(it.by,{t:'ggalBack',gen:it.gen,msg:'연합이 해산되어 연합 전시장에 출품했던 표본이 돌아왔습니다'});g.gal.items=[]}catch(e){}const refund=Math.floor(g.treasury*0.5);
     for(const pid of ids){delete S.gmem[pid];const w=byId(pid);if(w){send(w,{t:'gInfo',g:null});send(w,{t:'gRes',ok:true,act:'leave',msg:`연합 「${g.name}」이(가) 해산되었습니다`})}}
-    delete S.guilds[g.id];if(refund){send(ws,{t:'paid',amount:refund,msg:`연합 해산 — 금고의 절반 ${refund.toLocaleString()}원 반환`})}save();break}
+    delete S.guilds[g.id];S.gdead=S.gdead||{};S.gdead[g.id]=1;if(refund){send(ws,{t:'paid',amount:refund,msg:`연합 해산 — 금고의 절반 ${refund.toLocaleString()}원 반환`})}save();break}
    case 'gDonate':{const g=gMine(c.id);const a=Math.floor(+m.amount||0);if(!g||a<10000||a>1e12)break;g.treasury+=a;g.xp+=a;g.members[c.id].contrib=(g.members[c.id].contrib||0)+a;gLog(g,`${c.name}님이 금고에 ${a.toLocaleString()}원을 기부했습니다`);save();gPushAll(g);break}
    case 'gPerk':{const g=gMine(c.id);if(!g||!gStaff(g,c.id))break;const P=GPERKS[m.k];if(!P)break;const lv=(g.perks[m.k]||0);if(lv>=P.max){break}const cost=P.cost(lv+1);
     if(g.treasury<cost){send(ws,{t:'gRes',ok:false,msg:'금고 잔액이 부족합니다'});break}if(gLevel(g)<P.req(lv+1)){send(ws,{t:'gRes',ok:false,msg:`연합 레벨 ${P.req(lv+1)} 이상 필요`});break}

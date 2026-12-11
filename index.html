@@ -8623,7 +8623,7 @@ function g2Half(nod,side){let g=nod.clone();if(side>0){g.scale(1,1,-1);const I=g
 // ---------- build ----------
 {const _t=thbRender;thbRender=function(){const p=G2C.thb;G2C.thb=1;try{return _t.apply(this,arguments)}finally{G2C.thb=p}}}
 buildGeode=function(g,grp,m,mat,r,addMesh){const lod=G2C.thb&&_BS_LOD==='hi'?'mid':_BS_LOD;const hi=lod==='hi',mid=lod==='mid';const look=G2LOOK[g.geode.rind]||G2LOOK.Basalt;const rm=g2RindMat(hi?'hi':'lo');
- const nod=g2Nodule(g.seed,hi?36:mid?20:12,look);
+ const LM=typeof LOWMEM!=='undefined'&&LOWMEM;const nod=g2Nodule(g.seed,hi?(LM?24:36):mid?20:12,look);
  if(!g.geode.open){addMesh(nod,rm,false);return}
  const rr=mulberry(g.seed+99);const hollow=!!g.geode.hollow;const agate=!!g.geode.band;const rough=(g.dmg||0)>0.05;
  const mc=new THREE.Color((m.colors[g.col]||m.colors[0]).hex);const isAg=/Agate|Chalcedony/.test(m.en||'');const type=g2Type(m,hollow&&isAg);
@@ -8654,7 +8654,7 @@ buildGeode=function(g,grp,m,mat,r,addMesh){const lod=G2C.thb&&_BS_LOD==='hi'?'mi
        cols.push((base.r+(tip.r-base.r)*k*sat)*br*ao,(base.g+(tip.g-base.g)*k*sat)*br*ao,(base.b+(tip.b-base.b)*k*sat)*br*ao)}}};
    const big=hi?(type==='cube'?120:type==='bot'?260:380):mid?(type==='cube'?60:150):(type==='bot'?90:70);
    for(let i=0;i<big;i++){const u=rq();const L=Rm*(type==='bot'?0.05+0.06*u:type==='cube'?0.1+0.22*u*u:0.09+0.3*Math.pow(u,2.1));const w=type==='bot'?L:L*(type==='blade'?0.16:type==='dog'?0.2:0.26+0.1*rq());put(L,w,type)}
-   if(hi&&type!=='bot')for(let i=0;i<900;i++){const L=Rm*(0.02+0.045*rq());put(L,L*0.32,type==='cube'?'cube':type==='blade'?'blade':'hex')}
+   if(hi&&type!=='bot')for(let i=0;i<(LM?300:900);i++){const L=Rm*(0.02+0.045*rq());put(L,L*0.32,type==='cube'?'cube':type==='blade'?'blade':'hex')}
    if(pos.length){const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));cg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));cg.computeVertexNormals();
     const cm=new THREE.Mesh(cg,g2CrystalMat(m,g));cm.castShadow=hi;cm.receiveShadow=true;cm.userData.ci=0;half.add(cm)}}
   if(side>0){/* mirrored half: faces were built in +z already */}
@@ -8708,7 +8708,7 @@ triplanar=function(mat,scale,bumpTex,bs){const det=!!mat.vertexColors;const gl=c
 let MX_DET=5;
 {const _ib=icoBlob;icoBlob=function(r,det,amp,freq,seed){return _ib.call(this,r,det===5&&MX_DET!==5?MX_DET:det,amp,freq,seed)}}
 {const _mg=matrixGeo;matrixGeo=function(r,shape,rock,g){const rec=[];const lo=_mg.call(this,()=>{const v=r();rec.push(v);return v},shape,rock,g);
- const want=_BS_LOD==='hi'?(G2C.thb?16:22):0;if(want){let i=0,bad=false;MX_DET=want;let hi=null;try{hi=_mg.call(this,()=>{if(i<rec.length)return rec[i++];bad=true;return 0.5},shape,rock,g)}catch(e){hi=null}finally{MX_DET=5}
+ const want=_BS_LOD==='hi'?(G2C.thb?16:(typeof LOWMEM!=='undefined'&&LOWMEM?14:22)):0;if(want){let i=0,bad=false;MX_DET=want;let hi=null;try{hi=_mg.call(this,()=>{if(i<rec.length)return rec[i++];bad=true;return 0.5},shape,rock,g)}catch(e){hi=null}finally{MX_DET=5}
   if(hi&&!bad&&i===rec.length)lo.userData.hiGeo=hi;else if(hi)hi.dispose()}
  return lo}}
 {const _bs=buildSpecimen;buildSpecimen=function(g){const o=_bs.apply(this,arguments);try{if(o)o.traverse(me=>{if(me.isMesh&&me.userData.matrix&&me.geometry.userData.hiGeo){const h=me.geometry.userData.hiGeo;delete me.geometry.userData.hiGeo;if(g&&g.trims&&g.trims.length){applyTrims(h,g.trims);h.computeVertexNormals()}me.geometry.dispose();me.geometry=h}})}catch(e){console.warn('mx hi',e)}return o}}
@@ -8815,6 +8815,66 @@ function ggBind(B){B.querySelectorAll('[data-ggo]').forEach(b=>b.onclick=()=>{co
   if(PANEL==='gal'){if(NET.on&&Date.now()-(GUILD.listT||0)>8000){GUILD.listT=Date.now();NET.send({t:'gList'});if(!GUILD.me&&Date.now()-GUILD.got>20000){GUILD.got=Date.now();NET.send({t:'gGet'})}}const d=document.createElement('div');d.className='p';d.style.cssText='padding:8px 10px;margin-top:10px';d.innerHTML=ggListHtml();B.appendChild(d);ggBind(d)}
   else if(PANEL==='guild'&&NET.on){if(GUILD.me){const hd=[...B.children].find(e=>e.querySelector&&e.querySelector('b')&&/Lv\./.test(e.textContent)&&!e.classList.contains('tabs'));const d=document.createElement('div');d.style.margin='4px 0 8px';d.innerHTML=`<button class="pri" data-ggo="" style="width:100%">🏛 우리 연합 전시장 입장 <small style="opacity:.8">— 연합원이 함께 표본 출품</small></button>`;if(hd)hd.after(d);else B.prepend(d);ggBind(d)}
    else B.querySelectorAll('[data-gap]').forEach(b=>{const v=document.createElement('button');v.className='sm';v.textContent='🏛 전시장';v.style.marginRight='4px';v.onclick=()=>{closePanel();ggOpen(b.dataset.gap)};b.before(v)})}}catch(e){console.warn('ggal ui',e)}return r}}
+// ---------- guild survives a server wipe: keep a copy of my guild and of the specimens I lent to its hall ----------
+function ggSnap(g){if(!g||!g.id)return null;const members={};for(const x of g.members||[])members[x.id]={name:x.name,joined:x.joined,contrib:x.contrib||0};
+ return{id:g.id,name:g.name,tag:g.tag,leader:g.leaderId,officers:g.officers||[],members,treasury:g.treasury||0,xp:g.xp||0,perks:g.perks||{},open:!!g.open,notice:g.notice||'',made:g.made||0}}
+function ggLentDel(id){if(SAVE&&SAVE.ggLent)SAVE.ggLent=SAVE.ggLent.filter(x=>x.gid!==id)}
+{const _tn=tradeNetMsg;tradeNetMsg=function(m){if(m&&SAVE){
+  if(m.t==='gInfo'&&m.g&&m.g.id)SAVE.gSnap=ggSnap(m.g);
+  if(m.t==='gRes'&&m.ok&&m.act==='leave'){SAVE.gSnap=null}
+  if(m.t==='ggalBack'&&m.gen)ggLentDel(m.gen.id)}
+ return _tn(m)}}
+{const _ns=NET.send;NET.send=function(o){if(o&&SAVE){if(o.t==='hello'){o.guild=SAVE.gSnap||null;o.lent=(SAVE.ggLent||[]).slice(0,150);setTimeout(()=>{try{_ns.call(NET,{t:'gGet'})}catch(e){}},1500)}
+  else if(o.t==='ggalAdd'&&o.item&&GAL.guild){SAVE.ggLent=SAVE.ggLent||[];ggLentDel(o.item.gid);SAVE.ggLent.push({guild:GAL.guild.gid,gid:o.item.gid,p:o.item.p,q:o.item.q,gen:o.item.gen})}
+  else if(o.t==='ggalTake')ggLentDel(o.id)
+  else if(o.t==='ggalMove'&&o.kind==='i'){const L=(SAVE.ggLent||[]).find(x=>x.gid===o.id);if(L){L.p=o.p;L.q=o.q}}}
+ return _ns.apply(this,arguments)}}
+
+// ================= MINING SAFETY (phones): nothing dug is lost on a crash, and a lighter memory footprint =================
+// 1) THE SACK WAS NEVER SAVED — specimens and ore dug in a mine sit in the sack (and a big find in your arms) until you
+//    walk out. A crash or a "graphics memory" reload threw all of that away. Both are now part of every save, and on the
+//    next start anything still in them is moved to storage.
+{const _sg=saveGame;saveGame=function(){try{if(SAVE&&typeof PL!=='undefined'){SAVE.sackHold=(PL.sack||[]).slice();SAVE.carryHold=PL.carry||null}}catch(e){}return _sg.apply(this,arguments)}}
+{const iv=setInterval(()=>{if(!STARTED||!SAVE)return;clearInterval(iv);const S=SAVE.sackHold||[],C=SAVE.carryHold;let n=0,o=0;
+ for(const g of S){if(!g)continue;if(g.ore){SAVE.ores.push(g);o++}else if(!SAVE.inv.some(x=>x.id===g.id)){SAVE.inv.push(g);n++}}
+ if(C&&C.id&&!SAVE.inv.some(x=>x.id===C.id)){SAVE.inv.push(C);n++}SAVE.sackHold=[];SAVE.carryHold=null;
+ if(n||o){setTimeout(()=>toast(`💾 지난번에 자루${C?'·손':''}에 있던 표본 ${n}점${o?` · 광석 ${o}건`:''}을 창고로 옮겼습니다`,1),1500);saveGame()}},300)}
+// in a mine the save also runs right after a find goes into the sack (rate-limited), not only every ~10 s
+let _sackN=0,_sackSaveT=0;setInterval(()=>{if(!STARTED||!SAVE||MODE!=='mine'||typeof PL==='undefined')return;const n=(PL.sack||[]).length+(PL.carry?1:0);if(n!==_sackN&&Date.now()-_sackSaveT>7000){_sackN=n;_sackSaveT=Date.now();try{saveGame()}catch(e){}}},1000);
+
+// 2) RECOVERY RELOAD RACED THE SAVE — after "graphics memory ran out" the page reloaded 0.6 s after starting the
+//    IndexedDB write; big saves take longer, so the reload loaded the previous copy. It now waits for the write.
+function idbSettled(maxMs){return new Promise(res=>{const t0=Date.now();const w=()=>{if((!IDBS.writing&&IDBS.pending==null)||Date.now()-t0>maxMs)return res();setTimeout(w,80)};w()})}
+{const _rl=location.reload.bind(location);window._safeReload=async()=>{try{if(STARTED&&SAVE)saveGame()}catch(e){}idbFlush();await idbSettled(8000);_rl()}}
+stableRecover=function(msg){try{if(STARTED&&SAVE){saveGame();idbFlush();cloudSave(true)}}catch(e){}
+ let n=0;try{const r=JSON.parse(sessionStorage.getItem('jigak_recover')||'{}');n=(Date.now()-(r.t||0)<180000)?(r.n||0):0;sessionStorage.setItem('jigak_recover',JSON.stringify({t:Date.now(),n:n+1}))}catch(e){}
+ if(n>=1&&OPT.q>0){OPT.q=Math.max(0,OPT.q-1);try{saveGame()}catch(e){}msg+=' (그래픽 품질을 한 단계 낮췄습니다)'}
+ let ov=document.getElementById('recov');if(!ov){ov=document.createElement('div');ov.id='recov';ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,12,16,.88);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:15px "IBM Plex Sans KR",sans-serif;padding:24px';document.body.appendChild(ov)}
+ if(n>=3){ov.innerHTML=`${esc(msg)}<br><br>진행 상황은 저장되었습니다.<br>설정에서 그래픽 품질을 낮춘 뒤 새로고침해 주세요.<br><button onclick="_safeReload()" style="margin-top:14px;padding:8px 16px">새로고침</button>`;return}
+ ov.innerHTML=`${esc(msg)}<br><br>진행 상황을 저장하는 중… 잠시 후 이어서 시작합니다`;setTimeout(()=>window._safeReload(),900)};
+
+// 3) MEMORY ON PHONES
+const LOWMEM=('ontouchstart' in window)||((navigator.deviceMemory||8)<=4);
+// a) debris pieces each got a brand-new material (two bursts per swing) — now one per colour
+{const FM=new Map();const _fs=fragSpawn;fragSpawn=function(o){if(o&&!o.mat){const k=String(o.col&&o.col.getHexString?o.col.getHexString():o.col||'#8a8278');let m=FM.get(k);if(!m){m=new THREE.MeshStandardMaterial({color:o.col||'#8a8278',roughness:0.95,flatShading:true});FM.set(k,m)}o=Object.assign({},o,{mat:m})}return _fs.call(this,o)}}
+// b) specimens embedded in the tunnel walls: only those near you are kept as 3D models (all of them stay in the save)
+{const _se=syncEmb;syncEmb=function(m){if(!m||!m.emb||typeof PL==='undefined'||!PL.obj||MODE!=='mine'||m!==MINE.mine)return _se.apply(this,arguments);
+  const all=m.emb;const p=PL.obj.position;const R=LOWMEM?13:22;const d=e=>Math.hypot(e.x+0.5-p.x,(e.y-p.y)*1.4,e.z+0.5-p.z);
+  m.emb=all.filter(e=>d(e)<R||(m._embMesh&&m._embMesh.has(e.id)&&d(e)<R+5));try{_se.call(this,m)}finally{m.emb=all}
+  if(LOWMEM&&m._embMesh)for(const o of m._embMesh.values())if(!o.userData._ns){o.userData._ns=1;o.traverse(q=>{if(q.isMesh)q.castShadow=false})}}}
+setInterval(()=>{if(MODE==='mine'&&MINE.mine&&MINE.mine.emb&&MINE.mine.emb.length)try{syncEmb(MINE.mine)}catch(e){}},1200);
+// c) the inventory-icon renderer is a second WebGL context — released after 20 s without new icons, rebuilt on demand
+let _thbIdle=0;setInterval(()=>{if(!THB.r||THB.busy||THB.queue.length){_thbIdle=0;return}if((_thbIdle+=5)<20)return;_thbIdle=0;
+ try{THB.scene.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose()}});if(THB.scene.environment)THB.scene.environment.dispose();THB.r.dispose();THB.r.forceContextLoss()}catch(e){}THB.r=null;THB.scene=null;THB.cam=null},5000);
+// d) on phones the full-detail geode / matrix models are only built for the close-up viewer (and slightly lighter there);
+//    galleries, icons and the rock-texture upgrade use the normal models
+if(LOWMEM){let inView=0;{const _ss=showSpec;showSpec=function(){inView++;try{return _ss.apply(this,arguments)}finally{inView--}}}
+ {const _bs=buildSpecimen;buildSpecimen=function(g,lod){if((lod===undefined||lod==='hi')&&!inView)return _bs.call(this,g,'lo');return _bs.apply(this,arguments)}}
+ rkUpgrade=function(){};}
+// trimming: the red dashed cut line (drawn on a screen overlay) stayed on screen after the viewer closed
+{const _cv=closeViewer;closeViewer=function(){try{DCUT.a=DCUT.b=null;DCUT.on=false;dcutClear()}catch(e){}return _cv.apply(this,arguments)}}
+{const _sm=setMode;setMode=function(m){if(m!=='view'){try{DCUT.a=DCUT.b=null;DCUT.on=false;dcutClear()}catch(e){}}return _sm.apply(this,arguments)}}
+setInterval(()=>{try{if(!DCUT.on&&!dcutActive()){const c=$('#cutov');if(c&&c.width)dcutClear()}}catch(e){}},500);
 
 
 </script>
