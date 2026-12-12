@@ -2,8 +2,8 @@
 // 실행: npm install && npm start   (PORT 환경변수 자동 사용)
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');const {WebSocketServer}=require('ws');
 const PORT=process.env.PORT||10000;const SEED=process.env.WORLD_SEED||'지각-온라인';const DATA=process.env.DATA_FILE||path.join(__dirname,'data.json');
-let S={prices:{},hist:{},ore:{},lands:{},listings:[],galleries:{},credits:{},names:{},records:{},jail:{},pending:{}};
-try{S=Object.assign(S,JSON.parse(fs.readFileSync(DATA,'utf8')))}catch(e){}
+let S={prices:{},hist:{},ore:{},lands:{},listings:[],galleries:{},credits:{},names:{},records:{},jail:{},pending:{}};let BOOT_FRESH=true;
+try{S=Object.assign(S,JSON.parse(fs.readFileSync(DATA,'utf8')));BOOT_FRESH=false}catch(e){}
 for(const k of['records','jail','pending'])S[k]=S[k]||{};if(!S.epoch)S.epoch='E'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const save=()=>{try{fs.writeFileSync(DATA,JSON.stringify(S))}catch(e){console.error('save',e.message)}};setInterval(save,10000);
 process.on('SIGINT',()=>{save();process.exit(0)});
@@ -59,6 +59,33 @@ const gRestore=(c,snap,lent)=>{S.guilds=S.guilds||{};S.gmem=S.gmem||{};S.gdead=S
     for(const pid of Object.keys(members))if(!S.gmem[pid])S.gmem[pid]=g.id;gLog(g,'서버가 다시 시작되어 연합을 복구했습니다');save()}}
   else if(g.members[c.id]&&!S.gmem[c.id])S.gmem[c.id]=g.id}
  const g=gMine(c.id);if(g&&Array.isArray(lent)&&lent.length){const G=ggOf(g);let n=0;for(const it of lent.slice(0,GG_MAXI)){if(!it||it.guild!==g.id||!it.gen||!it.gid)continue;const gid=clean(it.gid);if(G.items.some(i=>i.gid===gid)||G.items.length>=GG_MAXI)continue;if(JSON.stringify(it.gen).length>120000)continue;G.items.push({gid,p:ggPos(it.p),q:ggPos(it.q),gen:it.gen,by:c.id,byName:c.name,t:Date.now()});n++}if(n){save();ggCast(g)}}};
+// ---- 경도 대결 PvP: the server runs the match (both decks, the queues, whose turn, a 35 s pick clock) ----
+const CGI=new Map(),CGM=new Map(),CG_KS=['h','sg','ri','rar','size'];
+const cgCard=c=>{if(!c||typeof c!=='object'||!c.g||!c.v)return null;const v={};for(const k of CG_KS)v[k]=Math.max(0,Math.min(1e7,+c.v[k]||0));if(JSON.stringify(c.g).length>40000)return null;return{g:c.g,v}};
+const cgDeck=d=>{if(!Array.isArray(d)||d.length!==6)return null;const o=d.map(cgCard);return o.every(Boolean)?o:null};
+const cgTo=(pid,o)=>{const w=byId(pid);if(w)send(w,o)};
+const cgBusy=pid=>[...CGM.values()].some(M=>M.a===pid||M.b===pid);
+const cgEnd=(M,w,why)=>{if(M.done)return;M.done=true;clearTimeout(M.tm);CGM.delete(M.id);for(const sd of['a','b'])cgTo(M[sd],{t:'cgEnd',id:M.id,win:w===sd,draw:w==='draw',stake:M.stake,why});
+ if(w!=='draw'&&M.stake>=1e7)feed({k:'cg',text:`⚔️ ${M.n[w]}님이 경도 대결에서 ${M.n[w==='a'?'b':'a']}님을 이겼습니다 (판돈 ${Math.round(M.stake/1e4).toLocaleString()}만)`})};
+const cgArm=M=>{clearTimeout(M.tm);M.tm=setTimeout(()=>cgDo(M,M.turn,CG_KS[Math.floor(Math.random()*5)],true),35000)};
+const cgDo=(M,side,s,auto)=>{if(!M||M.done||side!==M.turn||!CG_KS.includes(s))return;const A=M.cards[M.qa[0]],B=M.cards[M.qb[0]];const va=A.v[s],vb=B.v[s];let res;
+ if(va>vb){res='a';M.qa.push(M.qa.shift(),M.qb.shift());M.turn='a'}else if(vb>va){res='b';M.qb.push(M.qb.shift(),M.qa.shift());M.turn='b'}else{res='tie';M.qa.push(M.qa.shift());M.qb.push(M.qb.shift())}
+ M.round++;const o={t:'cgRes',id:M.id,s,picker:side,auto:!!auto,res,qa:M.qa,qb:M.qb,turn:M.turn,round:M.round};cgTo(M.a,o);cgTo(M.b,o);
+ if(!M.qa.length||!M.qb.length||M.round>30){clearTimeout(M.tm);const w=M.qa.length>M.qb.length?'a':M.qb.length>M.qa.length?'b':'draw';setTimeout(()=>cgEnd(M,w,'end'),1500)}else cgArm(M)};
+// ---- surviving a wiped disk (Render free plan): players' games keep a copy of the shared world ----
+// Every few minutes a couple of connected players are sent a snapshot of the shared state — rankings, land ownership,
+// mines, mine records, market listings, guilds, galleries, legends. If the server ever starts with an empty disk, it asks
+// the first players who connect for their copy and fills back in everything it doesn't have, so nothing disappears just
+// because its owner is offline.
+const SNAP_KEYS=['ranks','lands','mines','mineTop','listings','guilds','gmem','gdead','galleries','legends','ptitle','records','names','terra','chests','wpick','novels','lc','bioFrozen','prices','hist','ore'];
+const SNAP={fresh:BOOT_FRESH,until:Date.now()+45*60e3,merged:0};
+const snapData=()=>{const o={epoch:S.epoch,t:Date.now()};for(const k of SNAP_KEYS)if(S[k]!=null)o[k]=S[k];let j=JSON.stringify(o);if(j.length>6.5e6){delete o.galleries;j=JSON.stringify(o)}if(j.length>6.5e6){delete o.mines;j=JSON.stringify(o)}return j};
+const snapSend=ws=>{try{if(ws.readyState===1)ws.send('{"t":"srvSnap","data":'+snapData()+'}')}catch(e){}};
+setInterval(()=>{const L=[...clients.entries()].filter(([w,c])=>c.id&&w.readyState===1);for(let i=0;i<Math.min(3,L.length);i++){const k=Math.floor(Math.random()*L.length);snapSend(L.splice(k,1)[0][0])}},4*60e3);
+const snapMerge=d=>{if(!d||typeof d!=='object')return 0;let n=0;for(const k of SNAP_KEYS){const v=d[k];if(v==null)continue;
+  if(Array.isArray(v)){S[k]=Array.isArray(S[k])?S[k]:[];const have=new Set(S[k].map(x=>x&&x.id).filter(Boolean));for(const x of v)if(x&&(!x.id||!have.has(x.id))&&!(x.id==null&&S[k].length)){S[k].push(x);n++}}
+  else if(typeof v==='object'){S[k]=S[k]&&typeof S[k]==='object'&&!Array.isArray(S[k])?S[k]:{};for(const[kk,vv]of Object.entries(v))if(!(kk in S[k])){S[k][kk]=vv;n++}}}
+ if(n&&d.epoch&&!SNAP.merged)S.epoch=d.epoch;SNAP.merged+=n;if(n){save();try{landsOut();all({t:'listings',listings:S.listings})}catch(e){}}return n};
 const ggPos=a=>Array.isArray(a)?a.slice(0,4).map(v=>Math.max(-200,Math.min(200,+v||0))):[0,0,0];
 
 const offers=new Map();const poffers=new Map();
@@ -75,6 +102,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
   if(m.t==='bkget'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const b=(S.backups||{})[code];send(ws,b?{t:'bk',ok:true,data:b.data}:{t:'bk',ok:false,msg:'해당 코드의 저장 기록이 없습니다'});return}
   if(m.t==='hello'){c.id=clean(m.pid)||('p'+Math.random().toString(36).slice(2));c.name=clean(m.name)||'탐사자';S.names[c.id]=c.name;if(m.gallery)S.galleries[c.id]={name:c.name,data:m.gallery};
    try{gRestore(c,m.guild,m.lent)}catch(e){console.error('gRestore',e.message)}
+   if(SNAP.fresh&&Date.now()<SNAP.until)send(ws,{t:'srvSnapReq'});setTimeout(()=>snapSend(ws),20000);
    send(ws,{t:'welcome',events:gEvents(),epoch:S.epoch,id:c.id,seed:SEED,prices:S.prices,hist:S.hist,ore:S.ore,lands:S.lands,terra:S.terra||{},wpick:S.wpick||{},listings:S.listings,players:playersList(),wtb:S.wtb||[],feed:(S.feed||[]).slice(0,40),novels:S.novels||[],legends:S.legends||{},chests:S.chests||{},bioFrozen:(S.bioFrozen||(S.bioFrozen=Object.keys(S.lands||{}))),gifts:(S.gifts&&S.gifts[c.id])||[]});if(S.gifts&&S.gifts[c.id]){delete S.gifts[c.id];save()}
    for(const cr of S.credits[c.id]||[])send(ws,{t:'paid',amount:cr.amount,msg:cr.msg});delete S.credits[c.id];for(const pm of S.pending[c.id]||[])send(ws,pm);delete S.pending[c.id];if((S.jail[c.id]||0)>Date.now())send(ws,{t:'jail',until:S.jail[c.id],msg:'수감 기간이 남아 있습니다.'});all({t:'players',list:playersList()});return}
   if(!c.id)return;
@@ -109,7 +137,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
     S.mineTop=S.mineTop||{};const k=String(m.k||'').slice(0,20);if(!/^-?\d+,-?\d+$/.test(k))break;const v=Math.max(0,Math.min(1e13,+m.v||0));
     const T=S.mineTop[k]=S.mineTop[k]||{land:'',adit:'',n:0,sum:0,top:[]};T.land=clean(m.land)||T.land;T.adit=clean(m.adit)||T.adit;T.n++;T.sum+=v;
     const gid=clean(m.gid);if(!T.top.some(x=>x.gid===gid)){T.top.push({gid,name:clean(m.name),v,size:Math.max(0,+m.size||0),who:c.name,t:Date.now(),lvl:m.lvl|0});T.top.sort((a,b)=>b.v-a.v);T.top=T.top.slice(0,30)}break}
-   case 'rankGet':{const R=Object.values(S.ranks||{}).filter(r=>Date.now()-r.t<60*864e5);const mines=Object.entries(S.mineTop||{}).map(([k,T])=>({k,land:T.land,adit:T.adit,n:T.n,sum:T.sum,top:T.top.slice(0,5),owner:(S.lands[k]&&(S.lands[k].ownerName||S.lands[k].oname))||''})).sort((a,b)=>(b.top[0]?b.top[0].v:0)-(a.top[0]?a.top[0].v:0)).slice(0,60);
+   case 'rankGet':{const R=Object.values(S.ranks||{});const mines=Object.entries(S.mineTop||{}).map(([k,T])=>({k,land:T.land,adit:T.adit,n:T.n,sum:T.sum,top:T.top.slice(0,5),owner:(S.lands[k]&&(S.lands[k].ownerName||S.lands[k].oname))||''})).sort((a,b)=>(b.top[0]?b.top[0].v:0)-(a.top[0]?a.top[0].v:0)).slice(0,60);
     const mineSpecs=[];for(const[k,T]of Object.entries(S.mineTop||{}))for(const x of T.top)mineSpecs.push(Object.assign({k,land:T.land,adit:T.adit},x));mineSpecs.sort((a,b)=>b.v-a.v);
     const guilds=Object.values(S.guilds||{}).map(gSummary).sort((a,b)=>b.worth+b.treasury-(a.worth+a.treasury));
     send(ws,{t:'ranks',guilds,mineSpecs:mineSpecs.slice(0,100),me:c.id,list:R.map(r=>{const id=Object.keys(S.ranks).find(k=>S.ranks[k]===r);return Object.assign({id,gt:gTagOf(id),ti:(S.ptitle||{})[id]||''},r)}),mines});break}
@@ -129,6 +157,21 @@ wss.on('connection',ws=>{clients.set(ws,{});
     else if(m.op==='del'){const f=G.furn.find(x=>x.id===m.id);if(!f||(f.by!==c.id&&!gStaff(g,c.id)))break;G.furn=G.furn.filter(x=>x!==f)}
     save();ggCast(g,ws);break}
    case 'ggalTheme':{const g=gMine(c.id);if(!g||!gStaff(g,c.id))break;g.galTheme=clean(m.theme);save();ggCast(g);break}
+   case 'cgChal':{const deck=cgDeck(m.deck);const to=clean(m.to);const stake=Math.max(0,Math.min(1e9,Math.round(+m.stake||0)));
+    if(!deck||!to||to===c.id||!byId(to)){send(ws,{t:'cgDecl',why:'상대가 접속 중이 아니거나 덱이 올바르지 않습니다',stake});break}
+    if(cgBusy(c.id)||cgBusy(to)||[...CGI.values()].some(I=>I.b===to)){send(ws,{t:'cgDecl',why:'상대가 다른 대결 중입니다',stake});break}
+    const id='cg'+Math.random().toString(36).slice(2,9);CGI.set(id,{id,a:c.id,b:to,stake,da:deck,na:c.name});cgTo(to,{t:'cgInv',id,from:c.id,fromName:c.name,stake});send(ws,{t:'cgSent',id,to});
+    setTimeout(()=>{if(CGI.has(id)){CGI.delete(id);send(ws,{t:'cgDecl',id,why:'상대가 응답하지 않았습니다',stake});cgTo(to,{t:'cgInvGone',id})}},45000);break}
+   case 'cgCancel':{const I=CGI.get(m.id);if(I&&I.a===c.id){CGI.delete(m.id);send(ws,{t:'cgDecl',id:m.id,why:'도전을 취소했습니다',stake:I.stake});cgTo(I.b,{t:'cgInvGone',id:m.id})}break}
+   case 'cgAns':{const I=CGI.get(m.id);if(!I||I.b!==c.id)break;CGI.delete(m.id);
+    if(!m.ok){cgTo(I.a,{t:'cgDecl',id:I.id,why:`${c.name}님이 도전을 거절했습니다`,stake:I.stake});break}
+    const db=cgDeck(m.deck);if(!db||!byId(I.a)){cgTo(I.a,{t:'cgDecl',id:I.id,why:'대결을 시작하지 못했습니다',stake:I.stake});send(ws,{t:'cgDecl',id:I.id,why:'대결을 시작하지 못했습니다',stake:I.stake});break}
+    const cards={};I.da.forEach((x,i)=>cards['a'+i]=x);db.forEach((x,i)=>cards['b'+i]=x);
+    const M={id:I.id,a:I.a,b:c.id,n:{a:I.na,b:c.name},stake:I.stake,cards,qa:['a0','a1','a2','a3','a4','a5'],qb:['b0','b1','b2','b3','b4','b5'],turn:Math.random()<0.5?'a':'b',round:1};CGM.set(M.id,M);
+    for(const sd of['a','b'])cgTo(M[sd],{t:'cgStart',id:M.id,side:sd,foe:M.n[sd==='a'?'b':'a'],stake:M.stake,cards,qa:M.qa,qb:M.qb,turn:M.turn,round:1});cgArm(M);break}
+   case 'cgPick':{const M=CGM.get(m.id);if(!M)break;cgDo(M,M.a===c.id?'a':M.b===c.id?'b':null,m.s);break}
+   case 'cgQuit':{const M=CGM.get(m.id);if(!M)break;const sd=M.a===c.id?'a':M.b===c.id?'b':null;if(sd)cgEnd(M,sd==='a'?'b':'a','quit');break}
+   case 'srvSnapPut':{if(!SNAP.fresh||Date.now()>SNAP.until)break;const n=snapMerge(m.data);console.log('snapshot merge',n);break}
    case 'gList':{send(ws,{t:'gList',list:Object.values(S.guilds||{}).map(g=>gSummary(g))});break}
    case 'gGet':{gPush(c.id,ws);break}
    case 'gCreate':{S.guilds=S.guilds||{};S.gmem=S.gmem||{};if(S.gmem[c.id]){send(ws,{t:'gRes',ok:false,msg:'이미 연합에 소속되어 있습니다'});break}
@@ -241,7 +284,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
    case 'galsave':S.galleries[c.id]={name:c.name,data:m.data};break;
    case 'galget':{const g=S.galleries[m.id];send(ws,{t:'gallery',id:clean(m.id),name:g?g.name:'',data:g?g.data:null});break}
   }});
- ws.on('close',()=>{const c=clients.get(ws);clients.delete(ws);if(c&&c.id){all({t:'leave',id:c.id});all({t:'players',list:playersList()})}})});
+ ws.on('close',()=>{const c=clients.get(ws);clients.delete(ws);if(c&&c.id){for(const M of[...CGM.values()])if(M.a===c.id||M.b===c.id)cgEnd(M,M.a===c.id?'b':'a','disconnect');for(const I of[...CGI.values()])if(I.a===c.id||I.b===c.id){CGI.delete(I.id);cgTo(I.a===c.id?I.b:I.a,I.a===c.id?{t:'cgInvGone',id:I.id}:{t:'cgDecl',id:I.id,why:'상대가 접속을 끊었습니다',stake:I.stake})}}if(c&&c.id){all({t:'leave',id:c.id});all({t:'players',list:playersList()})}})});
 // market: mean reversion + noise, broadcast every 20 s
 setInterval(()=>{const ch={};for(const k in S.prices){let v=S.prices[k];v+=(1-v)*0.012+(Math.random()-.5)*0.01*v;S.prices[k]=+Math.max(0.25,Math.min(6,v)).toFixed(4);ch[k]=S.prices[k];const h=S.hist[k]=S.hist[k]||[];h.push(S.prices[k]);if(h.length>60)h.shift()}for(const k in S.ore){S.ore[k]=+(S.ore[k]+(1-S.ore[k])*0.02).toFixed(4)}all({t:'prices',prices:ch,ore:S.ore})},20000);
 srv.listen(PORT,()=>console.log('지각 서버 실행 중 :'+PORT+' seed='+SEED));
