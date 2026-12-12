@@ -123,6 +123,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
    case 'tdig':{const k=(m.cx|0)+','+(m.cz|0);const L=S.lands[k];const I=L&&L.illegal&&L.illegal[c.id];if(!I)return;I.digs=(I.digs||0)+4;const R=S.records[c.id]=S.records[c.id]||[];if(!R.includes(k))R.push(k);
     if(L.sec&&L.sec.sensor&&!I.found){I.found=true;const ow=byId(L.owner);if(ow)send(ow,{t:'alert',msg:`진동 감지 센서: ${c.name}님이 ${L.name||'['+k+']'} 아래를 몰래 파고 있습니다! 지도에서 신고하세요.`,siren:!!L.sec.siren});if(L.sec.siren)send(ws,{t:'siren',k});landsOut()}save();break}
    case 'found':{const k=(m.cx|0)+','+(m.cz|0);const L=S.lands[k];if(L&&L.owner===c.id&&L.illegal&&L.illegal[m.pid]&&!L.illegal[m.pid].found){L.illegal[m.pid].found=true;landsOut()}break}
+   case 'bail':{if((S.jail[c.id]||0)>Date.now()){S.jail[c.id]=0;delete S.jail[c.id]}return}
    case 'report':{const k=(m.cx|0)+','+(m.cz|0);const L=S.lands[k];const pid=clean(m.pid);const I=L&&L.owner===c.id&&L.illegal&&L.illegal[pid];if(!I||!I.found)return;
     delete L.illegal[pid];L.bans=L.bans||[];if(!L.bans.includes(pid))L.bans.push(pid);L.banNames=L.banNames||{};L.banNames[pid]=I.name;S.records[pid]=(S.records[pid]||[]).filter(x=>x!==k);
     penalize(pid,{t:'fine',pct:0.2,k,msg:`${c.name}님이 ${L.name||'['+k+']'}에서의 무단 채굴을 신고했습니다. 이 땅에는 주인이 풀어줄 때까지 들어갈 수 없습니다.`});send(ws,{t:'notice',msg:`${I.name}님에게 벌금(현금 20%)이 부과되고 출입이 금지되었습니다.`});landsOut();save();break}

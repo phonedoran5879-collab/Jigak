@@ -9232,6 +9232,21 @@ setInterval(()=>{try{const b=sackBtn();const on=typeof STARTED!=='undefined'&&ST
 {const _cc=collectCrate;collectCrate=function(k){const items=(SAVE.crate&&SAVE.crate[k])||[];const nv=items.filter(g=>g&&g.nov&&!g.nov.got);const r=_cc.apply(this,arguments);
  for(const g of nv){try{discRoll(g)}catch(e){}}if(nv.length){setTimeout(()=>toast(`⛏ 광부들이 캐 온 산출물 속에 처음 보는 광물이 ${nv.length}점 섞여 있습니다!`,1),1400);saveGame()}return r}}
 
+// ================= JAIL: pay bail (half of your money) and walk out =================
+function bailCost(){return Math.max(0,Math.floor((SAVE.money||0)*0.5))}
+function bailBtn(){let b=document.getElementById('bailbtn');if(!b){b=document.createElement('button');b.id='bailbtn';
+  b.style.cssText='position:fixed;left:12px;top:calc(110px + env(safe-area-inset-top));z-index:6;display:none;padding:8px 12px;border-radius:12px;background:rgba(120,30,30,.88);border:1px solid rgba(255,190,150,.35);color:#fff;font-size:13px';
+  b.onclick=e=>{e.stopPropagation();bailAsk()};document.body.appendChild(b)}return b}
+setInterval(()=>{try{const b=bailBtn();const on=typeof STARTED!=='undefined'&&STARTED&&SAVE&&jailed()&&MODE==='world'&&!document.body.classList.contains('pnl');
+ if(!on){b.style.display='none';return}b.style.display='block';const t=`💰 보석금 내고 출소 (${fmtMoney(bailCost())})`;if(b.textContent!==t)b.textContent=t}catch(e){}},400);
+function bailAsk(){if(!jailed())return;const c=bailCost();const r=SAVE.jailUntil-Date.now();
+ modal(`<h3 style="margin-top:0">💰 보석 신청</h3><p>남은 형기 <b>${Math.floor(r/HOUR)}시간 ${Math.floor(r%HOUR/60000)}분</b></p><p>보석금은 현재 소지금의 <b>50%</b>입니다.<br>소지금 ${fmtMoney(SAVE.money)} → 보석금 <b style="color:var(--acc)">${fmtMoney(c)}</b></p><div class="row"><button class="pri" id="bok">보석금 내고 출소</button><button id="bno">그냥 복역</button></div>`,
+  b=>{b.querySelector('#bno').onclick=closeModal;b.querySelector('#bok').onclick=()=>{closeModal();bailPay()}})}
+function bailPay(){if(!jailed())return;const c=bailCost();SAVE.money-=c;SAVE.jailUntil=0;if(NET.on)NET.send({t:'bail'});
+ // step outside the cell
+ try{const jp=jailPos();const x=jp.x+4,z=jp.z+4;PL.obj.position.set(x,heightFast(x,z)+0.4,z);PL.vel.set(0,0,0)}catch(e){}
+ sfxSafe('cash');toast(`🔓 보석금 ${fmtMoney(c)}을 내고 출소했습니다.`,1);updHUD();saveGame()}
+
 
 </script>
 </body></html>
