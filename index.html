@@ -5960,7 +5960,7 @@ function motoSwitch(kind){if(!SAVE.moto)return;if(MOTO.riding)motoDismount();SAV
 // ================= DISCOVERIES: brand-new mineral species (astronomically rare, named by the finder, server-wide registry) =================
 // ================= and the MONTHLY LEGENDARY SPECIMEN (hidden conditions that change every month, one per server per month) =================
 const NOVELS={list:[]};const LEG={map:{}};
-const NOVEL_P=1/100000;// per specimen you personally collect
+const NOVEL_P=1/5000;// per specimen generated in the field (rolled when it spawns, so it is visible before pickup)
 const LEGEND_P=1/1800;// per specimen collected while ALL of this month's hidden conditions hold
 function novList(){return NET.on?NOVELS.list:(SAVE.novelsLocal||[])}
 function legMap(){return NET.on?LEG.map:(SAVE.legendsLocal||{})}
@@ -5995,7 +5995,7 @@ function legendCelebrate(g){sfxSafe('cash');setTimeout(()=>sfxSafe('cash'),250);
 function legendRes(m){const all=[...SAVE.inv,...PL.sack];const g=all.find(x=>x.legend&&x.legend.pending&&x.legend.mo===m.month);if(!g)return;if(m.ok){g.legend.pending=0;legendCelebrate(g)}else{delete g.legend;toast('무언가 특별한 기운이 스쳐 갔지만… 이미 누군가 이달의 전설을 가져갔습니다.')}saveGame()}
 // ---------- the roll happens when a specimen actually comes into your hands ----------
 function discRoll(g){if(!g||g._dr||g.ore||g.cut||g.cab||g.nov||g.legend)return;if(['shop','market','trade','dealer'].includes(g.method))return;g._dr=1;
- if(Math.random()<NOVEL_P*(typeof resNovelMul==='function'?resNovelMul():1)){makeNovel(g);return}legendTry(g)}
+ if(!g._nr&&Math.random()<NOVEL_P*(typeof resNovelMul==='function'?resNovelMul():1)){makeNovel(g);return}legendTry(g)}
 {const _rs=receiveSpecimen;receiveSpecimen=function(g,where){try{discRoll(g)}catch(e){console.warn(e)}return _rs(g,where)}}
 {const _sa=sackAdd;sackAdd=function(g){try{discRoll(g)}catch(e){console.warn(e)}return _sa(g)}}
 // ---------- presentation ----------
@@ -9049,6 +9049,109 @@ setInterval(()=>{if(MOTO.riding||!MOTO.mesh||motoKind()!=='hover'||MODE!=='world
  const hb=B.querySelector('#hvbuy');if(hb)hb.onclick=()=>{if(MODE!=='world')return toast('지상에서 구매하세요');if(!spend(HOVER_PRICE))return;SAVE.bikes.hover=1;if(!SAVE.moto){SAVE.bikes.trail=SAVE.bikes.trail||0;motoBring()}motoSwitch('hover');sfxSafe('cash');toast('🌊 「포세이돈」을 샀습니다! 해변에서 그대로 바다 위로 달려 보세요.',1);renderPanel()};
  const hu=B.querySelector('#hvuse');if(hu)hu.onclick=()=>{motoSwitch('hover');toast('🌊 호버바이크로 바꿨습니다');renderPanel()};
  B.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{motoSwitch(b.dataset.bk);renderPanel()})}}
+
+// ================= 희귀도순 정렬: "몇 분의 1의 확률을 뚫고 나온 표본인가" =================
+// The odds are worked out from the same rules that create specimens:
+//  · species — its share of the draw among every mineral that can form in that environment (weight 1/rarity^2.3)
+//  · colour variety — its share among that species' colours possible in that environment
+//  · size — chance a specimen of that species, dug that way, comes out at least this big (the size spread is log-normal)
+//  · and a new species (신종) is a further 1 in 5,000 (1 in 1,667 with the synchrotron researched).
+const RAR={envSum:{}};
+function rarEnvSum(){if(RAR.all)return RAR.all;let s=0;for(const m of MINERALS)s+=1/Math.pow(m.rar,2.3);return RAR.all=s||1}
+function rarNormTail(z){// P(Z>z) for a standard normal
+ const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?p:1-p}
+function specimenOdds(g){if(!g||!g.ident)return null;if(g._oddsV===2&&g._odds)return g._odds;const m=MINERALS[g.sp];if(!m)return null;
+ const env=m.envs.includes(g.env)?g.env:m.envs[0];
+ const pSp=Math.min(1,(1/Math.pow(m.rar,2.3))/rarEnvSum());
+ const cs=m.colors.map((c,i)=>[c,i]).filter(([c])=>!c.env||c.env.includes(env));const list=cs.length?cs:[[m.colors[0],0]];
+ const cw=([c])=>1/Math.pow(c.mult,0.9)*(/^(무색|수정)$/.test(c.name)&&list.length>2?0.45:1);const tot=list.reduce((a,x)=>a+cw(x),0);const mine=list.find(([c,i])=>i===g.col);const pCol=mine?cw(mine)/tot:1/Math.max(1,m.colors.length);
+ const med=({surface:22,pan:2.6,geode:90,mine:38,pocket:70,gift:30}[g.method]||30)/Math.pow(m.rar,0.35);const z=Math.log(Math.max(0.1,g.size||1)/med)/0.55;const pSize=Math.min(1,Math.max(1e-12,rarNormTail(z)*2>1?1:rarNormTail(z)*2));
+ let p=pSp*pCol*pSize;if(g.nov)p*=NOVEL_P;if(g.legend)p*=1/50;
+ const o={p:Math.max(p,1e-300),n:1/Math.max(p,1e-300),pSp,pCol,pSize};g._odds=o;g._oddsV=2;return o}
+function fmtOdds(n){if(!isFinite(n))return '∞';if(n<1.5)return '흔함';if(n<1e4)return '1/'+Math.round(n).toLocaleString();const U=[[1e16,'경'],[1e12,'조'],[1e8,'억'],[1e4,'만']];for(const[v,u]of U)if(n>=v){const x=n/v;return '1/'+(x>=1e4?x.toExponential(1):x<10?x.toFixed(1):Math.round(x).toLocaleString())+u}return '1/'+Math.round(n)}
+function oddsTier(n){return n>=1e9?['#ff5ad8','신화']:n>=1e7?['#ffb020','전설']:n>=1e5?['#b070ff','영웅']:n>=1e3?['#4aa8ff','희귀']:n>=50?['#4ac070','고급']:['var(--mut)','일반']}
+// toolbar option + sorting
+{const _tb=invToolbar;invToolbar=function(){return _tb().replace('<option value="n">이름순</option>','<option value="n">이름순</option><option value="r">희귀도순 (확률)</option>')}}
+{const _il=invList;invList=function(f){const L=_il.apply(this,arguments);if(INV.sort==='r')L.sort((a,b)=>{const A=specimenOdds(a),B=specimenOdds(b);return (B?B.n:0)-(A?A.n:0)});return L}}
+// in rarity order, each card shows its odds where the price normally is
+{const _ic=invCards;invCards=function(L,act){const h=_ic.apply(this,arguments);if(INV.sort!=='r')return h;const box=document.createElement('div');box.innerHTML=h;
+ box.querySelectorAll('.card[data-g]').forEach(c=>{const g=SAVE.inv.find(x=>x.id===c.dataset.g)||L.find(x=>x.id===c.dataset.g);const pr=c.querySelector('.price');if(!g||!pr)return;const o=specimenOdds(g);const btn=pr.querySelector('button');
+  if(!o){pr.innerHTML='<span style="color:var(--mut)">감정 전 ?</span>'}else{const[col,tn]=oddsTier(o.n);pr.innerHTML=`<b style="color:${col}">${fmtOdds(o.n)}</b><br><small style="color:${col}">${tn}</small>`;pr.title=`종 ${fmtOdds(1/o.pSp)} × 색 ${fmtOdds(1/o.pCol)} × 크기 ${fmtOdds(1/o.pSize)}${g.nov?' × 신종 1/10만':''}${g.legend?' × 전설':''}`}
+  if(btn){pr.appendChild(document.createElement('br'));pr.appendChild(btn)}});return box.innerHTML}}
+// the detail pane shows the breakdown too
+{const _rp=renderPanel;renderPanel=function(){const r=_rp.apply(this,arguments);try{if(PANEL==='inv'&&INV.sel){const g=SAVE.inv.find(x=>x.id===INV.sel);const o=specimenOdds(g);const iv=$('#pbody').querySelector('#iv');const D=iv&&iv.closest('.p');
+  if(o&&D&&!D.querySelector('.oddsbox')){const[col,tn]=oddsTier(o.n);const d=document.createElement('div');d.className='oddsbox';d.style.cssText=`margin:6px 0;padding:6px 8px;border-radius:8px;border:1px solid ${col};font-size:12.5px`;
+   d.innerHTML=`🎲 이 표본이 나올 확률 <b style="color:${col}">${fmtOdds(o.n)}</b> <small style="color:${col}">${tn}</small><br><small style="color:var(--mut)">종 ${fmtOdds(1/o.pSp)} × 색 ${fmtOdds(1/o.pCol)} × 이 크기 이상 ${fmtOdds(1/o.pSize)}${g.nov?' × 신종 1/10만':''}${g.legend?' × 전설 1/50':''}</small>`;D.appendChild(d)}}}catch(e){}return r}}
+
+// ================= NEW SPECIES IN THE FIELD =================
+// A 신종 is now rolled when the specimen spawns (surface find, adit wall, pocket, pan, crew), not when it lands in
+// the sack — so it can already be seen lying in the ground / locked in the wall: an iridescent shimmer, a soft halo
+// and (on the surface) a faint pillar of light. The roll is deterministic per spawn, and a spot that already gave
+// up its new species never rolls one again (SAVE.novTaken).
+const NOV_METH=new Set(['surface','mine','pocket','pan']);
+function novFieldP(){return NOVEL_P*(typeof resNovelMul==='function'?resNovelMul():1)}
+function novelField(g,fk){const r=mulberry(((g.seed*7+13)^0x2545f491)>>>0);const h=r();
+ const hex='#'+new THREE.Color().setHSL(h,0.6+r()*0.35,0.42+r()*0.22).getHexString();
+ g.nov={code:'NVf'+(g.seed>>>0).toString(36),hex,formula:novFormula(r),base:g.sp,cls:(MINERALS[g.sp].cls||'').split('·')[0],t:Date.now(),fk};
+ g.ident=false;g.guess=null;g.q=Math.max(g.q||0.5,0.72);if(g.size)g.size=+(g.size*1.25).toFixed(g.size>=10?0:1)}
+{const _gs=genSpecimen;genSpecimen=function(ctx){const g=_gs.apply(this,arguments);
+ try{if(g&&ctx&&ctx.loc&&ctx.loc!=='딜러'&&NOV_METH.has(ctx.method)&&!g.ore&&!g.nov&&!g.legend){g._nr=1;const fk=ctx.loc+'|'+g.seed;
+  const taken=typeof SAVE!=='undefined'&&SAVE&&SAVE.novTaken&&SAVE.novTaken[fk];const r=mulberry(((g.seed^0x6a09e667)>>>0));r();
+  if(!taken&&r()<novFieldP())novelField(g,fk)}}catch(e){console.warn('novel roll',e)}return g}}
+// picking it up: give it a fresh registry code, remember the spot, announce it
+{const _d=discRoll;discRoll=function(g){if(g&&g.nov&&g.nov.fk&&!g.nov.got){g.nov.got=1;g.nov.code='NV'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);g.nov.t=Date.now();
+  SAVE.novTaken=SAVE.novTaken||{};SAVE.novTaken[g.nov.fk]=Date.now();g.fav=1;
+  setTimeout(()=>{sfxSafe('cash');setTimeout(()=>sfxSafe('cash'),220);toast('✨ 처음 보는 광물을 손에 넣었다…! 어떤 기존 광물과도 다릅니다. 연구실에서 동정해 보세요.',1)},500)}
+ return _d.apply(this,arguments)}}
+// ---------- look ----------
+let _NVTX=null,_NVHALO=null,_NVBEAM=null;
+function nvSparkTex(){if(_NVTX)return _NVTX;const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');const gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.3,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);
+ x.globalCompositeOperation='lighter';x.fillStyle='rgba(255,255,255,.55)';x.fillRect(15,2,2,28);x.fillRect(2,15,28,2);_NVTX=new THREE.CanvasTexture(c);return _NVTX}
+function nvHaloTex(){if(_NVHALO)return _NVHALO;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,.75)');gr.addColorStop(0.18,'rgba(255,255,255,.35)');gr.addColorStop(0.5,'rgba(255,255,255,.08)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);_NVHALO=new THREE.CanvasTexture(c);return _NVHALO}
+function nvBeamTex(){if(_NVBEAM)return _NVBEAM;const c=document.createElement('canvas');c.width=32;c.height=128;const x=c.getContext('2d');const gx=x.createLinearGradient(0,0,32,0);gx.addColorStop(0,'rgba(255,255,255,0)');gx.addColorStop(0.5,'rgba(255,255,255,1)');gx.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gx;x.fillRect(0,0,32,128);
+ x.globalCompositeOperation='destination-in';const gy=x.createLinearGradient(0,0,0,128);gy.addColorStop(0,'rgba(0,0,0,0)');gy.addColorStop(0.75,'rgba(0,0,0,.8)');gy.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=gy;x.fillRect(0,0,32,128);_NVBEAM=new THREE.CanvasTexture(c);return _NVBEAM}
+function novAura(grp,g,beam){if(grp.userData.nvAura)return grp;grp.userData.nvAura=1;grp.updateMatrixWorld(true);const bb=new THREE.Box3();grp.traverse(o=>{if(o.isMesh)bb.expandByObject(o)});if(bb.isEmpty())return grp;
+ const sz=bb.getSize(new THREE.Vector3()),ce=bb.getCenter(new THREE.Vector3());const S=Math.max(sz.x,sz.y,sz.z,0.02);const base=new THREE.Color(g.nov.hex);const hsl={};base.getHSL(hsl);
+ const r=mulberry(((g.seed||1)^0x7f4a7c15)>>>0);const n=LOWMEM?16:30,P=[],ph=[];
+ for(let i=0;i<n;i++){P.push(ce.x+(r()-.5)*sz.x*1.3,bb.min.y+r()*sz.y*1.25,ce.z+(r()-.5)*sz.z*1.3);ph.push(r()*6.28)}
+ const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+ const pm=new THREE.PointsMaterial({map:nvSparkTex(),color:base.clone(),size:S*0.09,sizeAttenuation:true,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false});
+ const pts=new THREE.Points(pg,pm);pts.raycast=()=>{};pts.renderOrder=11;pts.frustumCulled=false;
+ const hm=new THREE.SpriteMaterial({map:nvHaloTex(),color:base.clone(),transparent:true,opacity:0.55,blending:THREE.AdditiveBlending,depthWrite:false});
+ const halo=new THREE.Sprite(hm);halo.raycast=()=>{};halo.position.copy(ce);halo.scale.setScalar(S*2.6);halo.renderOrder=10;
+ const t0=r()*10;const C=new THREE.Color();
+ // iridescent: the shimmer slowly walks the hue wheel around the novel's own colour, and twinkles
+ pts.onBeforeRender=()=>{const t=performance.now()*0.001+t0;C.setHSL((hsl.h+0.12*Math.sin(t*0.7)+1)%1,0.9,0.62);pm.color.copy(C);pm.opacity=0.5+0.45*Math.abs(Math.sin(t*2.3))};
+ halo.onBeforeRender=()=>{const t=performance.now()*0.001+t0;hm.color.setHSL((hsl.h+0.12*Math.sin(t*0.7+1)+1)%1,0.85,0.55);hm.opacity=0.22+0.18*(0.5+0.5*Math.sin(t*1.6));halo.scale.setScalar(S*(2.4+0.35*Math.sin(t*1.6)))};
+ grp.add(pts);grp.add(halo);
+ if(beam){const bm=new THREE.MeshBasicMaterial({map:nvBeamTex(),color:base.clone(),transparent:true,opacity:0.4,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:true});
+  const H=beam;const bg=new THREE.PlaneGeometry(0.22,H);bg.translate(0,H/2,0);const B=new THREE.Group();for(let k=0;k<2;k++){const pl=new THREE.Mesh(bg,bm);pl.rotation.y=k*Math.PI/2;pl.raycast=()=>{};B.add(pl)}
+  B.position.set(ce.x,bb.min.y,ce.z);B.userData.nvBeam=1;B.onBeforeRender=()=>{};B.children[0].onBeforeRender=()=>{const t=performance.now()*0.001+t0;bm.color.setHSL((hsl.h+0.1*Math.sin(t*0.6)+1)%1,0.8,0.55);bm.opacity=0.22+0.16*(0.5+0.5*Math.sin(t*1.2))};
+  B.scale.setScalar(1/Math.max(grp.scale.x,1e-3));grp.add(B)}
+ return grp}
+{const _bs=buildSpecimen;buildSpecimen=function(g,lod){const o=_bs.apply(this,arguments);try{if(g&&g.nov&&g.nov.hex&&lod==='lo')novAura(o,g,0)}catch(e){console.warn('novel aura',e)}return o}}
+// ---------- surface: a novel float is drawn as a real half-buried specimen with its aura, plus a light pillar ----------
+const NVSEEN=new Set();
+{const _rf=refreshFloats;refreshFloats=function(ch){
+ if(SAVE&&SAVE.novTaken)for(const f of ch.floats||[])if(f.gen&&f.gen.nov&&SAVE.novTaken[f.gen.nov.fk])f.gen=null;
+ const res=_rf.apply(this,arguments);
+ try{if(ch._nvMk){for(const o of ch._nvMk){ch.props.remove(o);disposeObj(o)}ch._nvMk=null}
+  const list=ch.floatsVis||[];const im=ch.floatMesh;const M=new THREE.Matrix4(),Z=new THREE.Matrix4().makeScale(0,0,0);
+  list.forEach((f,i)=>{const g=f.gen;if(!g||!g.nov||f.geode)return;
+   const o=buildSpecimen(g,'lo');const sm=(g.size||40)/1000;o.scale.multiplyScalar(clamp(0.12/Math.max(sm,0.01),1.6,4));o.updateMatrixWorld(true);
+   const bb=new THREE.Box3().setFromObject(o);const h=bb.max.y-bb.min.y;o.position.set(f.x,f.y-bb.min.y-h*0.35,f.z);o.rotation.y=(f.seed%628)/100;
+   // beam is built in the specimen's local space → fix its height after scaling
+   const B=o.children.find(c=>c.userData.nvBeam);if(B)o.remove(B);novBeamAdd(o,g);
+   o.traverse(q=>{if(q.isMesh&&q.material.blending!==THREE.AdditiveBlending){q.castShadow=true;q.receiveShadow=true}});o.userData.nvFloat=1;ch.props.add(o);(ch._nvMk=ch._nvMk||[]).push(o);
+   if(im){im.setMatrixAt(i,Z);im.instanceMatrix.needsUpdate=true}
+   const fk=g.nov.fk;if(!NVSEEN.has(fk)&&PL&&PL.obj){const wx=ch.cx*CH+f.x,wz=ch.cz*CH+f.z;if(Math.hypot(PL.obj.position.x-wx,PL.obj.position.z-wz)<90){NVSEEN.add(fk);toast('✨ 근처에서 낯선 빛이 아른거립니다… 처음 보는 광물일지도 모릅니다.',1)}}})}catch(e){console.warn('novel float',e)}
+ return res}}
+function novBeamAdd(o,g){const bm=new THREE.MeshBasicMaterial({map:nvBeamTex(),color:new THREE.Color(g.nov.hex),transparent:true,opacity:0.35,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ const hsl={};bm.color.getHSL(hsl);const H=5;const bg=new THREE.PlaneGeometry(0.3,H);bg.translate(0,H/2,0);const B=new THREE.Group();for(let k=0;k<2;k++){const pl=new THREE.Mesh(bg,bm);pl.rotation.y=k*Math.PI/2;pl.raycast=()=>{};pl.renderOrder=9;B.add(pl)}
+ const t0=(g.seed%1000)/100;B.children[0].onBeforeRender=()=>{const t=performance.now()*0.001+t0;bm.color.setHSL((hsl.h+0.1*Math.sin(t*0.6)+1)%1,0.8,0.55);bm.opacity=0.2+0.18*(0.5+0.5*Math.sin(t*1.2))};
+ const s=1/Math.max(o.scale.x,1e-3);B.scale.setScalar(s);B.userData.nvBeam=1;o.add(B)}
+// ---------- adit wall: announce it when it is exposed ----------
+{const _es=embSpawn;embSpawn=function(m,ax,ay,az,g){const r=_es.apply(this,arguments);if(g&&g.nov)setTimeout(()=>{sfxSafe('cash');toast('✨ 벽면에 박힌 결정이 이상한 빛을 냅니다…! 처음 보는 광물일지도 모릅니다. 조심해서 떼어내세요.',1)},400);return r}}
 
 
 </script>
