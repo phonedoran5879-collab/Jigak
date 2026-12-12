@@ -9153,6 +9153,85 @@ function novBeamAdd(o,g){const bm=new THREE.MeshBasicMaterial({map:nvBeamTex(),c
 // ---------- adit wall: announce it when it is exposed ----------
 {const _es=embSpawn;embSpawn=function(m,ax,ay,az,g){const r=_es.apply(this,arguments);if(g&&g.nov)setTimeout(()=>{sfxSafe('cash');toast('✨ 벽면에 박힌 결정이 이상한 빛을 냅니다…! 처음 보는 광물일지도 모릅니다. 조심해서 떼어내세요.',1)},400);return r}}
 
+// ================= GALLERY: 표본 관리 (list of everything on display → find / recall, one or many) =================
+const GMAN={q:'',sort:'new',multi:false,pick:new Set()};
+function gmanCan(){return MODE==='gal'&&(!GAL.readonly||(GAL.guild&&GAL.guild.member))}
+{const _rg=renderGalUI;renderGalUI=function(){const r=_rg.apply(this,arguments);try{const top=$('#vtop');if(top&&gmanCan()&&!top.querySelector('#gman')){const b=document.createElement('button');b.id='gman';b.textContent='📋 표본 관리';b.onclick=()=>openPanel('galman');const a=top.querySelector('#gadd');if(a)a.after(b);else top.appendChild(b)}}catch(e){console.warn(e)}return r}}
+function gmanGen(it){try{return galGen(it)||it.gen}catch(e){return it.gen}}
+// where in the room it is, in words: on which piece of furniture, and which part of the hall
+function gmanWhere(it){const p=it.p||[0,0,0];let best=null,bd=1.3;for(const f of GAL.furn){const d=Math.hypot(f.position.x-p[0],f.position.z-p[2]);if(d<bd){bd=d;best=f}}
+ const on=best&&FURN[best.userData.furn]?FURN[best.userData.furn].ko.split('(')[0].split('+')[0].trim():(p[1]>0.12?'진열면':'바닥');
+ const fz=p[2]>GD*0.17?'입구 쪽':p[2]<-GD*0.17?'안쪽':'가운데',fx=p[0]<-GW*0.17?'왼편':p[0]>GW*0.17?'오른편':'';return `${fz}${fx?' '+fx:''} · ${on}`}
+function gmanItems(){const L=(SAVE.gallery.items||[]).map(it=>({it,g:gmanGen(it)})).filter(x=>x.g);const q=GMAN.q.trim().toLowerCase();
+ let R=q?L.filter(x=>(x.g.name||displayName(x.g)||'').toLowerCase().includes(q)||(MINERALS[x.g.sp]&&(MINERALS[x.g.sp].ko+MINERALS[x.g.sp].en).toLowerCase().includes(q))||(x.it.byName||'').toLowerCase().includes(q)):L;
+ const val=x=>specimenValue(x.g,MKT.idx);
+ if(GMAN.sort==='val')R.sort((a,b)=>val(b)-val(a));else if(GMAN.sort==='name')R.sort((a,b)=>(a.g.name||displayName(a.g)).localeCompare(b.g.name||displayName(b.g),'ko'));else if(GMAN.sort==='size')R.sort((a,b)=>(b.g.size||0)-(a.g.size||0));else R.reverse();return R}
+function gmanCanTake(it){if(!GAL.guild)return !GAL.readonly;return typeof ggCan==='function'?ggCan({userData:{item:it}},'take'):it.by===NET.id}
+{const _rp=renderPanel;renderPanel=function(arg){if(PANEL!=='galman')return _rp.apply(this,arguments);const B=$('#pbody'),T=$('#ptitle');
+ if(MODE!=='gal'){closePanel();return}const all=gmanItems();let tot=0;for(const x of all)tot+=specimenValue(x.g,MKT.idx);
+ T.textContent=`표본 관리 · ${(SAVE.gallery.items||[]).length}점`;
+ const nPick=[...GMAN.pick].filter(id=>all.some(x=>x.it.gid===id)).length;
+ B.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap"><input id="gmq" placeholder="이름·광물·출품자 검색" value="${esc(GMAN.q)}" style="flex:1;min-width:140px"><select id="gms"><option value="new">최근 배치순</option><option value="val">가치순</option><option value="size">크기순</option><option value="name">이름순</option></select></div>
+ <div style="font-size:12.5px;color:var(--mut);margin:6px 0">전시 중 ${all.length}점 · 총 가치 ${fmtMoney(tot)}</div>
+ <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="sm${GMAN.multi?' pri':''}" id="gmm">☑ 여러 개 선택${GMAN.multi?' (끄기)':''}</button>${GMAN.multi?`<button class="sm" id="gma">전체 선택</button><button class="sm pri" id="gmr" ${nPick?'':'disabled'}>선택한 ${nPick}점 회수</button>`:`<button class="sm" id="gmall">전부 회수</button>`}</div>
+ ${all.length?all.map(({it,g})=>{const can=gmanCanTake(it);return `<div class="card${GMAN.multi&&GMAN.pick.has(it.gid)?' sel':''}" data-gm="${it.gid}" style="align-items:center">${GMAN.multi?`<span class="ck">${GMAN.pick.has(it.gid)?'✓':''}</span>`:''}<div class="sw" style="${swatch(g)}"></div><div style="flex:1;min-width:0"><b>${g.fav?'★ ':''}${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)} · ${fmtMoney(specimenValue(g,MKT.idx))}${it.byName?' · '+esc(it.byName):''}</small><small style="color:var(--acc);display:block">📍 ${esc(gmanWhere(it))}</small></div>
+  ${GMAN.multi?'':`<div style="display:flex;flex-direction:column;gap:4px"><button class="sm pri" data-gfind="${it.gid}">📍 찾기</button>${can?`<button class="sm" data-gtake="${it.gid}">↩ 회수</button>`:''}</div>`}</div>`}).join(''):`<p style="color:var(--mut)">${GMAN.q?'검색 결과가 없습니다.':'전시 중인 표본이 없습니다.'}</p>`}`;
+ const re=()=>renderPanel(arg);const q=B.querySelector('#gmq');q.oninput=()=>{GMAN.q=q.value;const s=q.selectionStart;re();const q2=$('#pbody').querySelector('#gmq');q2.focus();q2.setSelectionRange(s,s)};
+ const s=B.querySelector('#gms');s.value=GMAN.sort;s.onchange=()=>{GMAN.sort=s.value;re()};
+ B.querySelector('#gmm').onclick=()=>{GMAN.multi=!GMAN.multi;GMAN.pick.clear();re()};
+ const ga=B.querySelector('#gma');if(ga)ga.onclick=()=>{for(const x of all)if(gmanCanTake(x.it))GMAN.pick.add(x.it.gid);re()};
+ const gr=B.querySelector('#gmr');if(gr)gr.onclick=()=>{const ids=[...GMAN.pick];if(!ids.length)return;confirmBox(`선택한 ${ids.length}점을 회수할까요?`,()=>{const n=gmanTakeMany(ids);GMAN.pick.clear();GMAN.multi=false;toast(`↩ ${n}점을 창고로 회수했습니다`,1);re()})};
+ const gall=B.querySelector('#gmall');if(gall)gall.onclick=()=>{const ids=all.filter(x=>gmanCanTake(x.it)).map(x=>x.it.gid);if(!ids.length){toast('회수할 수 있는 표본이 없습니다');return}confirmBox(`${GMAN.q?'검색된 ':''}전시 표본 ${ids.length}점을 전부 회수할까요?`,()=>{const n=gmanTakeMany(ids);toast(`↩ ${n}점을 창고로 회수했습니다`,1);re()})};
+ B.querySelectorAll('[data-gm]').forEach(c=>c.onclick=e=>{if(e.target.closest('button'))return;const id=c.dataset.gm;if(GMAN.multi){const x=all.find(x=>x.it.gid===id);if(x&&!gmanCanTake(x.it)){toast('이 표본은 회수 권한이 없습니다');return}GMAN.pick.has(id)?GMAN.pick.delete(id):GMAN.pick.add(id);re()}else gmanFind(id)});
+ B.querySelectorAll('[data-gfind]').forEach(b=>b.onclick=()=>gmanFind(b.dataset.gfind));
+ B.querySelectorAll('[data-gtake]').forEach(b=>b.onclick=()=>{if(gmanTake(b.dataset.gtake)){toast('↩ 창고로 회수했습니다',1);re()}})}}
+function confirmBox(msg,ok){if(typeof modal!=='function'){if(confirm(msg))ok();return}modal(`<p style="margin-top:0">${esc(msg)}</p><div class="row"><button class="pri" id="cbok">회수</button><button id="cbno">취소</button></div>`,b=>{b.querySelector('#cbok').onclick=()=>{closeModal();ok()};b.querySelector('#cbno').onclick=closeModal})}
+// recall goes through the gallery's own 회수 button, so the guild-hall rules / server messages stay identical
+function gmanTake(gid){const o=GAL.objs.get(gid);const it=(SAVE.gallery.items||[]).find(i=>i.gid===gid);if(!it)return false;
+ if(!o){if(GAL.guild){toast('표본이 아직 불러와지는 중입니다 — 잠시 후 다시 시도하세요');return false}SAVE.gallery.items=SAVE.gallery.items.filter(i=>i!==it);GAL.queue=GAL.queue.filter(q=>q!==it);saveGame();return true}
+ if(GAL.inspect)endInspect();selectGal(o);const rm=$('#vtools').querySelector('#grm');if(!rm){selectGal(null);toast('이 표본은 회수 권한이 없습니다');return false}rm.click();return true}
+function gmanTakeMany(ids){let n=0;for(const id of ids)if(gmanTake(id))n++;selectGal(null);return n}
+// ---------- 위치 찾기: walk the visitor up to it, turn to face it, select it and drop a pulsing marker on it ----------
+function gmanFind(gid){const it=(SAVE.gallery.items||[]).find(i=>i.gid===gid);if(!it)return;closePanel();if(GAL.inspect)endInspect();if(GAL.placing)cancelPlace();
+ const go=(tries)=>{const o=GAL.objs.get(gid);if(!o){if(tries>40){toast('표본을 불러오지 못했습니다');return}setTimeout(()=>go(tries+1),150);return}
+  o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const c=bb.getCenter(new THREE.Vector3());
+  // stand ~1.4 m away, on the side that faces the middle of the room (out from walls / into the aisle)
+  let dx=-c.x,dz=-c.z;const L=Math.hypot(dx,dz);if(L<0.3){dx=0;dz=1}else{dx/=L;dz/=L}
+  const hw=GW/2-0.6,hd=GD/2-0.6;const px=clamp(c.x+dx*1.8-dz*0.9,-hw,hw),pz=clamp(c.z+dz*1.8+dx*0.9,-hd,hd);
+  PL.obj.position.set(px,0,pz);if(PL.vel)PL.vel.set(0,0,0);INP.yaw=Math.atan2(-(c.x-px),-(c.z-pz))-0.25;INP.pitch=0.3;
+  selectGal(o);gmanMarker(c,bb);sfxSafe('clink');toast(`📍 ${displayName(gmanGen(it))} — ${gmanWhere(it)}`,1)};go(0)}
+let _GMK=null;function gmanMarker(c,bb){if(_GMK){GAL.scene.remove(_GMK.g);_GMK.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}
+ const g=new THREE.Group();const S=Math.max(0.3,bb.getSize(new THREE.Vector3()).length()*0.5);
+ const am=new THREE.MeshBasicMaterial({color:'#ff8a00',transparent:true,opacity:0.95,depthTest:false,toneMapped:false});
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.38,20),am);cone.rotation.x=Math.PI;cone.renderOrder=20;g.add(cone);
+ const rm=new THREE.MeshBasicMaterial({color:'#ff9a1a',transparent:true,opacity:0.9,side:THREE.DoubleSide,depthTest:false,toneMapped:false});
+ const ring=new THREE.Mesh(new THREE.RingGeometry(0.82,1,48),rm);ring.rotation.x=-Math.PI/2;ring.renderOrder=20;g.add(ring);const bm=new THREE.MeshBasicMaterial({color:'#ffb347',transparent:true,opacity:0.35,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,GH,8,1,true),bm);beam.position.set(c.x,GH/2,c.z);beam.frustumCulled=false;g.add(beam);
+ cone.frustumCulled=ring.frustumCulled=false;cone.position.set(c.x,bb.max.y+0.14,c.z);ring.position.set(c.x,bb.min.y+0.005,c.z);GAL.scene.add(g);const t0=performance.now();const top=bb.max.y;
+ cone.onBeforeRender=()=>{const t=(performance.now()-t0)/1000;cone.position.set(c.x,top+0.4+0.1*Math.abs(Math.sin(t*4)),c.z);const k=(t*0.9)%1;ring.position.set(c.x,bb.min.y+0.005,c.z);ring.scale.setScalar(S*(0.6+k*1.4));rm.opacity=0.85*(1-k);am.opacity=t>7?Math.max(0,0.95-(t-7)):0.95;bm.opacity=0.35*am.opacity};
+ ring.onBeforeRender=()=>{};_GMK={g};setTimeout(()=>{if(_GMK&&_GMK.g===g){GAL.scene.remove(g);_GMK=null}},8000)}
+// leaving the hall clears the marker
+{const _xg=exitGallery;exitGallery=function(){if(_GMK){GAL.scene.remove(_GMK.g);_GMK=null}if(PANEL==='galman')closePanel();return _xg.apply(this,arguments)}}
+
+// ================= MINE: look inside the sack (view only — no lab work until it reaches the warehouse) =================
+function sackBtn(){let b=document.getElementById('sackbtn');if(!b){b=document.createElement('button');b.id='sackbtn';b.className='sm';
+  b.style.cssText='position:fixed;left:12px;top:calc(110px + env(safe-area-inset-top));z-index:6;display:none;padding:8px 12px;border-radius:12px;background:rgba(20,22,26,.82);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:13px';
+  b.onclick=e=>{e.stopPropagation();PANEL==='sack'?closePanel():openPanel('sack')};document.body.appendChild(b)}return b}
+setInterval(()=>{try{const b=sackBtn();const on=typeof STARTED!=='undefined'&&STARTED&&MODE==='mine'&&!document.body.classList.contains('pnl');
+ if(!on){b.style.display='none';return}const n=(PL.sack||[]).filter(g=>!g.ore).length+(PL.carry?1:0);b.style.display='block';const t=`🎒 자루 보기${n?` (${n})`:''}`;if(b.textContent!==t)b.textContent=t}catch(e){}},400);
+{const _rp=renderPanel;renderPanel=function(arg){if(PANEL!=='sack')return _rp.apply(this,arguments);const B=$('#pbody'),T=$('#ptitle');
+ const specs=(PL.sack||[]).filter(g=>!g.ore),ores=(PL.sack||[]).filter(g=>g.ore);
+ const kg=(PL.sack||[]).reduce((a,g)=>a+(g.ore?g.kg/100:specimenMass(g)/1000),0);let tot=0;for(const g of specs)tot+=specimenValue(g,MKT.idx);if(PL.carry)tot+=specimenValue(PL.carry,MKT.idx);
+ T.textContent=`🎒 자루 · 표본 ${specs.length+(PL.carry?1:0)}점`;
+ const card=(g,tag)=>`<div class="card" data-sv="${g.id}"><div class="sw" style="${swatch(g)}"></div><div><b>${g.fav?'★ ':''}${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)} · ${(specimenMass(g)/1000).toFixed(2)} kg${tag?' · '+tag:''}${g.dmg>0.01?` · 손상 ${(g.dmg*100).toFixed(0)}%`:''}</small><small style="display:block">추정가 ${fmtMoney(specimenValue(g,MKT.idx))}</small></div></div>`;
+ B.innerHTML=`<div style="font-size:12.5px;color:var(--mut);margin-bottom:6px">${kg.toFixed(1)}/${sackCap()} kg · 추정 합계 ${fmtMoney(tot)}<br>보기만 가능합니다 — 감정·트리밍 같은 작업은 갱도 밖으로 나가 창고에 넣은 뒤 연구실에서 하세요.</div>`+
+  (PL.carry?card(PL.carry,'손에 들고 있음'):'')+(specs.length?[...specs].reverse().map(g=>card(g,'')).join(''):(PL.carry?'':'<p style="color:var(--mut)">아직 자루가 비어 있습니다.</p>'))+
+  (ores.length?`<h3 style="margin:10px 0 4px">광석</h3>`+ores.map(o=>`<div style="font-size:13px;padding:3px 0">${esc(MBY[o.ore]?.ko||o.ore)} 광석 ${o.kg} kg</div>`).join(''):'');
+ B.querySelectorAll('[data-sv]').forEach(c=>c.onclick=()=>{const id=c.dataset.sv;const g=(PL.carry&&PL.carry.id===id)?PL.carry:(PL.sack||[]).find(x=>x.id===id);if(!g)return;
+  VW.ret='mine';closePanel();openViewer(g,'inspect',{readonly:true,onClose:()=>{if(MODE==='mine')openPanel('sack')}})})}}
+// crew output: a 신종 dug by the crew is announced (and gets its registry code) when you collect the crate
+{const _cc=collectCrate;collectCrate=function(k){const items=(SAVE.crate&&SAVE.crate[k])||[];const nv=items.filter(g=>g&&g.nov&&!g.nov.got);const r=_cc.apply(this,arguments);
+ for(const g of nv){try{discRoll(g)}catch(e){}}if(nv.length){setTimeout(()=>toast(`⛏ 광부들이 캐 온 산출물 속에 처음 보는 광물이 ${nv.length}점 섞여 있습니다!`,1),1400);saveGame()}return r}}
+
 
 </script>
 </body></html>
