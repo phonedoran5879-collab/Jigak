@@ -6006,8 +6006,8 @@ function discRoll(g){if(!g||g._dr||g.ore||g.cut||g.cab||g.nov||g.legend)return;i
 {const _id=identify;identify=function(id){const g=VW.gen;if(g&&g.nov&&!novName(g)){toast('기존 광물 목록과 일치하지 않습니다… 신종일 가능성이 있습니다!',1);novelRegisterModal(g);return}return _id(id)}}
 function novelRegisterModal(g){const fee=5e6;modal(`<h3 style="margin-top:0">✨ 신종 광물 기재 신청</h3><p style="font-size:13px;line-height:1.6">정밀 분석 결과 이 광물은 <b>알려진 어떤 광물과도 일치하지 않습니다.</b></p><div class="p" style="padding:8px;font-size:13px">화학식 <b>${esc(g.nov.formula)}</b><br>분류 ${esc(g.nov.cls||'—')} · 결정계 ${esc({cub:'등축정계',tet:'정방정계',hex:'육방정계',tri:'삼방정계',ort:'사방정계',mon:'단사정계',tric:'삼사정계',amo:'비정질'}[MINERALS[g.sp].sys]||MINERALS[g.sp].sys||'—')}<br>색 <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${g.nov.hex};vertical-align:middle"></span></div><p style="font-size:12.5px;color:var(--mut)">발견자로서 이름을 붙일 수 있습니다. 등재되면 ${NET.on?'서버의 모든 플레이어 도감에':'도감에'} 발견자 이름과 함께 영구히 남습니다. (분석·심사비 ${fmtMoney(fee)})</p><input id="nvn" maxlength="14" placeholder="광물 이름 (예: 탐석석)" style="width:100%"><div class="row" style="margin-top:8px"><button class="pri" id="nvok">이 이름으로 등재 신청</button><button id="nvno">나중에</button></div>`,b=>{
  b.querySelector('#nvno').onclick=closeModal;b.querySelector('#nvok').onclick=()=>{const name=b.querySelector('#nvn').value.replace(/\s+/g,' ').trim();if(name.length<2)return toast('두 글자 이상 입력하세요');if(novList().some(n=>n.name===name))return toast('이미 있는 이름입니다');if(!spend(fee))return;
-  g.nov.name=name;if(NET.on){g.nov.pending=1;g.ident=true;NET.send({t:'novel',code:g.nov.code,name,base:g.sp,hex:g.nov.hex,cls:g.nov.cls,formula:g.nov.formula});toast('신청을 보냈습니다. 등재되면 서버 전체에 알려집니다.',1)}
-  else{SAVE.novelsLocal=SAVE.novelsLocal||[];SAVE.novelsLocal.push({code:g.nov.code,name,finder:SAVE.name||'나',t:Date.now(),base:g.sp,hex:g.nov.hex,cls:g.nov.cls,formula:g.nov.formula});g.ident=true;novDexAdd(g);toast(`🎉 신종 광물 「${name}」 등재! 내 도감에 기록되었습니다`,1)}
+  g.nov.name=name;if(NET.on){g.nov.pending=1;g.ident=true;NET.send({t:'novel',code:g.nov.code,name,base:g.sp,hex:g.nov.hex,cls:g.nov.cls,formula:g.nov.formula,loc:novLoc(g),meth:g.nov.meth||''});toast('신청을 보냈습니다. 등재되면 서버 전체에 알려집니다.',1)}
+  else{SAVE.novelsLocal=SAVE.novelsLocal||[];SAVE.novelsLocal.push({code:g.nov.code,name,finder:SAVE.name||'나',t:Date.now(),base:g.sp,hex:g.nov.hex,cls:g.nov.cls,formula:g.nov.formula,loc:novLoc(g),meth:g.nov.meth||''});g.ident=true;novDexAdd(g);toast(`🎉 신종 광물 「${name}」 등재! 내 도감에 기록되었습니다`,1)}
   sfxSafe('cash');closeModal();saveGame();if(typeof renderViewUI==='function')try{renderViewUI()}catch(e){}}})}
 // once the server confirms, the pending flag clears
 setInterval(()=>{if(!SAVE||!NET.on)return;for(const g of SAVE.inv)if(g.nov&&g.nov.pending&&NOVELS.list.some(n=>n.code===g.nov.code)){g.nov.pending=0;novDexAdd(g);toast(`🎉 「${g.nov.name}」이(가) 신종 광물로 등재되었습니다! 내 도감에 기록되었습니다`,1)}},3000);
@@ -6016,9 +6016,9 @@ setInterval(()=>{if(!SAVE||!NET.on)return;for(const g of SAVE.inv)if(g.nov&&g.no
  const mo0=mo.slice(0,7);const days=Math.ceil((new Date(mo0+'-01T00:00:00+09:00').setMonth(new Date(mo0+'-01T00:00:00+09:00').getMonth()+1)-Date.now())/864e5);
  let h=`<h3>👑 이달의 전설 표본</h3><div class="p" style="padding:10px"><b style="font-size:15px">「${esc(C.title)}」</b><div style="font-size:12.5px;color:var(--mut);margin-top:4px">${L?`<span style="color:var(--warn)">${esc(L.finder)}님이 발견했습니다 (${new Date(L.t).toLocaleDateString()})</span> — ${legNextText(L)}`:`아직 아무도 찾지 못했습니다 · ${days}일 남음<br>${legendCondHtml(C)}`}</div></div>`;
  const past=Object.entries(legMap()).filter(([k])=>k!==mo).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,6);if(past.length)h+=`<div style="font-size:12px;color:var(--mut);margin-top:4px">${past.map(([k,v])=>`${legKeyLabel(k)} 「${esc(v.title)}」 — ${esc(v.finder)}`).join('<br>')}</div>`;
- h+=`<h3>✨ 신종 광물 등재 목록 <small style="color:var(--mut)">(${N.length}종)</small></h3>`;
+ h+=`<h3>✨ 신종 도감 <small style="color:var(--mut)">수집 ${N.filter(n=>novHave(n.code)).length}/${N.length}종</small></h3>`;
  if(cand.length)h+=cand.map(g=>`<div class="card" style="cursor:default"><div class="sw" style="${swatch(g)}"></div><div><b>미기재 신종 후보</b><small style="display:block">${esc(g.nov.formula)}</small></div><div><button class="sm pri" data-nvr="${g.id}">기재 신청</button></div></div>`).join('');
- h+=N.length?N.slice().sort((a,b)=>b.t-a.t).map(n=>`<div style="padding:6px 2px;border-bottom:1px solid var(--line);font-size:13px"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${esc(n.hex||'#888')};vertical-align:middle"></span> <b>${esc(n.name)}</b> <small style="color:var(--mut)">${esc(n.formula||'')} · 발견자 ${esc(n.finder)} · ${new Date(n.t).toLocaleDateString()}</small></div>`).join(''):'<p style="font-size:12.5px;color:var(--mut)">아직 등재된 신종 광물이 없습니다. 수십만 점 중 하나꼴로, 처음 보는 광물이 나올지도 모릅니다.</p>';
+ h+=N.length?novDexHtml(N):'<p style="font-size:12.5px;color:var(--mut)">아직 등재된 신종 광물이 없습니다. 수십만 점 중 하나꼴로, 처음 보는 광물이 나올지도 모릅니다.</p>';
  const rb=B.querySelector('[data-reset]');const wrap=rb&&rb.closest('div');if(wrap)wrap.insertAdjacentHTML('beforebegin',h);else B.insertAdjacentHTML('beforeend',h);
  B.querySelectorAll('[data-nvr]').forEach(b=>b.onclick=()=>{const g=SAVE.inv.find(x=>x.id===b.dataset.nvr);if(g)novelRegisterModal(g)})}}
 // ---------- inventory markers: you can tell at a glance, even before identifying ----------
@@ -9097,9 +9097,9 @@ function novelField(g,fk){const r=mulberry(((g.seed*7+13)^0x2545f491)>>>0);const
 {const _gs=genSpecimen;genSpecimen=function(ctx){const g=_gs.apply(this,arguments);
  try{if(g&&ctx&&ctx.loc&&ctx.loc!=='딜러'&&NOV_METH.has(ctx.method)&&!g.ore&&!g.nov&&!g.legend){g._nr=1;const fk=ctx.loc+'|'+g.seed;
   const taken=typeof SAVE!=='undefined'&&SAVE&&SAVE.novTaken&&SAVE.novTaken[fk];const r=mulberry(((g.seed^0x6a09e667)>>>0));r();
-  if(!taken&&r()<novFieldP())novelField(g,fk)}}catch(e){console.warn('novel roll',e)}return g}}
+  if(!taken&&r()<novFieldP()){novelField(g,fk);g.nov.meth=ctx.method}}}catch(e){console.warn('novel roll',e)}return g}}
 // picking it up: give it a fresh registry code, remember the spot, announce it
-{const _d=discRoll;discRoll=function(g){if(g&&g.nov&&g.nov.fk&&!g.nov.got){g.nov.got=1;g.nov.code='NV'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);g.nov.t=Date.now();
+{const _d=discRoll;discRoll=function(g){if(g&&g.nov&&g.nov.fk&&!g.nov.got){g.nov.got=1;if(g.nov.kn){SAVE.novTaken=SAVE.novTaken||{};SAVE.novTaken[g.nov.fk]=Date.now();g.fav=1;setTimeout(()=>{sfxSafe('cash');toast('✨ 기재된 신종 광물로 보이는 표본을 손에 넣었다! 연구실에서 동정하면 도감에 기록됩니다.',1)},500);return _d.apply(this,arguments)}g.nov.code='NV'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);g.nov.t=Date.now();
   SAVE.novTaken=SAVE.novTaken||{};SAVE.novTaken[g.nov.fk]=Date.now();g.fav=1;
   setTimeout(()=>{sfxSafe('cash');setTimeout(()=>sfxSafe('cash'),220);toast('✨ 처음 보는 광물을 손에 넣었다…! 어떤 기존 광물과도 다릅니다. 연구실에서 동정해 보세요.',1)},500)}
  return _d.apply(this,arguments)}}
@@ -9246,6 +9246,41 @@ function bailPay(){if(!jailed())return;const c=bailCost();SAVE.money-=c;SAVE.jai
  // step outside the cell
  try{const jp=jailPos();const x=jp.x+4,z=jp.z+4;PL.obj.position.set(x,heightFast(x,z)+0.4,z);PL.vel.set(0,0,0)}catch(e){}
  sfxSafe('cash');toast(`🔓 보석금 ${fmtMoney(c)}을 내고 출소했습니다.`,1);updHUD();saveGame()}
+
+// ================= REGISTERED NEW SPECIES SPREAD INTO THE WORLD + 신종 도감 =================
+// A species found by surface survey / panning (or registered before this update) can turn up anywhere on the map;
+// one found underground (adit wall, pocket, crew) only near the chunk where it was found. Everyone's 신종 도감 lists
+// every registered species and has to be filled by finding and identifying one yourself.
+const NOVK_R=3;// chunks
+const NOVK_P_REG=1/8000,NOVK_P_GLOB=1/30000,NOVK_P_MAX=1/2000;
+function novLoc(g){return g&&g.nov&&g.nov.fk?String(g.nov.fk).split('|')[0]:''}
+function novIsGlobal(n){return !n.loc||!n.meth||n.meth==='surface'||n.meth==='pan'}
+function novHave(code){return !!(SAVE&&((SAVE.novDex&&SAVE.novDex[code])||(SAVE.myNovels||[]).some(n=>n.code===code)))}
+function novDexMark(code){SAVE.novDex=SAVE.novDex||{};if(SAVE.novDex[code])return 0;SAVE.novDex[code]=Date.now();return 1}
+function novEligible(loc){const L=novList();if(!L.length)return[];const[cx,cz]=String(loc).split(',').map(Number);const out=[];
+ for(const n of L){if(!MINERALS[n.base])continue;if(novIsGlobal(n)){out.push([n,NOVK_P_GLOB]);continue}
+  const[nx,nz]=String(n.loc).split(',').map(Number);if(isFinite(nx)&&Math.max(Math.abs(nx-cx),Math.abs(nz-cz))<=NOVK_R)out.push([n,NOVK_P_REG])}return out}
+{const _gs=genSpecimen;genSpecimen=function(ctx){const g=_gs.apply(this,arguments);
+ try{if(g&&g._nr&&!g.nov&&!g.legend&&ctx&&ctx.loc){const E=novEligible(ctx.loc);if(E.length){let P=0;for(const e of E)P+=e[1];const k=Math.min(1,NOVK_P_MAX/P);
+   const r=mulberry(((g.seed^0x3c6ef372)>>>0));r();const u=r();if(u<P*k){let a=u/k;let pick=E[E.length-1][0];for(const[n,p]of E){if(a<p){pick=n;break}a-=p}
+    const fk=ctx.loc+'|k'+g.seed;if(!(SAVE&&SAVE.novTaken&&SAVE.novTaken[fk])){
+     let g2=null;try{g2=_gs(Object.assign({},ctx,{r:mulberry(((g.seed*3+7)^0x1f83d9ab)>>>0),force:MINERALS[pick.base]}))}catch(e){}
+     const o=g2||g;if(g2){g2.seed=g.seed}o.nov={code:pick.code,hex:pick.hex||'#8a6cff',formula:pick.formula||'',cls:pick.cls||'',base:pick.base,t:pick.t,fk,kn:1,meth:ctx.method};
+     o.ident=false;o.guess=null;o._nr=1;o.q=Math.max(o.q||0.5,0.7);return o}}}}}catch(e){console.warn('known novel',e)}return g}}
+// identifying it: matches the registered species → straight into your 도감
+{const _id=identify;identify=function(id){const g=VW.gen;if(g&&g.nov&&g.nov.kn&&!g.ident&&novName(g)){g.ident=true;g.guess=null;const nm=novName(g);
+  const n=novList().find(x=>x.code===g.nov.code);const fresh=novDexMark(g.nov.code);SAVE.stats.ident=(SAVE.stats.ident||0)+1;
+  toast(`정밀 분석 결과, 기재된 신종 「${nm}」${n&&n.finder?` (${n.finder}님 발견)`:''}과 일치합니다!`,1);if(fresh)setTimeout(()=>{sfxSafe('cash');toast(`📚 신종 도감 신규 기록: ✨ ${nm}`,1)},700);
+  saveGame();try{renderViewUI()}catch(e){}return}return _id(id)}}
+// names: a re-found species carries its discoverer
+{const _dn=displayName;displayName=function(g){if(g&&g.nov&&g.nov.kn&&g.ident){const n=novList().find(x=>x.code===g.nov.code);if(n){const me=(NET.on&&n.fid&&n.fid===NET.id)||n.finder===SAVE.name;return me?`✨ ${n.name}`:`✨ ${n.finder}님이 발견한 ${n.name}`}}return _dn(g)}}
+// a re-found specimen is precious, but not a one-of-a-kind type specimen
+{const _sv=specimenValue;specimenValue=function(g,mk){const v=_sv(g,mk);return g&&g.nov&&g.nov.kn?Math.round(v*0.35):v}}
+// the discoverer's own species always counts as collected
+setInterval(()=>{try{if(!STARTED||!SAVE)return;for(const n of SAVE.myNovels||[])if(!(SAVE.novDex&&SAVE.novDex[n.code]))novDexMark(n.code)}catch(e){}},4000);
+function novDexHtml(N){return N.slice().sort((a,b)=>b.t-a.t).map(n=>{const have=novHave(n.code);const where=novIsGlobal(n)?'🌍 맵 전역':`📍 [${esc(n.loc)}] 지역 근처`;
+ return `<div style="padding:6px 2px;border-bottom:1px solid var(--line);font-size:13px;${have?'':'opacity:.7'}"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${have?esc(n.hex||'#888'):'transparent'};border:1px ${have?'solid transparent':'dashed var(--mut)'};vertical-align:middle"></span> <b>${esc(n.name)}</b> ${have?'<span style="color:#8fd19e;font-size:12px">✔ 수집</span>':'<span style="color:var(--mut);font-size:12px">미수집</span>'}
+  <small style="display:block;color:var(--mut)">${have?esc(n.formula||'')+' · ':''}발견자 ${esc(n.finder)} · ${new Date(n.t).toLocaleDateString()} · 출현 ${where}</small></div>`}).join('')}
 
 
 </script>
