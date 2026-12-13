@@ -9586,6 +9586,72 @@ function aucList(){SAVE.aucs=SAVE.aucs||[];if(SAVE.auction){if(!SAVE.aucs.some(a
   if(full)B.querySelectorAll('[data-au]').forEach(b=>{b.disabled=true});
   const busy=new Set(L.map(A=>A.g.id));B.querySelectorAll('[data-au]').forEach(b=>{if(busy.has(b.dataset.au))b.closest('.card').remove()})}catch(e){console.warn('auctions',e)}}}
 
+// ================= EXPLOSIVES: blast a big hole in the adit — and everything mineral in it is pulverised =================
+const BOOMS={dyn:{ko:'다이너마이트',ic:'🧨',price:250000,r:2.6,fuse:3,desc:'반경 약 2.6m를 날려버림'},c4:{ko:'고성능 폭약 (C-4)',ic:'💣',price:1200000,r:4.3,fuse:4,desc:'반경 약 4.3m를 통째로 날려버림'}};
+function boomStock(){SAVE.boom=SAVE.boom||{dyn:0,c4:0};return SAVE.boom}
+function boomPick(){const B=boomStock();if(B.c4>0&&(SAVE.boomSel==='c4'||!B.dyn))return'c4';if(B.dyn>0)return'dyn';return null}
+// ---------- shop ----------
+{const _rs=renderShop;renderShop=function(B,T){_rs(B,T);const S=boomStock();const d=document.createElement('div');
+ d.innerHTML=`<h3>💥 발파 (갱도 전용)</h3><p style="font-size:12px;color:var(--mut);margin:2px 0 6px">갱도 안에서 T 키(모바일: 💥 버튼)로 설치하면 몇 초 뒤 터지며 주변 암석을 한 번에 뚫어버립니다. <b style="color:var(--acc)">폭발 범위 안의 광물·광석·벽 속 표본·떨어진 표본은 모두 산산조각 나 사라집니다.</b></p>`+
+  Object.entries(BOOMS).map(([k,b])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${b.ic} ${b.ko} <small style="color:var(--mut)">· ${b.desc} · 보유 ${S[k]||0}개</small></span><span style="display:flex;gap:4px"><button class="sm" data-bm="${k}" data-n="1">${fmtMoney(b.price)}</button><button class="sm" data-bm="${k}" data-n="5">×5</button></span></div>`).join('');
+ B.appendChild(d);d.querySelectorAll('[data-bm]').forEach(b=>b.onclick=()=>{const k=b.dataset.bm,n=+b.dataset.n;if(!spend(BOOMS[k].price*n))return;S[k]=(S[k]||0)+n;SAVE.boomSel=k;sfxSafe('cash');toast(`${BOOMS[k].ic} ${BOOMS[k].ko} ${n}개 구입 — 갱도에서 T 키로 설치`);saveGame();renderPanel()})}}
+// ---------- sound ----------
+function boomSfx(big){if(!AC||OPT.vol<=0)return;try{const t=AC.currentTime,dur=big?2.6:1.9;const n=AC.sampleRate*dur;const buf=AC.createBuffer(1,n,AC.sampleRate);const d=buf.getChannelData(0);
+ for(let i=0;i<n;i++){const k=i/n;d[i]=(Math.random()*2-1)*Math.pow(1-k,2.2)*(k<0.01?k*100:1)}const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(big?1400:1900,t);f.frequency.exponentialRampToValueAtTime(90,t+dur);
+ const g=AC.createGain();g.gain.setValueAtTime(OPT.vol*(big?1.5:1.2),t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);
+ const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(28,t+0.8);const og=AC.createGain();og.gain.setValueAtTime(OPT.vol*0.9,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.9);o.connect(og);og.connect(AC.destination);o.start(t);o.stop(t+1)}catch(e){}}
+// ---------- planting ----------
+const BOOM={live:[],shake:0};
+function boomPlant(){if(MODE!=='mine'||!MINE.mine)return;if(MINE.ill){toast('남의 갱도에서는 발파할 수 없습니다');return}const k=boomPick();if(!k){toast('폭발물이 없습니다 — 상점(B) → 발파에서 구입하세요');return}
+ if(BOOM.live.length>=3){toast('이미 설치된 폭약이 너무 많습니다');return}const m=MINE.mine;const tg=mineTarget();let c;
+ if(!tg.miss&&m.inb(tg.x,tg.y,tg.z))c=tg.prev?[tg.prev[0]+0.5,tg.prev[1]+0.15,tg.prev[2]+0.5]:[tg.x+0.5,tg.y+0.5,tg.z+0.5];else{const p=PL.obj.position;const f=new THREE.Vector3(Math.sin(PL.obj.rotation.y),0,Math.cos(PL.obj.rotation.y));c=[p.x+f.x*1.2,p.y+0.15,p.z+f.z*1.2]}
+ const S=boomStock();S[k]--;const b=BOOMS[k];const o=new THREE.Group();
+ const stickM=new THREE.MeshStandardMaterial({color:k==='c4'?'#c9b98a':'#c0261c',roughness:0.6});
+ if(k==='c4'){const blk=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.1,0.18),stickM);o.add(blk);const tape=new THREE.Mesh(new THREE.BoxGeometry(0.29,0.102,0.03),new THREE.MeshStandardMaterial({color:'#222'}));o.add(tape);
+  const box=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.04,0.07),new THREE.MeshStandardMaterial({color:'#333'}));box.position.y=0.07;o.add(box);const led=new THREE.Mesh(new THREE.SphereGeometry(0.014,8,6),new THREE.MeshBasicMaterial({color:'#ff2020'}));led.position.set(0.03,0.095,0);o.add(led);o.userData.led=led}
+ else for(let i=0;i<3;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.24,10),stickM);s.rotation.z=Math.PI/2;s.position.set(0,0.03+(i===2?0.05:0),(i-1)*0.06*(i===2?0:1));o.add(s)}
+ if(k==='dyn'){const fuse=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.16,5),new THREE.MeshStandardMaterial({color:'#ddd'}));fuse.position.set(0.15,0.09,0);fuse.rotation.z=-0.7;o.add(fuse);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({color:'#ffd27a',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.setScalar(0.12);sp.position.set(0.2,0.15,0);o.add(sp);o.userData.spark=sp}
+ o.position.set(c[0],c[1],c[2]);o.rotation.y=Math.random()*6.28;MINE.scene.add(o);
+ const L={k,o,t:b.fuse,end:performance.now()+b.fuse*1000,c,mine:MINE.key};BOOM.live.push(L);sfxSafe('tick');toast(`${b.ic} ${b.ko} 설치! ${b.fuse}초 뒤 폭발합니다 — 물러나세요!`,1);saveGame()}
+// ---------- the blast ----------
+function boomBlast(L){const m=MINE.mine;if(!m||MINE.key!==L.mine)return;const b=BOOMS[L.k],R=b.r,[cx,cy,cz]=L.c;let n=0,lost=0;
+ const cs=m.checkStability;m.checkStability=()=>{};const cols=[];
+ try{for(let x=Math.floor(cx-R);x<=Math.ceil(cx+R);x++)for(let y=Math.max(1,Math.floor(cy-R));y<=Math.ceil(cy+R);y++)for(let z=Math.floor(cz-R);z<=Math.ceil(cz+R);z++){
+   const d=Math.hypot(x+0.5-cx,y+0.5-cy,z+0.5-cz);if(d>R+(Math.random()-0.5)*0.6)continue;if(!m.inb(x,y,z)||!m.solid(x,y,z))continue;
+   const mt=m.matOf(m.get(x,y,z));if(z<2&&Math.abs(x-20)<3)continue;// keep the portal
+   const res=m.dig(x,y,z);n++;if(res)lost+=res.out.length;if(mt&&mt.col&&cols.length<6)cols.push(mt.col)}}finally{m.checkStability=cs}
+ // embedded specimens, pocket crystals and anything lying on the floor inside the blast are destroyed
+ if(m.emb){const keep=[];for(const e of m.emb){if(Math.hypot(e.x+0.5-cx,e.y+0.5-cy,e.z+0.5-cz)<=R+0.5){lost++;continue}keep.push(e)}if(keep.length!==m.emb.length){m.emb=keep;try{syncEmb(m)}catch(e){}}}
+ for(const pk of m.pockets||[])for(const it of pk.items||[]){if(m.taken.has(it.id))continue;const p=it.p;if(Math.hypot(p[0]-cx,p[1]-cy,p[2]-cz)<=R+0.5){m.taken.add(it.id);lost++;if(it.mesh){it.mesh.parent&&it.mesh.parent.remove(it.mesh);it.mesh=null}}}
+ if(SAVE.dropped){const before=SAVE.dropped.length;SAVE.dropped=SAVE.dropped.filter(d=>!(d.mine===m.key&&Math.hypot(d.x-cx,d.y-cy,d.z-cz)<=R+0.5));if(SAVE.dropped.length!==before){lost+=before-SAVE.dropped.length;try{buildDropped()}catch(e){}}}
+ m.flush();try{m.checkStability(Math.round(cx),Math.round(cy),Math.round(cz))}catch(e){}
+ // fx
+ const P=new THREE.Vector3(cx,cy,cz);boomSfx(L.k==='c4');BOOM.shake=L.k==='c4'?1.3:0.9;
+ const fl=new THREE.Sprite(new THREE.SpriteMaterial({color:'#ffd9a0',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));fl.position.copy(P);fl.scale.setScalar(R*3);MINE.scene.add(fl);
+ const t0=performance.now();const fade=()=>{const a=(performance.now()-t0)/1000;fl.material.opacity=Math.max(0,1-a*2.2);fl.scale.setScalar(R*(3+a*4));if(a<0.5)requestAnimationFrame(fade);else{MINE.scene.remove(fl);fl.material.dispose()}};fade();
+ for(let i=0;i<(LOWMEM?3:6);i++){const col=cols[i%Math.max(1,cols.length)]||'#777';fragSpawn({scene:MINE.scene,pos:P.clone(),n:LOWMEM?6:10,size:[0.05,0.24],col,speed:6,up:4,spread:R*0.6,life:5,mine:true})}
+ for(let i=0;i<5;i++)spawnDust(P.clone().add(new THREE.Vector3((Math.random()-.5)*R,(Math.random()-.5)*R*0.6,(Math.random()-.5)*R)),'#8a8275');
+ // the player gets thrown about (no injury system — just a jolt)
+ const d=PL.obj.position.distanceTo(P);if(d<R+2){const pv=PL.obj.position.clone().sub(P).setY(0).normalize().multiplyScalar(Math.max(0,(R+2-d))*0.35);PL.obj.position.add(pv);toast('💥 폭발에 휘말렸습니다! 귀가 멍합니다…',1)}
+ track&&track('dig',n);toast(`💥 발파! 암석 ${n}칸을 날려버렸습니다${lost?` — 표본·광석 ${lost}점이 함께 산산조각 났습니다`:''}`,1);saveGame()}
+setInterval(()=>{if(!BOOM.live.length&&BOOM.shake<=0)return;const dt=0.05;
+ for(const L of [...BOOM.live]){const pt=L.t;L.t=(L.end-performance.now())/1000;const o=L.o;if(o.userData.spark){o.userData.spark.material.opacity=0.6+Math.random()*0.4;o.userData.spark.scale.setScalar(0.08+Math.random()*0.08)}
+  if(o.userData.led)o.userData.led.visible=Math.floor(L.t*(L.t<1.2?8:2))%2===0;if(Math.floor(L.t*(L.t<1.2?6:1.5))!==Math.floor(pt*(L.t<1.2?6:1.5)))sfxSafe('beep');
+  if(L.t<=0){BOOM.live=BOOM.live.filter(x=>x!==L);o.parent&&o.parent.remove(o);try{boomBlast(L)}catch(e){console.warn('blast',e)}}}
+ if(BOOM.shake>0){const now=performance.now();BOOM.shake-=((now-(BOOM._lt||now))/1000)*1.6;BOOM._lt=now}else BOOM._lt=0},50);
+// camera shake rides on the render
+function boomShakeHook(){if(!renderer||renderer._boomH)return;renderer._boomH=1;const R0=renderer.render.bind(renderer);const _sh=new THREE.Vector3();renderer.render=function(s,c){if(BOOM.shake>0&&MODE==='mine'&&c===camera){const k=BOOM.shake*0.12;_sh.set((Math.random()-.5)*k,(Math.random()-.5)*k,(Math.random()-.5)*k);c.position.add(_sh);c.updateMatrixWorld();const r=R0(s,c);c.position.sub(_sh);return r}return R0(s,c)}}
+setInterval(()=>{try{boomShakeHook()}catch(e){}},1000);
+// leaving the mine defuses whatever is still ticking (refunded)
+setInterval(()=>{if(!BOOM.live.length)return;for(const L of [...BOOM.live])if(MODE!=='mine'||MINE.key!==L.mine){BOOM.live=BOOM.live.filter(x=>x!==L);L.o.parent&&L.o.parent.remove(L.o);boomStock()[L.k]++;saveGame()}},500);
+// controls
+addEventListener('keydown',e=>{if(e.code!=='KeyT'||e.repeat||!STARTED||MODE!=='mine'||document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(PANEL)return;boomPlant()});
+function boomBtn(){let b=document.getElementById('boombtn');if(!b){b=document.createElement('button');b.id='boombtn';
+  b.style.cssText='position:fixed;right:12px;top:calc(46% + env(safe-area-inset-top));z-index:6;display:none;padding:8px 10px;border-radius:12px;background:rgba(120,30,10,.85);border:1px solid rgba(255,170,90,.5);color:#fff;font-size:13px';
+  b.onclick=e=>{e.stopPropagation();boomPlant()};document.body.appendChild(b)}return b}
+setInterval(()=>{try{const b=boomBtn();const S=SAVE&&SAVE.boom;const n=S?(S.dyn||0)+(S.c4||0):0;const on=STARTED&&MODE==='mine'&&n>0&&!document.body.classList.contains('pnl');b.style.display=on?'block':'none';if(on){const k=boomPick();const t=`💥 ${BOOMS[k].ic}×${S[k]}${(('ontouchstart' in window)?'':' (T)')}`;if(b.textContent!==t)b.textContent=t}}catch(e){}},400);
+
 
 </script>
 </body></html>
