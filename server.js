@@ -118,7 +118,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
    case 'landname':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id){L.name=clean(m.name).slice(0,24);landsOut();save()}break}
    case 'aditname':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.adit&&(L.owner===c.id||(L.perms||[]).includes(c.id))){L.adit.name=clean(m.name).slice(0,20);landsOut();save()}break}
    case 'landsec':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id){const q=m.sec||{};L.sec={sensor:!!q.sensor,siren:!!q.siren,camera:!!q.camera};landsOut()}break}
-   case 'lstructs':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id&&Array.isArray(m.list)){L.structs=m.list.slice(0,60).map(o=>({type:clean(o.type).slice(0,12),x:+o.x||0,z:+o.z||0,ry:+o.ry||0}));landsOut();save()}break}
+   case 'lstructs':{const L=S.lands[(m.cx|0)+','+(m.cz|0)];if(L&&L.owner===c.id&&Array.isArray(m.list)){L.structs=m.list.slice(0,60).map(o=>{const r={type:clean(o.type).slice(0,12),x:+o.x||0,z:+o.z||0,ry:+o.ry||0};const cv=+o.cv;if(cv&&isFinite(cv))r.cv=Math.max(-1.6,Math.min(1.6,cv));return r});landsOut();save()}break}
    case 'illadit':{const k=(m.cx|0)+','+(m.cz|0);const L=S.lands[k];if(!L||L.owner===c.id||(L.bans||[]).includes(c.id))return;L.illegal=L.illegal||{};const a=m.adit||{};L.illegal[c.id]={name:c.name,adit:{x:+a.x||0,z:+a.z||0,ry:+a.ry||0},t:Date.now(),digs:0,found:false};landsOut();save();break}
    case 'tdig':{const k=(m.cx|0)+','+(m.cz|0);const L=S.lands[k];const I=L&&L.illegal&&L.illegal[c.id];if(!I)return;I.digs=(I.digs||0)+4;const R=S.records[c.id]=S.records[c.id]||[];if(!R.includes(k))R.push(k);
     if(L.sec&&L.sec.sensor&&!I.found){I.found=true;const ow=byId(L.owner);if(ow)send(ow,{t:'alert',msg:`진동 감지 센서: ${c.name}님이 ${L.name||'['+k+']'} 아래를 몰래 파고 있습니다! 지도에서 신고하세요.`,siren:!!L.sec.siren});if(L.sec.siren)send(ws,{t:'siren',k});landsOut()}save();break}
@@ -274,7 +274,7 @@ wss.on('connection',ws=>{clients.set(ws,{});
     const tw=byId(to);if(tw)send(tw,{t:'donated',gifts:[g]});else{S.gifts=S.gifts||{};(S.gifts[to]=S.gifts[to]||[]).push(g);if(S.gifts[to].length>60)S.gifts[to].shift()}
     send(ws,{t:'donateRes',ok:true,gid:g.id,to:tname});feed({k:'donate',a:c.name,b:tname||'다른 탐사자',what:clean(m.what||'').slice(0,40)});save();break}
    case 'wpick':{// shared world props: a boulder broken / outcrop quarried out / tree felled by anyone is gone for everyone
-    const k=String(m.k||'').slice(0,32);if(!/^-?\d+,-?\d+[bot]\d{1,4}$/.test(k))break;S.wpick=S.wpick||{};const now=Date.now();S.wpick[k]=now;
+    const k=String(m.k||'').slice(0,32);if(!/^-?\d+,-?\d+[botu]\d{1,4}$/.test(k))break;S.wpick=S.wpick||{};const now=Date.now();S.wpick[k]=now;
     const ks=Object.keys(S.wpick);if(ks.length>6000){for(const q of ks)if(now-S.wpick[q]>6*3600e3)delete S.wpick[q]}
     all({t:'wpick',p:{[k]:now}},ws);break}
    case 'terra':{// shovel edits: per-chunk vertex offsets, merged and relayed to everyone

@@ -136,7 +136,7 @@ body[data-mode=sea] #tbtn,body[data-mode=sea] #bar,body[data-mode=view] #tbtn,bo
  <p id="tnet" style="margin:12px 0 0;font-size:12.5px"></p>
 </div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script>window.addEventListener('error',e=>{const d=document.getElementById('loading');if(d){d.style.display='block';d.style.color='#f88';d.textContent='오류: '+(e.message||e)+' @'+(e.lineno||'')}console.error(e.message,e.lineno)});</script>
+<script>window.addEventListener('error',e=>{const d=document.getElementById('loading');if(d&&getComputedStyle(d).display!=='none'&&!window.__gameOn){d.style.display='block';d.style.color='#f88';d.textContent='오류: '+(e.message||e)+' @'+(e.lineno||'')}console.error(e.message,e.lineno)});</script>
 <script type="module">
 import * as T0 from 'three';
 import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
@@ -2264,7 +2264,7 @@ function populateChunk(ch){if(ch.props)return;propGeos();propMats();const {cx,cz
  trees.forEach((t,i)=>{t.i=i;if(!floatTaken(ch,i,'t')){ch.col.push({x:cx*CH+t.x,z:cz*CH+t.z,r:0.32*t.s,tree:t});ch.trees.push(t)}});
  ch.treeMeshes=[];for(const con of[false,true])for(let v=0;v<3;v++){const L=ch.trees.filter(t=>t.con===con&&t.v===v);if(!L.length)continue;const G=(con?PG.con:PG.broad)[v];const tint=con?[0.28,0.05,0.4,0.85,0.25]:[0.22,0.07,0.45,0.95,0.25];
   const w=inst(G.wood,PM.trunk,L);const l=inst(G.leaf,con?PM.con:PM.broad,L,true,tint);l.customDepthMaterial=con?PM.conDepth:PM.broadDepth;w.userData.trees=L;l.userData.trees=L;ch.treeMeshes.push(w,l)}
- inst(PG.bush,PM.bush,place(Math.round(60*vmax+6),(x,y,z,sl)=>{if(sl>1.2||!vOK(x,z))return null;const s=0.6+r()*0.9;const wx=cx*CH+x,wz=cz*CH+z,q=s*0.45;let mh=y;for(const[a,b]of[[q,0],[-q,0],[0,q],[0,-q]])mh=Math.min(mh,heightAt(wx+a,wz+b));return{x,y:mh-0.06-sl*0.1,z,ry:r()*6.28,s}}),false,[0.22,0.06,0.4,0.9,0.2]);
+ {const BL=place(Math.round(60*vmax+6),(x,y,z,sl)=>{if(sl>1.2||!vOK(x,z))return null;const s=0.6+r()*0.9;const wx=cx*CH+x,wz=cz*CH+z,q=s*0.45;let mh=y;for(const[a,b]of[[q,0],[-q,0],[0,q],[0,-q]])mh=Math.min(mh,heightAt(wx+a,wz+b));return{x,y:mh-0.06-sl*0.1,z,ry:r()*6.28,s}});ch.bushes=BL;ch.bushIm=inst(PG.bush,PM.bush,BL,false,[0.22,0.06,0.4,0.9,0.2]);if(ch.bushIm)BL.forEach((b,i)=>{b.i=i;if(floatTaken(ch,i,'u'))bushHide(ch,i)})}
  const rmat=mossRock(RBY[info.p.rocks[0]]),rmat2=mossRock(RBY[info.p.rocks[1]||info.p.rocks[0]]);
  ch.boulders=[];PG.boulder.forEach((bg,bi)=>{const L=place(8+Math.round(14*(1-veg)),(x,y,z,sl)=>({x,y:y-0.12,z,ry:r()*6.28,s:0.2+Math.pow(r(),2.2)*1.8,sv:0.7+r()*0.5}));const im=inst(bg,bi%2?rmat2:rmat,L);const rk=RBY[bi%2?(info.p.rocks[1]||info.p.rocks[0]):info.p.rocks[0]];L.forEach((b,k)=>{if(b.s>0.45)ch.col.push({x:cx*CH+b.x,z:cz*CH+b.z,r:b.s*0.85,bl:b});if(b.s>0.3&&im){const B={...b,im,k,rock:rk,i:ch.boulders.length};b.B=B;ch.boulders.push(B);if(floatTaken(ch,B.i,'b')||(SAVE.exposed&&SAVE.exposed[chunkKey(cx,cz)+'b'+B.i]))boulderBroken(ch,B,true)}})});
  // outcrops (hammer targets on owned land)
@@ -3196,13 +3196,13 @@ function landOf(cx,cz){return(NET.on?NET.lands:SAVE.lands)[chunkKey(cx,cz)]}
 function canMine(cx,cz){const l=landOf(cx,cz);if(!l)return false;const me=NET.on?NET.id:'me';return l.owner===me||(l.perms||[]).includes(me)}
 function renderMap(B,T){T.textContent='지질도 · 토지';const pc=PL.chunk();if(!MAPSEL)MAPSEL={cx:pc[0],cz:pc[1]};
  B.innerHTML=`<canvas id="bigmap" width="440" height="440" style="display:block;margin:0 auto;width:min(100%,calc(100vh - 170px));min-width:180px;border-radius:8px;cursor:crosshair;touch-action:pan-y"></canvas><div class="row" style="margin:6px 0"><button class="sm" id="mz1">−</button><button class="sm" id="mz2">+</button><button class="sm pri" id="mlist">토지 목록·이동</button><small style="color:var(--mut)">칸 = 청크(64 m) · 테두리 = 소유지 · 파란 점 = 하천</small></div><div id="maplegend" style="margin-bottom:6px"></div><div id="mapinfo"></div>`;
- const cv=B.querySelector('#bigmap');drawBigMap(cv);cv.onclick=e=>{const r=cv.getBoundingClientRect();const s=cv.width/r.width;const R=MAPZ;const cell=cv.width/(2*R+1);const ix=Math.floor((e.clientX-r.left)*s/cell)-R,iz=Math.floor((e.clientY-r.top)*s/cell)-R;const fx=(e.clientX-r.left)*s/cell-R,fz=(e.clientY-r.top)*s/cell-R;const mx=(e.clientX-r.left)*s,my=(e.clientY-r.top)*s;let hp=null,hd=18;for(const pn of SAVE.pins||[]){const X=(pn.x/CH-pc[0]+R)*cell,Y=(pn.z/CH-pc[1]+R)*cell-12;const d=Math.hypot(mx-X,my-Y);if(d<hd){hd=d;hp=pn}}MAPSEL=hp?{cx:Math.floor(hp.x/CH),cz:Math.floor(hp.z/CH),wx:hp.x,wz:hp.z,pin:hp.id}:{cx:pc[0]+ix,cz:pc[1]+iz,wx:(pc[0]+fx)*CH,wz:(pc[1]+fz)*CH};drawBigMap(cv);mapInfo();if(hp){pinMenu(hp);return}if(innerHeight<=600){const mi=$('#mapinfo');if(mi)setTimeout(()=>mi.scrollIntoView({block:'start',behavior:'smooth'}),30)}};
+ const cv=B.querySelector('#bigmap');drawBigMap(cv);cv.ondblclick=e=>{e.preventDefault();MAPIND=!MAPIND;drawBigMap(cv);mapInfo();toast(MAPIND?'🔲 개별 청크 보기 (더블클릭하면 덩어리 보기로)':'🧩 땅 덩어리 보기 (더블클릭하면 개별 청크 보기로)')};cv.onclick=e=>{const r=cv.getBoundingClientRect();const s=cv.width/r.width;const R=MAPZ;const cell=cv.width/(2*R+1);const ix=Math.floor((e.clientX-r.left)*s/cell)-R,iz=Math.floor((e.clientY-r.top)*s/cell)-R;const fx=(e.clientX-r.left)*s/cell-R,fz=(e.clientY-r.top)*s/cell-R;const mx=(e.clientX-r.left)*s,my=(e.clientY-r.top)*s;let hp=null,hd=18;for(const pn of SAVE.pins||[]){const X=(pn.x/CH-pc[0]+R)*cell,Y=(pn.z/CH-pc[1]+R)*cell-12;const d=Math.hypot(mx-X,my-Y);if(d<hd){hd=d;hp=pn}}MAPSEL=hp?{cx:Math.floor(hp.x/CH),cz:Math.floor(hp.z/CH),wx:hp.x,wz:hp.z,pin:hp.id}:{cx:pc[0]+ix,cz:pc[1]+iz,wx:(pc[0]+fx)*CH,wz:(pc[1]+fz)*CH};drawBigMap(cv);mapInfo();if(hp){pinMenu(hp);return}if(innerHeight<=600){const mi=$('#mapinfo');if(mi)setTimeout(()=>mi.scrollIntoView({block:'start',behavior:'smooth'}),30)}};
  B.querySelector('#mlist').onclick=()=>openPanel('lands');B.querySelector('#mz1').onclick=()=>{MAPZ=Math.min(16,MAPZ+2);drawBigMap(cv)};B.querySelector('#mz2').onclick=()=>{MAPZ=Math.max(2,MAPZ-2);drawBigMap(cv)};mapInfo()}
 function drawBigMap(cv){const x=cv.getContext('2d');const pc=PL.chunk();const R=MAPZ;const cell=cv.width/(2*R+1);x.fillStyle='#0c0d0f';x.fillRect(0,0,cv.width,cv.height);
  for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const cx=pc[0]+dx,cz=pc[1]+dz;const p=PROV[provinceIdx(cx,cz)];const X=(dx+R)*cell,Y=(dz+R)*cell;x.fillStyle=p.col;x.globalAlpha=0.85;x.fillRect(X+0.5,Y+0.5,cell-1,cell-1);x.globalAlpha=1;
   const rv=riverVal((cx+.5)*CH,(cz+.5)*CH);if(rv<0.05){x.fillStyle='rgba(60,140,200,.55)';x.fillRect(X+cell*0.3,Y+cell*0.3,cell*0.4,cell*0.4)}
-  const l=landOf(cx,cz);if(l){x.strokeStyle=l.owner===(NET.on?NET.id:'me')?'#fff':'#e0567a';x.lineWidth=2;x.strokeRect(X+2,Y+2,cell-4,cell-4);if(l.adit){x.fillStyle='#fff';x.fillRect(X+cell/2-2,Y+cell/2-2,4,4)}}
-  if(MAPSEL&&cx===MAPSEL.cx&&cz===MAPSEL.cz){x.strokeStyle='#ffe066';x.lineWidth=3;x.strokeRect(X+1,Y+1,cell-2,cell-2)}}
+  const l=landOf(cx,cz);if(l){mapLandCell(x,cx,cz,l,X,Y,cell)}
+  mapSelCell(x,cx,cz,X,Y,cell)}
  const seen=new Set();for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++)seen.add(provinceIdx(pc[0]+dx,pc[1]+dz));const lg=$('#maplegend');if(lg)lg.innerHTML=[...seen].map(i=>`<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:12px"><i style="width:11px;height:11px;border-radius:3px;background:${PROV[i].col}"></i>${PROV[i].ko}</span>`).join('');
  for(const pn of SAVE.pins||[]){const X=(pn.x/CH-pc[0]+R)*cell,Y=(pn.z/CH-pc[1]+R)*cell;if(X>=0&&Y>=0&&X<=cv.width&&Y<=cv.height)drawPin(x,X,Y,pn,true)}
  x.fillStyle='#fff';const px=(PL.obj.position.x/CH-pc[0]+R)*cell,pz=(PL.obj.position.z/CH-pc[1]+R)*cell;x.beginPath();x.arc(px,pz,4,0,7);x.fill()}
@@ -3700,8 +3700,8 @@ function structMesh(type){const g=new THREE.Group();const wood=PM2.wood,stoneM=n
 function buildStructWorld(type,at){const S=STRUCT[type];const P=at||(()=>{const p=PL.obj.position;const fw=new THREE.Vector3(Math.sin(PL.obj.rotation.y),0,Math.cos(PL.obj.rotation.y)).multiplyScalar(type==='furnace'?2.6:1.6).add(p);return{x:fw.x,z:fw.z,ry:PL.obj.rotation.y}})();
  const cx=Math.floor(P.x/CH),cz=Math.floor(P.z/CH);const k=chunkKey(cx,cz);if(!S.where.includes('world')){toast('갱도 안에서만 설치할 수 있습니다');return false}if(!canMine(cx,cz)){toast('내 땅(또는 채굴권이 있는 땅)에만 설치할 수 있습니다');return false}if(S.own&&!isOwner(landOf(cx,cz))){toast('땅 주인만 설치할 수 있습니다');return false}if(S.need&&!(SAVE.structs||[]).some(s=>s.k===k&&s.type===S.need)){toast(`${STRUCT[S.need].ko}가 먼저 필요합니다`);return false}if(S.cost&&SAVE.money<S.cost){toast('돈이 부족합니다');return false}
  if(!matHas(S.req)){matUse(S.req);return false}if(S.ing&&!ingotUse(S.ing))return false;matUse(S.req);
- if(S.cost)addMoney(-S.cost);SAVE.structs=SAVE.structs||[];SAVE.structs.push({id:uid(),type,k,x:+P.x.toFixed(2),z:+P.z.toFixed(2),ry:+(+P.ry).toFixed(3),items:[]});buildStructsWorld();syncLandStructs(k);toast(`${S.ko} 설치 완료`,1);saveGame();return true}
-function buildStructsWorld(){if(!WORLD.structs){WORLD.structs=new THREE.Group();WORLD.scene.add(WORLD.structs)}WORLD.structs.clear();for(const s of SAVE.structs||[]){if(s.mine||s._hide)continue;const m=structMesh(s.type);m.position.set(s.x,heightFast(s.x,s.z),s.z);m.rotation.y=s.ry;m.userData.sid=s.id;WORLD.structs.add(m);if(STRUCT[s.type]&&STRUCT[s.type].road)conformRoad(m);
+ if(S.cost)addMoney(-S.cost);SAVE.structs=SAVE.structs||[];SAVE.structs.push(Object.assign({id:uid(),type,k,x:+P.x.toFixed(2),z:+P.z.toFixed(2),ry:+(+P.ry).toFixed(3),items:[]},P.cv?{cv:+(+P.cv).toFixed(4)}:{}));buildStructsWorld();syncLandStructs(k);toast(`${S.ko} 설치 완료`,1);saveGame();return true}
+function buildStructsWorld(){if(!WORLD.structs){WORLD.structs=new THREE.Group();WORLD.scene.add(WORLD.structs)}WORLD.structs.clear();for(const s of SAVE.structs||[]){if(s.mine||s._hide)continue;const m=structMesh(s.type);if(s.cv)bendRoad(m,s.cv);m.position.set(s.x,heightFast(s.x,s.z),s.z);m.rotation.y=s.ry;m.userData.sid=s.id;WORLD.structs.add(m);if(STRUCT[s.type]&&STRUCT[s.type].road)conformRoad(m);
   for(const[i,g]of(s.items||[]).slice(0,6).entries()){if(s.type!=='tray')break;const o=buildSpecimen(g,'lo');const sc=Math.min(1,0.18/(g.size/1000));o.scale.setScalar(sc);o.position.set(-0.33+(i%3)*0.33,0.54,-0.12+Math.floor(i/3)*0.24);m.add(o)}}}
 function nearStruct(maxD=2.4){const p=PL.obj.position;let best=null,bd=maxD;for(const s of SAVE.structs||[]){if((s.mine||null)!==(MODE==='mine'?MINE.key:null))continue;const d=Math.hypot(s.x-p.x,s.z-p.z)-(s.type==='furnace'?1:0);if(d<bd&&(MODE!=='mine'||Math.abs((s.y||0)-p.y)<2.5)){bd=d;best=s}}return best}
 function openTray(s){openPanel('tray',s)}
@@ -3937,7 +3937,7 @@ let _lxSig='';function buildLandExtras(){if(!WORLD.scene)return;if(!WORLD.jail)b
  for(const c of [...WORLD.landx.children]){WORLD.landx.remove(c);disposeObj(c)}
  for(const k in lands){const L=lands[k];const[cx,cz]=k.split(',').map(Number);if(Math.abs(cx-pc)>VIEW_R||Math.abs(cz-pz)>VIEW_R)continue;
   if(isBanned(L))WORLD.landx.add(fenceMesh(cx,cz));
-  if(NET.on&&!isOwner(L))for(const s of L.structs||[]){if(!STRUCT[s.type])continue;const m=structMesh(s.type);m.position.set(s.x,heightFast(s.x,s.z),s.z);m.rotation.y=s.ry||0;WORLD.landx.add(m)}}
+  if(NET.on&&!isOwner(L))for(const s of L.structs||[]){if(!STRUCT[s.type])continue;const m=structMesh(s.type);if(s.cv)bendRoad(m,s.cv);m.position.set(s.x,heightFast(s.x,s.z),s.z);m.rotation.y=s.ry||0;WORLD.landx.add(m);if(STRUCT[s.type].road)conformRoad(m)}}
 }
 function addIllegalAdits(){const[pc,pz]=PL.chunk();const lands=allLands(VIEW_R+1);for(const k in lands){const L=lands[k];const[cx,cz]=k.split(',').map(Number);if(Math.abs(cx-pc)>VIEW_R||Math.abs(cz-pz)>VIEW_R)continue;
  for(const pid in L.illegal||{}){const I=L.illegal[pid];if(!I.adit)continue;const a=aditMesh(true);a.position.set(I.adit.x,heightFast(I.adit.x,I.adit.z),I.adit.z);a.rotation.y=I.adit.ry+Math.PI;a.userData.key=k;a.userData.ill=pid;a.userData.illName=I.name;WORLD.adits.add(a)}}}
@@ -3949,7 +3949,7 @@ function aditInteract(a){const k=a.userData.key;const[cx,cz]=k.split(',').map(Nu
  enterMine(k)}
 // ---------- security facilities ----------
 function landSec(k){const sec={sensor:0,siren:0,camera:0};for(const s of SAVE.structs||[])if(s.k===k&&!s.mine&&sec[s.type]!==undefined)sec[s.type]=1;return sec}
-function syncLandStructs(k){if(!NET.on)return;const[cx,cz]=k.split(',').map(Number);NET.send({t:'landsec',cx,cz,sec:landSec(k)});NET.send({t:'lstructs',cx,cz,list:(SAVE.structs||[]).filter(s=>s.k===k&&!s.mine).slice(0,60).map(s=>({type:s.type,x:s.x,z:s.z,ry:s.ry}))})}
+function syncLandStructs(k){if(!NET.on)return;const[cx,cz]=k.split(',').map(Number);NET.send({t:'landsec',cx,cz,sec:landSec(k)});NET.send({t:'lstructs',cx,cz,list:(SAVE.structs||[]).filter(s=>s.k===k&&!s.mine).slice(0,60).map(s=>Object.assign({type:s.type,x:s.x,z:s.z,ry:s.ry},s.cv?{cv:s.cv}:{}))})}
 // ---------- hired miners ----------
 const _crewMine=new Map();
 function crewReq(k){const L=landOf(...k.split(',').map(Number));const ms=SAVE.mines[k];const bunks=(SAVE.structs||[]).filter(s=>s.k===k&&s.type==='bunk').length;
@@ -4066,7 +4066,7 @@ let _lastNewsKey='';function newsTick(){const L=newsNow();const key=L.map(n=>n.s
 // ---------- reputation ----------
 const REP_T=[[0,'견습 탐사자'],[60,'탐사가'],[180,'전문 수집가'],[450,'큐레이터'],[1000,'광물계의 전설']];
 function repTier(){const r=SAVE.rep||0;let t=0;for(let i=0;i<REP_T.length;i++)if(r>=REP_T[i][0])t=i;return t}
-const repBonus=()=>(1+0.025*repTier())*(1+0.03*rdLv('market'))*(1+0.02*projLv('exchange'));
+const repBonus=()=>(1+0.025*repTier())*(1+0.03*rdLv('market'))*(1+0.025*projLv('exchange'));
 // ---------- contracts board (daily) ----------
 function contractsFor(day){const r=erng('ctr',day);const out=[];const pool=MINERALS.filter(m=>m.rar<=3&&m.price<400);
  for(let i=0;i<6;i++){const kind=pick(r,['sp','sp','prop','ingot','ore','clean','sp']);let c={id:day+'_'+i,kind};
@@ -4130,7 +4130,7 @@ function meteorTick(dt){if(MODE!=='world'||!WORLD.scene)return;const h=SAVE.tod;
  _metT+=dt;if(_metT<25||METEORS.filter(m=>!m.taken).length>=5)return;_metT=0;if(Math.random()>0.55)return;
  const p=PL.obj.position;const a=Math.random()*6.28,d=25+Math.random()*60;const x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;const y=heightFast(x,z);if(y<0.3)return;
  const mesh=new THREE.Mesh(icoBlob(mulberry(Date.now()%1e6),2,0.35,2,3),new THREE.MeshStandardMaterial({color:'#3a3632',roughness:0.55,metalness:0.6,emissive:'#ff6a20',emissiveIntensity:0.6}));mesh.scale.setScalar(0.12);mesh.position.set(x,y+0.05,z);mesh.visible=false;mesh.castShadow=true;WORLD.scene.add(mesh);
- const glow=new THREE.PointLight('#ff9a50',6,6,2);glow.position.set(0,1.5,0);mesh.add(glow);
+ const glow=fakeLight('#ff9a50',6,6,2);glow.position.set(0,1.5,0);mesh.add(glow);
  const st=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.6,26,6,1,true),new THREE.MeshBasicMaterial({color:'#ffe0b0',transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false}));const from=new THREE.Vector3(x+60,y+160,z-40),to=new THREE.Vector3(x,y,z);st.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),from.clone().sub(to).normalize());st.position.copy(from);WORLD.scene.add(st);
  METEORS.push({mesh,streak:st,pos:to,fall:{t:0,a:from,b:to}});toast('🌠 근처에 운석이 떨어졌습니다!',1)}
 function nearMeteor(){const p=PL.obj.position;return METEORS.find(m=>!m.taken&&!m.fall&&m.mesh.visible&&m.pos.distanceTo(p)<2.6)}
@@ -4220,7 +4220,7 @@ function scoopPan(L){const S=PAN.S;const info=PAN.info;const r=mulberry(hashStr(
  const E=9*src*grade*L.mult*dep*(0.4+r()*1.2);const flakes=[];let m=0;
  while(m<E&&flakes.length<60){const fm=Math.min(3000,0.04*Math.exp(-Math.log(1-r()*0.9999)*1.15));if(m+fm>E*1.6&&flakes.length)break;flakes.push(fm);m+=fm}
  if(r()<E/2500)flakes.push(100+r()*r()*2500);// rare nugget (≥0.1 g)
- const parts=[];const N=420;const hv=[];const envs=[...new Set([...info.p.envs,'Z'])];for(let i=0;i<4;i++){const c=mineralCandidates({r,prov:info.p,env:pick(r,envs),method:'pan',T:info.T,P:info.P,el:info.el});if(c.length){const mm=wpick(r,c,q=>q[1])[0];if(mm.en!=='Gold')hv.push(mm)}}
+ const parts=[];const N=420;const hv=[];const envs=[...new Set([...info.p.envs,'Z'])];for(let i=0;i<7;i++){const c=mineralCandidates({r,prov:info.p,env:pick(r,envs),method:'pan',T:info.T,P:info.P,el:info.el});if(c.length){const mm=wpick(r,c,q=>q[1])[0];if(mm.en!=='Gold')hv.push(mm)}}
  for(let i=0;i<N;i++){const x=r();if(x<L.peb){parts.push({kind:'peb',sg:2.65,col:pick(r,['#8a8070','#9a9082','#6e665a']),sz:4+r()*3,au:[]});continue}
   if(x<0.83){parts.push({kind:'q',sg:2.65,col:pick(r,['#c8bca8','#d8cfbf','#a89a84','#e0d8c8','#c8a088']),sz:0.8+r()*1.8});continue}
   if(x<0.97){parts.push({kind:'mag',sg:5.1,col:pick(r,['#1a1a1c','#24221f']),sz:0.7+r()*1.1});continue}
@@ -4348,7 +4348,7 @@ function hallCollide(p){const W=MH.W,D=MH.D;if(MH.shady){const c={x:MH.shady.pos
 let _bHit=null;
 function nearestBoulder(){const p=PL.obj.position;const[cx,cz]=PL.chunk();let best=null,bd=1.7;
  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx+dx,cz+dz));if(!ch||!ch.boulders)continue;for(const B of ch.boulders){if(B.broken)continue;const d=Math.hypot(ch.cx*CH+B.x-p.x,ch.cz*CH+B.z-p.z)-B.s*0.9;if(d<bd){bd=d;best={ch,B}}}}return best}
-function boulderBroken(ch,B,silent){B.broken=true;const M=new THREE.Matrix4(),Q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),B.ry),S=new THREE.Vector3(B.s*0.62,B.s*(B.sv||1)*0.4,B.s*0.62);M.compose(new THREE.Vector3(B.x,B.y-B.s*0.15,B.z),Q,S);B.im.setMatrixAt(B.k,M);B.im.instanceMatrix.needsUpdate=true;
+function boulderBroken(ch,B,silent){B.broken=true;const M=new THREE.Matrix4(),Q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),B.ry),S=new THREE.Vector3(B.s*0.62,B.s*(B.sv||1)*0.4,B.s*0.62);M.compose(new THREE.Vector3(B.x,Math.min(B.y-B.s*0.15,heightFast(ch.cx*CH+B.x,ch.cz*CH+B.z)-B.s*0.06),B.z),Q,S);B.im.setMatrixAt(B.k,M);B.im.instanceMatrix.needsUpdate=true;
  ch.col=ch.col.filter(c=>!(c.bl&&c.bl.B===B));if(silent)return;
  const mat=B.im.material;const wp=new THREE.Vector3(ch.cx*CH+B.x,B.y+B.s*0.45,ch.cz*CH+B.z);
  // the block bursts apart: a few big slabs tumble off, smaller spall flies further, chips scatter
@@ -4377,7 +4377,7 @@ function placeExposed(key,ch,B){const E=SAVE.exposed[key];if(!E||!B||!B.im)retur
  const g=E.g;const o=buildSpecimen(g,'hi');o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const h=bb.max.y-bb.min.y;
  // sit the specimen's own matrix rock into the boulder so the crystals look grown on the fresh face
  const up=nrm.clone().lerp(new THREE.Vector3(0,1,0),0.35).normalize();o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),up);o.rotateY(r0()*6.28);o.position.copy(pos).addScaledVector(up,-Math.min(h*0.42,0.05+h*0.25));
- o.userData.key=key;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});grp.add(o)}
+ exposedSettle(o,ch,B,h);o.userData.key=key;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});grp.add(o)}
 let _expSig='';function exposedTick(){if(!SAVE.exposed||MODE!=='world')return;const[pc,pz]=PL.chunk();const keys=Object.keys(SAVE.exposed).filter(k=>{const E=SAVE.exposed[k];return Math.abs(E.cx-pc)<=VEG_R&&Math.abs(E.cz-pz)<=VEG_R&&chunks.get(chunkKey(E.cx,E.cz))?.boulders});const sig=keys.join('|');if(sig===_expSig)return;_expSig=sig;
  const grp=exposedGroup();for(const c of [...grp.children])if(!keys.includes(c.userData.key)){grp.remove(c);disposeObj(c)}
  for(const k of keys){if(grp.children.some(o=>o.userData.key===k))continue;const E=SAVE.exposed[k];const ch=chunks.get(chunkKey(E.cx,E.cz));const B=ch.boulders[E.i];if(B){if(!B.broken)boulderBroken(ch,B,true);placeExposed(k,ch,B)}}}
@@ -4385,14 +4385,32 @@ function nearExposed(){if(!WORLD.exposed)return null;const p=PL.obj.position;let
 function takeExposed(o){const E=SAVE.exposed[o.userData.key];if(!E)return;delete SAVE.exposed[o.userData.key];WORLD.exposed.remove(o);disposeObj(o);_expSig='';PL.act=0.01;sfx('clink');receiveSpecimen(E.g);toast(`쪼갠 바위에서 표본을 떼어냈습니다: ${displayName(E.g)} ${fmtSize(E.g.size)}`,1);revealCard(E.g);saveGame()}
 
 // ---------- outcrop quarried out: it collapses to a low rubble heap you can walk over ----------
-function outcropGone(ch,i,silent){const o=ch.outcrops&&ch.outcrops[i];if(!o||o.gone)return;o.gone=1;ch.col=ch.col.filter(c=>c!==o.c);const im=ch.outIm;if(im){const M=new THREE.Matrix4(),Q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),o.ry);M.compose(new THREE.Vector3(o.x,o.y-o.s*0.35,o.z),Q,new THREE.Vector3(o.s*0.7,o.s*0.22,o.s*0.7));im.setMatrixAt(i,M);im.instanceMatrix.needsUpdate=true}
+function outcropGone(ch,i,silent){const o=ch.outcrops&&ch.outcrops[i];if(!o||o.gone)return;o.gone=1;ch.col=ch.col.filter(c=>c!==o.c);const im=ch.outIm;if(im){const M=new THREE.Matrix4(),Q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),o.ry);M.compose(new THREE.Vector3(o.x,Math.min(o.y-o.s*0.35,heightFast(ch.cx*CH+o.x,ch.cz*CH+o.z)-o.s*0.08),o.z),Q,new THREE.Vector3(o.s*0.7,o.s*0.22,o.s*0.7));im.setMatrixAt(i,M);im.instanceMatrix.needsUpdate=true}
  if(silent)return;const wp=new THREE.Vector3(ch.cx*CH+o.x,o.y+o.s*0.8,ch.cz*CH+o.z);const mat=im&&im.material;fragSpawn({scene:WORLD.scene,pos:wp,n:6,size:[o.s*0.25,o.s*0.5],mat,speed:1.8,up:2.4,spread:o.s,life:14});fragSpawn({scene:WORLD.scene,pos:wp,n:14,size:[0.03,0.09],mat,speed:3.5,up:3.5,spread:o.s*0.8,life:6});spawnDust(wp,'#9a8e80');sfxSafe('rumble');shake=Math.max(shake||0,0.2)}
 // ---------- shared world: broken boulders / quarried outcrops / felled trees are the same for every player ----------
 function wpickSend(key){if(NET.on)NET.send({t:'wpick',k:key})}
-function wpickRecv(P){for(const key in P){const t=+P[key];if(!(t>0))continue;if((SAVE.picked[key]||0)>=t)continue;SAVE.picked[key]=t;const m=/^(-?\d+,-?\d+)([bot])(\d+)$/.exec(key);if(!m)continue;const ch=chunks.get(m[1]);if(!ch)continue;const i=+m[3];
+function wpickRecv(P){for(const key in P){const t=+P[key];if(!(t>0))continue;if((SAVE.picked[key]||0)>=t)continue;SAVE.picked[key]=t;const m=/^(-?\d+,-?\d+)([botu])(\d+)$/.exec(key);if(!m)continue;const ch=chunks.get(m[1]);if(!ch)continue;const i=+m[3];
   if(m[2]==='b'){const B=(ch.boulders||[]).find(b=>b.i===i);if(B&&!B.broken&&floatTaken(ch,i,'b')){boulderBroken(ch,B,false);if(SAVE.exposed&&SAVE.exposed[key]){}}}
-  else if(m[2]==='o'){if(floatTaken(ch,i,'o'))outcropGone(ch,i,false)}
+  else if(m[2]==='o'){if(floatTaken(ch,i,'o'))outcropGone(ch,i,false)}else if(m[2]==='u'){if(floatTaken(ch,i,'u'))bushCut(ch,i,true)}
   else if(m[2]==='t'){const c=ch.col.find(c=>c.tree&&c.tree.i===i);if(c&&floatTaken(ch,i,'t')){try{fellTreeRemote(ch,c)}catch(e){}}}}}
+
+// the exposed specimen sits on what is left of the boulder (or the ground), never above it
+function exposedSettle(o,ch,B,h){try{o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o);const wx=ch.cx*CH+B.x,wz=ch.cz*CH+B.z;
+ const g=B.im.geometry;if(!g.boundingBox)g.computeBoundingBox();const M=new THREE.Matrix4();B.im.getMatrixAt(B.k,M);const rb=g.boundingBox.clone().applyMatrix4(M);// chunk-local → y is world y
+ const gy=heightFast((bb.min.x+bb.max.x)/2,(bb.min.z+bb.max.z)/2);const top=Math.max(gy,Math.min(rb.max.y,gy+B.s));const want=top-Math.min(h*0.3,0.04+h*0.2);
+ if(bb.min.y>want)o.position.y-=bb.min.y-want}catch(e){}}
+// ---------- bushes: cut with the axe (nothing drops) ----------
+function bushHide(ch,i){const im=ch.bushIm;if(!im)return;const M=new THREE.Matrix4().makeScale(0,0,0);im.setMatrixAt(i,M);im.instanceMatrix.needsUpdate=true}
+function bushCut(ch,i,remote){const b=ch.bushes&&ch.bushes[i];if(!b||b.cut)return;b.cut=1;bushHide(ch,i);const key=chunkKey(ch.cx,ch.cz)+'u'+i;
+ if(!remote){SAVE.picked[key]=Date.now();wpickSend(key)}
+ const wp=new THREE.Vector3(ch.cx*CH+b.x,b.y+b.s*0.4,ch.cz*CH+b.z);if(Math.hypot(wp.x-PL.obj.position.x,wp.z-PL.obj.position.z)<40){fragSpawn({scene:WORLD.scene,pos:wp,n:12,size:[0.04,0.1],col:'#5f7a36',speed:2.2,up:2.6,spread:b.s*0.6,life:2.5});sfxSafe('tick')}}
+function nearestBush(r){const p=PL.obj.position;const[cx,cz]=PL.chunk();let best=null,bd=r||1.9;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx+dx,cz+dz));if(!ch||!ch.bushes)continue;
+ ch.bushes.forEach((b,i)=>{if(b.cut)return;const d=Math.hypot(ch.cx*CH+b.x-p.x,ch.cz*CH+b.z-p.z)-b.s*0.45;if(d<bd){bd=d;best={ch,i,b}}})}return best}
+let _bushT=0,_bushK=null;
+{const _cu=chopUpdate;chopUpdate=function(dt){_cu.apply(this,arguments);if(PL.tool!=='axe'||!KEY.Mouse0||MODE!=='world'||PL.carry||nearestTree()){_bushT=0;return}
+ const t=nearestBush();if(!t){_bushT=0;return}const k=t.ch.cx+','+t.ch.cz+'|'+t.i;if(k!==_bushK){_bushK=k;_bushT=0}_bushT+=dt;PL.act=PL.act||0.01;
+ const hz=3*(1+0.3*upLv('axe'));if(Math.floor(_bushT*hz)!==Math.floor((_bushT-dt)*hz))sfxSafe('tick');
+ if(_bushT>=(0.45+t.b.s*0.3)/(1+0.3*upLv('axe'))){_bushT=0;bushCut(t.ch,t.i,false)}}}
 
 // ================= MAP PINS (named markers on the map, minimap and as beacons in the world) =================
 const PIN_COL=['#e0567a','#4cc38a','#4aa3e0','#e0b84a','#b07ae0','#ffffff'];
@@ -4613,7 +4631,7 @@ function makeMotoMesh(){const g=new THREE.Group();const M=(c,r=0.5,m=0)=>new THR
  const ex=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.05,0.62,10),chrome);ex.rotation.x=Math.PI/2-0.15;ex.position.set(0.17,0.42,-0.36);g.add(ex);
  g.traverse(o=>{if(o.isMesh){o.castShadow=true}});g.userData.wf=wf;g.userData.wr=wr;g.rotation.order='YXZ';return g}
 function motoPlace(){if(!SAVE||!SAVE.moto||MODE!=='world'||!WORLD.scene)return;if(!MOTO.mesh){MOTO.mesh=makeMotoMesh();WORLD.scene.add(MOTO.mesh)}if(MOTO.mesh.parent!==WORLD.scene)WORLD.scene.add(MOTO.mesh);
- if(!MOTO.riding){const s=SAVE.moto;const hv=motoKind()==='hover';MOTO.mesh.position.set(s.x,hv?Math.max(heightFast(s.x,s.z),SEA)+0.42:heightFast(s.x,s.z),s.z);MOTO.mesh.rotation.set(0,s.ry,hv?0:-0.12)}}// parked on its side-stand
+ if(!MOTO.riding){const s=SAVE.moto;const hv=motoIsHov();MOTO.mesh.position.set(s.x,hv?Math.max(heightFast(s.x,s.z),SEA)+0.42:heightFast(s.x,s.z),s.z);MOTO.mesh.rotation.set(0,s.ry,hv?0:-0.12)}}// parked on its side-stand
 function nearMoto(){if(!SAVE.moto||MOTO.riding)return false;const p=PL.obj.position;return Math.hypot(SAVE.moto.x-p.x,SAVE.moto.z-p.z)<2}
 function motoMount(){if(PL.carry){toast('대형 표본을 든 채로는 탈 수 없습니다');return}MOTO.riding=true;MOTO.v=0;MOTO.h=SAVE.moto.ry;MOTO.pos=new THREE.Vector3(SAVE.moto.x,0,SAVE.moto.z);PL.obj.rotation.order='YXZ';PL.vel.set(0,0,0);motoSound(true);toast('🏍 가고 싶은 방향으로 이동키(조이스틱)를 누르면 그쪽으로 핸들을 꺾어 달립니다 · 반대 방향 = 브레이크 · Shift 부스트 · E 하차',1)}
 function motoDismount(){if(!MOTO.riding)return;MOTO.riding=false;MOTO.pos=null;const p=PL.obj.position;SAVE.moto={x:MOTO.mesh.position.x,z:MOTO.mesh.position.z,ry:MOTO.h,kind:motoKind()};
@@ -4624,7 +4642,7 @@ function motoKind(){return (SAVE&&SAVE.moto&&SAVE.moto.kind)||'trail'}
 // mountain bike: boulders and outcrops are just bumps to ride over (top of the rock as a smooth dome)
 function motoRideH(x,z){let h=heightFast(x,z);const cx=Math.floor(x/CH),cz=Math.floor(z/CH);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx+dx,cz+dz));if(!ch||!ch.col)continue;for(const c of ch.col){if(!(c.bl||c.oc||c.vb))continue;const R=c.r+0.25;const d=Math.hypot(x-c.x,z-c.z);if(d>=R)continue;const top=c.top||(c.oc?c.r*0.9:c.r*1.1);const k=1-(d/R)*(d/R);h=Math.max(h,heightFast(c.x,c.z)+top*Math.sqrt(k)*0.9)}}return h}
 function motoUpdate(dt){if(MODE!=='world'){motoDismount();return}if(!MOTO.pos)MOTO.pos=new THREE.Vector3(SAVE.moto.x,0,SAVE.moto.z);const p=MOTO.pos;
- const[mx,mz]=moveVec();const boost=KEY.ShiftLeft||KEY.ShiftRight||INP.run;const HV=motoKind()==='hover';const MK=motoKind()==='mtn'||motoKind()==='saw'||HV;const vmax=(boost?(HV?34:MK?23:17):(HV?25:MK?16:12))*(1+0.07*upLv('moto'));const sv0=Math.abs(MOTO.v);
+ const[mx,mz]=moveVec();const boost=KEY.ShiftLeft||KEY.ShiftRight||INP.run;const HV=motoIsHov();const MK=motoKind()==='mtn'||motoKind()==='saw'||HV;const OM=motoKind()==='omega';const vmax=(boost?(OM?48:HV?34:MK?23:17):(OM?34:HV?25:MK?16:12))*(1+0.07*upLv('moto'));const sv0=Math.abs(MOTO.v);
  // camera-relative input like walking: push where you want to go, the bike steers toward it (no tank controls)
  const cf=new THREE.Vector3(-Math.sin(INP.yaw),0,-Math.cos(INP.yaw)),cr=new THREE.Vector3(-cf.z,0,cf.x);const want=cf.multiplyScalar(-mz).add(cr.multiplyScalar(mx));const mag=Math.min(1,want.length());
  let thr=0,turn=0;const steer=0;
@@ -4909,15 +4927,15 @@ function shovelPrompt(){return `삽 [${SHOVEL_MODES[SHOVEL.mode]}] · 클릭/사
 const ROAD_W=2.8,ROAD_L=4;
 function texAsphalt(){return archTex('asph',256,ROAD_L,(x,S,r)=>{x.fillStyle='#3a3b3e';x.fillRect(0,0,S,S);for(let i=0;i<5000;i++){const v=40+r()*40;x.fillStyle=`rgb(${v},${v},${v+3})`;x.fillRect(r()*S,r()*S,1+r()*2,1+r()*2)}
  // markings: solid white edges, dashed yellow centre (road runs along the texture's v axis)
- const e=S*0.05;x.fillStyle='#d8d6cc';x.fillRect(e,0,S*0.025,S);x.fillRect(S-e-S*0.025,0,S*0.025,S);x.fillStyle='#e0b83a';x.fillRect(S/2-S*0.014,S*0.12,S*0.028,S*0.42);
+ const e=S*0.05;x.fillStyle='#d8d6cc';x.fillRect(e,0,S*0.025,S);x.fillRect(S-e-S*0.025,0,S*0.025,S);x.fillStyle='#e0b83a';for(const c of[0.25,0.75])x.fillRect(S/2-S*0.016,S*(c-0.125),S*0.032,S*0.25);
  for(let i=0;i<30;i++){x.fillStyle='rgba(0,0,0,.18)';x.fillRect(r()*S,r()*S,2+r()*20,1)}})}
 function texGravel(){return archTex('grav',256,2,(x,S,r)=>{x.fillStyle='#8a8478';x.fillRect(0,0,S,S);for(let i=0;i<2600;i++){const v=100+r()*90;const s=2+r()*5;x.fillStyle=`rgb(${v},${v*0.96},${v*0.9})`;x.beginPath();x.ellipse(r()*S,r()*S,s,s*0.7,r()*3,0,7);x.fill();x.fillStyle='rgba(0,0,0,.25)';x.fillRect(r()*S,r()*S,2,1)}})}
 function texDirtPath(){return archTex('dpath',256,ROAD_L,(x,S,r)=>{x.fillStyle='#7a6248';x.fillRect(0,0,S,S);for(let i=0;i<3000;i++){const v=r();x.fillStyle=`rgba(${80+v*70},${60+v*50},${40+v*35},.5)`;x.fillRect(r()*S,r()*S,2+r()*3,2+r()*3)}
  for(const c of[0.3,0.7]){const g=x.createLinearGradient(S*c-S*0.07,0,S*c+S*0.07,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(0.5,'rgba(40,28,18,.35)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(S*c-S*0.07,0,S*0.14,S)}// wheel ruts
  for(let i=0;i<40;i++){x.fillStyle=`rgba(90,120,60,${0.2+r()*0.3})`;x.fillRect(r()<0.5?r()*S*0.08:S-r()*S*0.08,r()*S,3,5)}})}
-function roadGeo(w,l,sx,sz){const g=new THREE.PlaneGeometry(w,l,sx,sz);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w,uv.getY(i)*l);return g}
+function roadGeo(w,l,sx,sz,uw){const g=new THREE.PlaneGeometry(w,l,sx,sz);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(uw||w),uv.getY(i)*l);return g}
 function roadMesh(g,type){const mat=archMat('rd_'+type,()=>new THREE.MeshStandardMaterial({map:type==='road'?texAsphalt():type==='gravel'?texGravel():texDirtPath(),roughness:type==='road'?0.85:1,polygonOffset:true,polygonOffsetFactor:-2}));
- const top=new THREE.Mesh(roadGeo(ROAD_W,ROAD_L,4,10),mat);top.position.y=0.07;top.receiveShadow=true;top.userData.conform=1;g.add(top);
+ const top=new THREE.Mesh(roadGeo(ROAD_W,ROAD_L,4,10,type==='gravel'?ROAD_W:ROAD_L),mat);top.position.y=0.07;top.receiveShadow=true;top.userData.conform=1;g.add(top);
  const sk=archMat('rdskirt',()=>new THREE.MeshStandardMaterial({color:'#4a4036',roughness:1}));for(const s of[-1,1]){const e=new THREE.PlaneGeometry(ROAD_L,0.5,10,1);e.rotateY(Math.PI/2);const m=new THREE.Mesh(e,sk);m.position.set(s*ROAD_W/2,-0.18,0);m.userData.conform=1;g.add(m)}
  if(type==='road'){const kerb=archMat('kerb',()=>new THREE.MeshStandardMaterial({map:texStone('#b0aa9e'),roughness:0.9}));for(const s of[-1,1]){const k=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.2,ROAD_L,1,1,10),kerb);k.position.set(s*(ROAD_W/2+0.06),0.1,0);k.receiveShadow=k.castShadow=true;k.userData.conform=1;g.add(k)}}
  if(type==='path'){for(const s of[-1,1])for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.25,4),new THREE.MeshStandardMaterial({color:'#5d7a3a',roughness:1}));t.position.set(s*(ROAD_W/2-0.05),0.1,-1.4+i*1.4);t.userData.conformPt=1;g.add(t)}}}
@@ -4934,30 +4952,29 @@ function startWorldPlace(type,mv){if(MODE!=='world')return;if(MOTO.riding){toast
  if(!mv){if(!matHas(S.req)){matUse(S.req);return}if(S.cost&&SAVE.money<S.cost){toast('돈이 부족합니다');return}}
  if(!PLACE_MAT.ok){PLACE_MAT.ok=new THREE.MeshStandardMaterial({color:'#5ad08a',transparent:true,opacity:0.55,depthWrite:false,emissive:'#1a6a3a',emissiveIntensity:0.5});PLACE_MAT.bad=new THREE.MeshStandardMaterial({color:'#e05a5a',transparent:true,opacity:0.55,depthWrite:false,emissive:'#6a1a1a',emissiveIntensity:0.5})}
  cancelWorldPlace(true);const o=structMesh(type);ghostify(o,true);WORLD.scene.add(o);
- PLACEW={type,o,ry:PL.obj.rotation.y,dist:S.road?3.5:(PLACE_R[type]||1)+1.4,follow:true,x:0,z:0,ok:null,why:null};if(mv){PLACEW.move=mv;PLACEW.follow=false;PLACEW.x=mv.x;PLACEW.z=mv.z;PLACEW.ry=mv.ry;mv._hide=1;buildStructsWorld()}renderPlaceUI();toast(`${S.ko}: 위치·방향을 맞추고 "완료"를 누르세요`,1)}
+ PLACEW={type,o,ry:PL.obj.rotation.y,dist:S.road?3.5:(PLACE_R[type]||1)+1.4,follow:true,x:0,z:0,ok:null,why:null};if(mv){PLACEW.move=mv;PLACEW.follow=false;PLACEW.x=mv.x;PLACEW.z=mv.z;PLACEW.ry=mv.ry;if(mv.cv)roadSetCurve(PLACEW,mv.cv);mv._hide=1;buildStructsWorld()}renderPlaceUI();toast(`${S.ko}: 위치·방향을 맞추고 "완료"를 누르세요`,1)}
 function cancelWorldPlace(silent){if(!PLACEW)return;WORLD.scene.remove(PLACEW.o);const mv=PLACEW.move;PLACEW=null;if(mv){delete mv._hide;buildStructsWorld()}const u=$('#wplace');if(u)u.remove();if(!silent)toast('설치를 취소했습니다')}
-function commitWorldPlace(){const P=PLACEW;if(!P)return;if(!P.ok){toast(P.why||'여기에는 설치할 수 없습니다');return}if(P.move){const s=P.move;const oldK=s.k;s.x=+P.x.toFixed(2);s.z=+P.z.toFixed(2);s.ry=+P.ry.toFixed(3);s.k=chunkKey(Math.floor(s.x/CH),Math.floor(s.z/CH));cancelWorldPlace(true);syncLandStructs(s.k);if(oldK!==s.k)syncLandStructs(oldK);toast(`${STRUCT[s.type].ko} 옮김`,1);saveGame();return}const ok=buildStructWorld(P.type,{x:P.x,z:P.z,ry:P.ry});if(ok&&P.type==='openpit')pitCarve(P.x,P.z,P.ry);if(ok){const keep=STRUCT[P.type].road;cancelWorldPlace(true);if(keep&&matHas(STRUCT[P.type].req)&&(!STRUCT[P.type].cost||SAVE.money>=STRUCT[P.type].cost)){startWorldPlace(P.type);PLACEW.follow=false;const n=new THREE.Vector3(Math.sin(P.ry),0,Math.cos(P.ry));PLACEW.ry=P.ry;PLACEW.x=P.x+n.x*ROAD_L;PLACEW.z=P.z+n.z*ROAD_L}}}
-function placeRough(P){const hl=ROAD_L/2,hw=ROAD_W/2;const c=Math.cos(P.ry),s=Math.sin(P.ry);const H=(a,b)=>heightFast(P.x+a*hw*c+b*hl*s,P.z-a*hw*s+b*hl*c);const k00=H(-1,-1),k10=H(1,-1),k01=H(-1,1),k11=H(1,1);let dev=0;
+function commitWorldPlace(){const P=PLACEW;if(!P)return;if(!P.ok){toast(P.why||'여기에는 설치할 수 없습니다');return}if(P.move){const s=P.move;const oldK=s.k;s.x=+P.x.toFixed(2);s.z=+P.z.toFixed(2);s.ry=+P.ry.toFixed(3);if(STRUCT[s.type].road){if(P.cv)s.cv=+(+P.cv).toFixed(4);else delete s.cv}s.k=chunkKey(Math.floor(s.x/CH),Math.floor(s.z/CH));cancelWorldPlace(true);syncLandStructs(s.k);if(oldK!==s.k)syncLandStructs(oldK);toast(`${STRUCT[s.type].ko} 옮김`,1);saveGame();return}const ok=buildStructWorld(P.type,{x:P.x,z:P.z,ry:P.ry,cv:STRUCT[P.type].road?P.cv||0:0});if(ok&&P.type==='openpit')pitCarve(P.x,P.z,P.ry);if(ok){const keep=STRUCT[P.type].road;cancelWorldPlace(true);if(keep&&matHas(STRUCT[P.type].req)&&(!STRUCT[P.type].cost||SAVE.money>=STRUCT[P.type].cost)){const cv=P.cv||0;startWorldPlace(P.type);PLACEW.follow=false;roadSetCurve(PLACEW,cv);const E=roadEnds({x:P.x,z:P.z,ry:P.ry,cv})[0];const ry=E.h+cv/2,cc=roadChord(cv);PLACEW.ry=ry;PLACEW.x=E.x+Math.sin(ry)*cc/2;PLACEW.z=E.z+Math.cos(ry)*cc/2}}}
+function placeRough(P){const hl=ROAD_L/2,hw=ROAD_W/2;const c=Math.cos(P.ry),s=Math.sin(P.ry);const H=(a,b)=>{const q=roadLocal(P.cv||0,a*hw,b*hl);return heightFast(P.x+q[0]*c+q[1]*s,P.z-q[0]*s+q[1]*c)};const k00=H(-1,-1),k10=H(1,-1),k01=H(-1,1),k11=H(1,1);let dev=0;
  for(let a=-1;a<=1;a+=0.5)for(let b=-1;b<=1;b+=0.25){const ex=lerp(lerp(k00,k10,(a+1)/2),lerp(k01,k11,(a+1)/2),(b+1)/2);dev=Math.max(dev,Math.abs(H(a,b)-ex))}return{dev,slope:Math.max(Math.abs(k01-k00),Math.abs(k11-k10))/ROAD_L,tilt:Math.max(Math.abs(k10-k00),Math.abs(k11-k01))/ROAD_W}}
 function placeFootprint(P){// sample ground heights under the footprint
  const S=STRUCT[P.type];const hw=S.road?ROAD_W/2:(PLACE_R[P.type]||1)*0.8,hl=S.road?ROAD_L/2:hw;const c=Math.cos(P.ry),s=Math.sin(P.ry);let mn=1e9,mx=-1e9,wet=0;
- for(let a=-1;a<=1;a+=0.5)for(let b=-1;b<=1;b+=0.5){const lx=a*hw,lz=b*hl;const x=P.x+lx*c+lz*s,z=P.z-lx*s+lz*c;const h=heightFast(x,z);mn=Math.min(mn,h);mx=Math.max(mx,h);if(h<SEA+0.1)wet++}return{mn,mx,wet}}
+ for(let a=-1;a<=1;a+=0.5)for(let b=-1;b<=1;b+=0.5){let lx=a*hw,lz=b*hl;if(S.road&&P.cv){const q=roadLocal(P.cv,lx,lz);lx=q[0];lz=q[1]}const x=P.x+lx*c+lz*s,z=P.z-lx*s+lz*c;const h=heightFast(x,z);mn=Math.min(mn,h);mx=Math.max(mx,h);if(h<SEA+0.1)wet++}return{mn,mx,wet}}
 function placeValidate(P){const S=STRUCT[P.type];const cx=Math.floor(P.x/CH),cz=Math.floor(P.z/CH);if(!canMine(cx,cz))return '내 땅(또는 채굴권이 있는 땅)에만 설치할 수 있습니다';if(S.own&&!isOwner(landOf(cx,cz)))return '땅 주인만 설치할 수 있습니다';
  const f=placeFootprint(P);if(f.wet)return '물가에는 설치할 수 없습니다';if(S.road){const R=placeRough(P);const lim=P.type==='road'?0.28:0.42;if(R.dev>lim)return `땅이 울퉁불퉁합니다 (굴곡 ${R.dev.toFixed(2)} m · 허용 ${lim} m) — 삽 "평탄화"로 고르세요`;if(R.slope>0.35)return '경사가 너무 급합니다 (35% 이하)';if(R.tilt>0.25)return '옆으로 너무 기울어 있습니다'}else if(P.type==='openpit'&&heightFast(P.x,P.z)<SEA+6)return '지대가 너무 낮아 노천광이 침수됩니다 (해발 6 m 이상 필요)';const tol=S.road?99:P.type==='openpit'?40:S.cat==='pit'?3:P.type==='office'||P.type==='bunk'?0.7:1.2;if(f.mx-f.mn>tol)return `땅이 고르지 않습니다 (높이차 ${(f.mx-f.mn).toFixed(2)} m · 허용 ${tol} m) — 삽 "평탄화"로 고르세요`;
- const r0=PLACE_R[P.type]||1;for(const s of SAVE.structs||[]){if(s.mine||s===P.move)continue;const d=Math.hypot(s.x-P.x,s.z-P.z);const both=S.road&&STRUCT[s.type]&&STRUCT[s.type].road;const need=both?3.0:(r0+(PLACE_R[s.type]||1))*(STRUCT[s.type]&&STRUCT[s.type].road||S.road?0.55:0.8);if(d<need)return '다른 시설과 겹칩니다'}
+ const r0=PLACE_R[P.type]||1;for(const s of SAVE.structs||[]){if(s.mine||s===P.move)continue;const d=Math.hypot(s.x-P.x,s.z-P.z);const both=S.road&&STRUCT[s.type]&&STRUCT[s.type].road;const need=both?((P.cv||s.cv)?2.0:3.0):(r0+(PLACE_R[s.type]||1))*(STRUCT[s.type]&&STRUCT[s.type].road||S.road?0.55:0.8);if(d<need)return '다른 시설과 겹칩니다'}
  if(WORLD.plaza&&Math.hypot(WORLD.plaza.position.x-P.x,WORLD.plaza.position.z-P.z)<9)return '광물시장 건물과 겹칩니다';return ''}
 function placeTick(dt){const P=PLACEW;if(!P)return;if(MODE!=='world'){cancelWorldPlace(true);return}
  if(P.follow){const p=PL.obj.position;const f=PL.obj.rotation.y;P.x=p.x+Math.sin(f)*P.dist;P.z=p.z+Math.cos(f)*P.dist}
  // roads: snap onto the free end of a nearby road piece so they join up
- P.snap=false;if(STRUCT[P.type].road){let best=null,bd=1.8;for(const s of SAVE.structs||[]){if(!STRUCT[s.type]||!STRUCT[s.type].road||s===P.move)continue;for(const sg of[-1,1])for(const turn of[0,1]){const ry=s.ry+turn*Math.PI/2;const n=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry));const cx=s.x+n.x*sg*(turn?(ROAD_L+ROAD_W)/2:ROAD_L),cz=s.z+n.z*sg*(turn?(ROAD_L+ROAD_W)/2:ROAD_L);const d=Math.hypot(cx-P.x,cz-P.z);if(d<bd){bd=d;best={x:cx,z:cz,ry}}}}
-  if(best){P.x=best.x;P.z=best.z;if(Math.abs(Math.sin(P.ry-best.ry))<0.5)P.ry=best.ry+(Math.cos(P.ry-best.ry)<0?Math.PI:0);else P.ry=best.ry+Math.PI/2*Math.sign(Math.sin(P.ry-best.ry));P.snap=true}}
+ P.snap=false;if(STRUCT[P.type].road)roadSnap(P);
  const h=heightFast(P.x,P.z);P.o.position.set(P.x,h,P.z);P.o.rotation.y=P.ry;if(STRUCT[P.type].road)conformRoad(P.o);
  const why=placeValidate(P);if(P.ok!==!why){P.ok=!why;ghostify(P.o,P.ok)}if(why!==P.why){P.why=why;renderPlaceUI(true)}}
 function renderPlaceUI(statusOnly){const P=PLACEW;if(!P)return;let u=$('#wplace');const S=STRUCT[P.type];const st=P.ok?`<span style="color:var(--ok)">✔ 설치 가능${P.snap?' · 이전 도로에 연결됨':''}</span>`:`<span style="color:var(--acc)">✖ ${esc(P.why||'')}</span>`;
  if(u&&statusOnly){u.querySelector('#wpst').innerHTML=st;return}if(!u){u=document.createElement('div');u.id='wplace';u.className='p';u.style.cssText='position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:30;padding:10px 12px;max-width:min(94vw,520px);text-align:center';document.body.appendChild(u)}
  u.innerHTML=`<b>배치 중: ${esc(S.ko)}</b><div id="wpst" style="font-size:12.5px;margin:3px 0 6px">${st}</div><div style="font-size:11.5px;color:var(--mut);margin-bottom:6px">땅을 탭(클릭)하면 그 자리로 옮겨집니다 · 걸어 다니면 앞으로 따라옵니다</div>
-  <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="sm" id="wpl">⟲</button><button class="sm" id="wpr">⟳</button><button class="sm" id="wpn">가까이</button><button class="sm" id="wpf">멀리</button><button class="sm" id="wpm">내 앞으로</button><button class="sm pri" id="wpok">완료</button><button class="sm" id="wpx">취소</button></div>`;
- const q=s=>u.querySelector(s);q('#wpl').onclick=()=>{P.ry+=Math.PI/12};q('#wpr').onclick=()=>{P.ry-=Math.PI/12};q('#wpn').onclick=()=>{P.dist=Math.max(1,P.dist-0.7);P.follow=true};q('#wpf').onclick=()=>{P.dist=Math.min(14,P.dist+0.7);P.follow=true};q('#wpm').onclick=()=>{P.follow=true;P.ry=PL.obj.rotation.y};q('#wpok').onclick=commitWorldPlace;q('#wpx').onclick=()=>cancelWorldPlace()}
+  <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="sm" id="wpl">⟲</button><button class="sm" id="wpr">⟳</button><button class="sm" id="wpn">가까이</button><button class="sm" id="wpf">멀리</button><button class="sm" id="wpm">내 앞으로</button>${S.road?`<span style="flex-basis:100%;height:0"></span><button class="sm${!P.cv?' pri':''}" data-rc="0">직선</button><button class="sm${P.cv>0?' pri':''}" data-rc="1">↰ 왼쪽 커브</button><button class="sm${P.cv<0?' pri':''}" data-rc="-1">↱ 오른쪽 커브</button><button class="sm" id="wpang">각도 ${Math.round(ROADANG*180/Math.PI)}°</button>`:''}<button class="sm pri" id="wpok">완료</button><button class="sm" id="wpx">취소</button></div>`;
+ const q=s=>u.querySelector(s);q('#wpl').onclick=()=>{P.ry+=Math.PI/12};q('#wpr').onclick=()=>{P.ry-=Math.PI/12};q('#wpn').onclick=()=>{P.dist=Math.max(1,P.dist-0.7);P.follow=true};q('#wpf').onclick=()=>{P.dist=Math.min(14,P.dist+0.7);P.follow=true};q('#wpm').onclick=()=>{P.follow=true;P.ry=PL.obj.rotation.y};q('#wpok').onclick=commitWorldPlace;u.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{roadSetCurve(P,+b.dataset.rc*ROADANG);renderPlaceUI()});{const ab=q('#wpang');if(ab)ab.onclick=()=>{const L=[Math.PI/8,Math.PI/4,Math.PI/2];ROADANG=L[(L.indexOf(ROADANG)+1)%L.length];if(P.cv)roadSetCurve(P,Math.sign(P.cv)*ROADANG);renderPlaceUI()}}q('#wpx').onclick=()=>cancelWorldPlace()}
 const _prc=new THREE.Raycaster();
 function placePointer(e){const P=PLACEW;if(!P)return false;const r=renderer.domElement.getBoundingClientRect();const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);_prc.setFromCamera(v,camera);
  const meshes=[];for(const ch of chunks.values())if(ch.mesh)meshes.push(ch.mesh);const h=_prc.intersectObjects(meshes,false)[0];if(h&&h.point.distanceTo(PL.obj.position)<40){P.x=h.point.x;P.z=h.point.z;P.follow=false}return true}
@@ -4969,6 +4986,27 @@ function placedListHTML(){const L=placedNear();if(!L.length)return '<p style="fo
 function bindPlacedList(B){B.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const s=(SAVE.structs||[]).find(x=>x.id===b.dataset.mv);if(!s)return;if(s.type==='openpit'){toast('노천광은 옮길 수 없습니다');return}closePanel();startWorldPlace(s.type,s)});
  B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const s=(SAVE.structs||[]).find(x=>x.id===b.dataset.rm);if(!s)return;if((s.items||[]).length){toast('안에 보관 중인 표본을 먼저 빼세요');return}
   modal(`<h3 style="margin-top:0">${esc(STRUCT[s.type].ko)} 철거</h3><p style="font-size:13px">재료의 절반을 돌려받습니다.</p><div class="row"><button class="pri" id="rmok" style="background:#8a2f3a">철거</button><button id="rmno">취소</button></div>`,q=>{q.querySelector('#rmno').onclick=closeModal;q.querySelector('#rmok').onclick=()=>{SAVE.structs=SAVE.structs.filter(x=>x!==s);for(const[k,v]of Object.entries(STRUCT[s.type].req||{}))matAdd(k,Math.floor(v/2));buildStructsWorld();syncLandStructs(s.k);saveGame();closeModal();toast('철거했습니다');renderPanel()}})})}
+
+// ---------- curved road pieces: a piece bends by angle cv over its 4 m centre line (centred on its chord) ----------
+let ROADANG=Math.PI/4;
+function roadChord(a){return Math.abs(a)<1e-4?ROAD_L:2*Math.sin(Math.abs(a)/2)*ROAD_L/Math.abs(a)}
+function roadLocal(a,x,z){if(Math.abs(a)<1e-4)return[x,z];const L=ROAD_L,k=a/L,t=z+L/2,th=-a/2+k*t;const c=2*Math.sin(a/2)/k;
+ const cx=(Math.cos(-a/2)-Math.cos(th))/k,cz=(Math.sin(th)-Math.sin(-a/2))/k-c/2;return[cx+x*Math.cos(th),cz-x*Math.sin(th)]}
+function bendRoad(o,a){if(!a)return o;o.userData.cv=a;o.updateMatrix();for(const m of[...o.children]){
+  if(m.userData.conformPt){const q=roadLocal(a,m.position.x,m.position.z);m.position.x=q[0];m.position.z=q[1];continue}
+  if(!m.isMesh)continue;m.updateMatrix();const g=m.geometry.clone();g.applyMatrix4(m.matrix);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
+  const P=g.attributes.position;for(let i=0;i<P.count;i++){const q=roadLocal(a,P.getX(i),P.getZ(i));P.setX(i,q[0]);P.setZ(i,q[1])}P.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();m.geometry=g;delete m.userData.base}return o}
+// both ends of a road piece: position + outgoing heading
+function roadEnds(s){const a=s.cv||0,c=roadChord(a),n=[Math.sin(s.ry),Math.cos(s.ry)];return[{x:s.x+n[0]*c/2,z:s.z+n[1]*c/2,h:s.ry+a/2},{x:s.x-n[0]*c/2,z:s.z-n[1]*c/2,h:s.ry-a/2+Math.PI}]}
+function roadSetCurve(P,a){a=Math.abs(a)<1e-4?0:a;if((P.cv||0)===a&&P.o.userData.cvB===a)return;P.cv=a;const vis=P.o.visible;WORLD.scene.remove(P.o);const o=structMesh(P.type);bendRoad(o,a);o.userData.cvB=a;ghostify(o,P.ok!==false);P.o=o;WORLD.scene.add(o);P.ok=null}
+function roadSnap(P){const a=P.cv||0,cc=roadChord(a);let best=null,bd=2.2;const H=x=>((x%(2*Math.PI))+3*Math.PI)%(2*Math.PI)-Math.PI;
+ for(const s of SAVE.structs||[]){if(!STRUCT[s.type]||!STRUCT[s.type].road||s===P.move)continue;
+  for(const E of roadEnds(s)){// our start on this end, or our far end on it (built backwards)
+   for(const back of[0,1]){const ry=back?E.h+Math.PI-a/2:E.h+a/2;const sg=back?-1:1;const cx=E.x+Math.sin(ry)*cc/2*sg,cz=E.z+Math.cos(ry)*cc/2*sg;
+    const d=Math.hypot(cx-P.x,cz-P.z)+Math.abs(H(ry-P.ry))*0.35;if(d<bd){bd=d;best={x:cx,z:cz,ry}}}}
+  // T-junction off the side of a straight piece (straight pieces only)
+  if(!a&&!s.cv)for(const sg of[-1,1]){const ry=s.ry+Math.PI/2;const n=[Math.sin(ry),Math.cos(ry)];const cx=s.x+n[0]*sg*(ROAD_L+ROAD_W)/2,cz=s.z+n[1]*sg*(ROAD_L+ROAD_W)/2;const d=Math.hypot(cx-P.x,cz-P.z)+0.4;if(d<bd){bd=d;best={x:cx,z:cz,ry:ry+(sg<0?Math.PI:0)}}}}
+ if(best){P.x=best.x;P.z=best.z;P.ry=best.ry;P.snap=true}}
 
 // ================= FLASHLIGHTS (shop) + on/off =================
 const FLASH={basic:{ko:'헤드램프 (기본)',p:0,range:24,ang:0.5,pen:0.5,k:1,desc:'모자에 달린 기본 램프'},
@@ -5416,13 +5454,13 @@ function openFossilDig(S){const day=Math.floor(Date.now()/86400000);SAVE.fossilD
   const hit=(px,py)=>{const R={chisel:3.2,pick:1.6,brush:2.4}[tool],P={chisel:0.9,pick:0.32,brush:0.07}[tool];const ci=px/5,cj=py/5;for(let j=Math.floor(cj-R);j<=cj+R;j++)for(let i=Math.floor(ci-R);i<=ci+R;i++){if(i<0||j<0||i>=GW||j>=GH)continue;const d=Math.hypot(i-ci,j-cj);if(d>R)continue;const k=j*GW+i;const w=1-d/R*0.6;
     if(dep[k]<=0.05&&fos[k]){if(tool==='chisel')dmg[k]+=0.5*w;else if(tool==='pick')dmg[k]+=0.04*w}dep[k]=Math.max(0,dep[k]-P*w)}if(tool!=='brush'&&Math.random()<0.3)sfxSafe('tick');draw()};
   let down=false,last=0;const pos=e=>{const rc=cv.getBoundingClientRect();return[(e.clientX-rc.left)*W/rc.width,(e.clientY-rc.top)*H/rc.height]};
-  cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);const[a,c]=pos(e);hit(a,c);last=performance.now()};cv.onpointermove=e=>{if(!down)return;const n=performance.now();if(tool==='chisel'&&n-last<140)return;if(n-last<30)return;last=n;const[a,c]=pos(e);hit(a,c)};cv.onpointerup=()=>down=false;
+  cv.onpointerdown=e=>{down=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}const[a,c]=pos(e);hit(a,c);last=performance.now()};cv.onpointermove=e=>{if(!down)return;const n=performance.now();if(tool==='chisel'&&n-last<140)return;if(n-last<30)return;last=n;const[a,c]=pos(e);hit(a,c)};cv.onpointerup=()=>down=false;
   b.querySelectorAll('[data-ft]').forEach(t=>t.onclick=()=>{tool=t.dataset.ft;b.querySelectorAll('[data-ft]').forEach(u=>u.classList.toggle('pri',u===t));draw()});b.querySelector('[data-ft="chisel"]').classList.add('pri');
   b.querySelector('#fdx').onclick=closeModal;b.querySelector('#fdok').onclick=()=>{const{pe,pd}=draw();done=true;SAVE.fossilDone[S.id]=day;const q=clamp(1-pd*1.6,0.05,1)*(0.85+0.15*pe);const sz=Math.round(40+r()*160);
    const fo={id:uid(),k:F.k,ko:F.ko,era:F.era,q:+q.toFixed(2),size:sz,v:Math.round(F.v*(0.4+q*q*1.2)*(sz/120)**0.8/1000)*1000,site:S.id};track('fossil',1);SAVE.fossils=SAVE.fossils||[];SAVE.fossils.push(fo);closeModal();toast(`🦴 ${F.ko} 화석 채집! 보존 상태 ${(q*100).toFixed(0)}% · 감정가 ${fmtMoney(fo.v)}`,1);saveGame()};draw()})}
 function fossilListHTML(){const L=SAVE.fossils||[];if(!L.length)return '';return `<h3>🦴 화석 ${L.length}점</h3>`+L.map(f=>`<div class="row" style="justify-content:space-between;padding:3px 0"><span><canvas data-fc="${f.k}" width="60" height="44" style="width:44px;height:32px;background:#c8b48a;border-radius:4px;vertical-align:middle;margin-right:6px"></canvas>${esc(f.ko)} <small style="color:var(--mut)">${f.era} · ${f.size} mm · 보존 ${(f.q*100).toFixed(0)}%</small></span><button class="sm" data-fs="${f.id}">박물관 매각 ${fmtMoney(f.v)}</button></div>`).join('')}
 function bindFossilList(B){B.querySelectorAll('canvas[data-fc]').forEach(c=>{const x=c.getContext('2d');x.scale(60/420,44/300);drawFossil(x,c.dataset.fc,420,300,'#4a3624')});
- B.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const i=(SAVE.fossils||[]).findIndex(f=>f.id===b.dataset.fs);if(i<0)return;const f=SAVE.fossils.splice(i,1)[0];f.v=Math.round(f.v*(1+0.08*rdLv('fossil'))*(1+0.05*projLv('museum')));addMoney(f.v);sfxSafe('cash');toast(`${f.ko} 화석을 자연사 박물관에 ${fmtMoney(f.v)}에 넘겼습니다`,1);saveGame();renderPanel()})}
+ B.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const i=(SAVE.fossils||[]).findIndex(f=>f.id===b.dataset.fs);if(i<0)return;const f=SAVE.fossils.splice(i,1)[0];f.v=Math.round(f.v*(1+0.08*rdLv('fossil'))*(1+0.07*projLv('museum')));addMoney(f.v);sfxSafe('cash');toast(`${f.ko} 화석을 자연사 박물관에 ${fmtMoney(f.v)}에 넘겼습니다`,1);saveGame();renderPanel()})}
 // ---------- open-pit mine: terraced pit carved into your land, worked by an excavator + dump trucks (+ crusher) ----------
 function pitCarve(x,z,ry){const h0=heightFast(x,z);const floorMin=SEA+0.8-h0;const list=[];const R=24;const dir=new THREE.Vector2(Math.sin(ry),Math.cos(ry));
  for(let gz=Math.floor(z-R);gz<=Math.ceil(z+R);gz++)for(let gx=Math.floor(x-R);gx<=Math.ceil(x+R);gx++){const dx=gx-x,dz=gz-z;const r=Math.hypot(dx,dz);if(r>R)continue;
@@ -5513,7 +5551,7 @@ function stylePlace(S,i,pts,rr,g){// → {p,n,dir,s}
  let s=(0.3+Math.pow(rr(),S.pow)*1.25);if(st==='dominant')s=i===0?S.big:0.25+rr()*0.45;else if(i===0)s*=1.25;
  return{sp,dir,s,bury:S.bury*(0.5+rr())}}
 
-// ================= MINERS: shift-system upgrades + miners you can see working underground =================
+// ================= MINERS: shift-system upgrades (output goes to the 집하장 only) =================
 const CREW_LV=[{ko:'1교대 (기본)',div:1,mul:1,price:0,desc:''},{ko:'2교대 근무',div:2,mul:1.25,price:3000000,desc:'교대 2.5시간 · 산출 ×1.25'},{ko:'3교대 + 공압 착암기',div:3.2,mul:1.6,price:9000000,desc:'교대 약 1.5시간 · 산출 ×1.6'},{ko:'4교대 + 전동 로더·조명 현대화',div:5,mul:2.2,price:24000000,desc:'교대 1시간 · 산출 ×2.2'}];
 function crewShift(c){return SHIFT/CREW_LV[c.lv||0].div}
 function crewCost(c){return Math.round(c.n*WAGE*(crewShift(c)/HOUR)*(1+0.15*(c.lv||0))*Math.max(0.5,1-0.06*rdLv('labor')))}
@@ -5558,6 +5596,9 @@ function crewVisTick(dt){const inMine=MODE==='mine'&&MINE.mine&&!MINE.ill&&MINE.
     const free=faces.filter(fc=>!CREWV.men.some(v=>v!==w&&v.tg&&v.tg.x===fc.x&&v.tg.z===fc.z&&v.tg.y===fc.y));const L=free.length?free:faces;
     if(L.length){const fc=L[Math.floor(Math.random()*L.length)];w.tg=fc;w.path=crewPath(m,F,a,fc.f).slice(1,80);if(!w.path.length){w.st='dig';w.sw=0}else w.st='walk'}else{const b=F[Math.floor(Math.random()*F.length)];w.path=crewPath(m,F,a,b).slice(1,60);w.tg=null;w.st=w.path.length?'walk':'idle'}w.t=1+Math.random()*2}}}}
 function crewFace(m,n){for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])if(m.solid(n[0]+dx,n[1],n[2]+dz)&&m.solid(n[0]+dx,n[1]+1,n[2]+dz))return[dx,dz];return null}
+// miners are no longer simulated inside the adit: their work only shows up as shift output in the 집하장
+// (the visible crew dug real blocks and dropped specimens into the walls, which an idling player could also collect)
+{crewVisTick=function(){if(CREWV.men.length){for(const w of CREWV.men){w.o.parent&&w.o.parent.remove(w.o)}CREWV.men=[];CREWV.k=null;CREWV.want=0;CREWV.floor=null}}}
 
 // ================= FOSSIL BEDS: eroded sediment ground where fossils lie buried =================
 // Dig with the shovel (fossils are 0.5–1.4 m down), and once one is exposed free it carefully with the pick or hammer —
@@ -5638,7 +5679,7 @@ const RD={
 function rdLv(k){return (SAVE&&SAVE.rd&&SAVE.rd[k])||0}
 function rdMul(k){return 1+0.08*rdLv(k)}
 function rdCap(){return Math.min(8,1+careerRank())}
-function rdCost(k){return Math.round(RD[k].base*Math.pow(2.2,rdLv(k))*(1-0.06*projLv('lab'))/1000)*1000}
+function rdCost(k){return Math.round(RD[k].base*Math.pow(2.2,rdLv(k))*(1-0.07*projLv('lab'))/1000)*1000}
 {const _gs=genSpecimen;genSpecimen=function(ctx){const g=_gs(ctx);const l=rdLv('qual');if(l&&g&&!g.ore){g.q=clamp((g.q||0.5)*(1+0.03*l),0.03,1);if(g.size&&ctx.method!=='pan')g.size=+(g.size*(1+0.04*l)).toFixed(g.size>=10?0:1)}return g}}
 
 // ---------- C. deep mine levels ----------
@@ -5654,11 +5695,11 @@ function mineLevelModal(k,L,crate){const lv=mineLv(k);let h=`<h3 style="margin-t
 
 // ---------- D. ventures (passive income) ----------
 const PROJ={
- museum:{ko:'사설 자연사 박물관',ic:'🏛',base:5e7,max:5,rk:2,inc:0,fx:l=>`내 전시관 ${GSZ[l][0]}×${GSZ[l][1]}m로 확장 · 화석 매입가 +${5*l}%`},
- lab:{ko:'지질 연구소',ic:'🔬',base:8e7,max:5,rk:3,inc:1.5e4,fx:l=>`연구비 −${6*l}% · 임무 보상 +${10*l}%`},
- refinery:{ko:'제련 공장',ic:'🏭',base:1.2e8,max:5,rk:3,inc:4e4,fx:l=>`가공 수입 · 채굴 광석 1kg당 ₩${(2000*l).toLocaleString()} 추가`},
- exchange:{ko:'광물 거래소 지분',ic:'🏦',base:2.5e8,max:5,rk:4,inc:9e4,fx:l=>`배당 수입 · 딜러 판매가 +${2*l}%`},
- expedition:{ko:'국제 탐사 재단',ic:'🌍',base:1e9,max:5,rk:5,inc:2.6e5,fx:l=>`후원 수입 · 운석·현장 유물 습득 시 ₩${(1.5*l).toFixed(1)}백만 지원금`}};
+ museum:{ko:'사설 자연사 박물관',ic:'🏛',base:5e7,max:5,rk:2,inc:0,fx:l=>`내 전시관 ${GSZ[l][0]}×${GSZ[l][1]}m로 확장 · 화석 매입가 +${7*l}%`},
+ lab:{ko:'지질 연구소',ic:'🔬',base:8e7,max:5,rk:3,inc:1.9e4,fx:l=>`연구비 −${7*l}% · 임무 보상 +${12*l}%`},
+ refinery:{ko:'제련 공장',ic:'🏭',base:1.2e8,max:5,rk:3,inc:5e4,fx:l=>`가공 수입 · 채굴 광석 1kg당 ₩${(2500*l).toLocaleString()} 추가`},
+ exchange:{ko:'광물 거래소 지분',ic:'🏦',base:2.5e8,max:5,rk:4,inc:1.12e5,fx:l=>`배당 수입 · 딜러 판매가 +${2.5*l}%`},
+ expedition:{ko:'국제 탐사 재단',ic:'🌍',base:1e9,max:5,rk:5,inc:3.25e5,fx:l=>`후원 수입 · 운석·현장 유물 습득 시 ₩${(1.9*l).toFixed(1)}백만 지원금`}};
 function projLv(k){return (SAVE&&SAVE.proj&&SAVE.proj[k])||0}
 function projCost(k){return Math.round(PROJ[k].base*Math.pow(3.5,projLv(k))/1e5)*1e5}
 function projIncome(){let s=0;for(const k in PROJ){const l=projLv(k);if(l)s+=PROJ[k].inc*Math.pow(l,1.7)}return s}// ₩ per minute
@@ -5677,9 +5718,9 @@ function _mlist(seed,n,gm,rm){const r=mulberry(seed);const ks=Object.keys(MTYPE)
 function msState(){const day=Math.floor(Date.now()/EDAY),wk=Math.floor(Date.now()/EWEEK);let S=SAVE.ms;if(!S)S=SAVE.ms={};const sh=hashStr(SAVE.name||'x');
  if(S.d!==day){S.d=day;S.dl=_mlist(day*977+sh,3,1,1);S.dp={};S.dc={};S.db=0}
  if(S.w!==wk){S.w=wk;S.wl=_mlist(wk*7919+sh+5,2,7,9);S.wp={};S.wc={}}return S}
-function track(t,n){if(!SAVE)return;if(t==='ore'&&projLv('refinery'))addMoney(Math.round(n*2000*projLv('refinery')));if(t==='evl'&&projLv('expedition')){const v=1.5e6*projLv('expedition');addMoney(v);setTimeout(()=>toast(`🌍 탐사 재단 지원금 ${fmtMoney(v)}`),900)}const S=msState();let hit=0;for(const[l,p,c]of[[S.dl,'dp','dc'],[S.wl,'wp','wc']])for(const m of l)if(m.t===t&&!S[c][t]){const was=(S[p][t]||0)>=m.goal;S[p][t]=(S[p][t]||0)+n;if(!was&&S[p][t]>=m.goal)hit=m}
+function track(t,n){if(!SAVE)return;if(t==='ore'&&projLv('refinery'))addMoney(Math.round(n*2500*projLv('refinery')));if(t==='evl'&&projLv('expedition')){const v=1.9e6*projLv('expedition');addMoney(v);setTimeout(()=>toast(`🌍 탐사 재단 지원금 ${fmtMoney(v)}`),900)}const S=msState();let hit=0;for(const[l,p,c]of[[S.dl,'dp','dc'],[S.wl,'wp','wc']])for(const m of l)if(m.t===t&&!S[c][t]){const was=(S[p][t]||0)>=m.goal;S[p][t]=(S[p][t]||0)+n;if(!was&&S[p][t]>=m.goal)hit=m}
  if(hit){toast(`✅ 임무 달성: ${MTYPE[hit.t].ko} — 성장 메뉴(J)에서 보상을 받으세요`,1);sfxSafe('cash')}}
-function claimMission(kind,t){const S=msState();const l=kind==='d'?S.dl:S.wl,p=S[kind+'p'],c=S[kind+'c'];const m=l.find(x=>x.t===t);if(!m||c[t]||(p[t]||0)<m.goal)return;c[t]=1;const rw=Math.round(m.rw*(1+0.1*projLv('lab')));addMoney(rw);SAVE.rep=(SAVE.rep||0)+m.rep;SAVE.stat.msn=(SAVE.stat.msn||0)+1;toast(`🎁 임무 보상 ${fmtMoney(rw)} · 평판 +${m.rep}`,1);sfxSafe('cash');
+function claimMission(kind,t){const S=msState();const l=kind==='d'?S.dl:S.wl,p=S[kind+'p'],c=S[kind+'c'];const m=l.find(x=>x.t===t);if(!m||c[t]||(p[t]||0)<m.goal)return;c[t]=1;const rw=Math.round(m.rw*(1+0.12*projLv('lab')));addMoney(rw);SAVE.rep=(SAVE.rep||0)+m.rep;SAVE.stat.msn=(SAVE.stat.msn||0)+1;toast(`🎁 임무 보상 ${fmtMoney(rw)} · 평판 +${m.rep}`,1);sfxSafe('cash');
  if(kind==='d'&&S.dl.every(x=>S.dc[x.t])&&!S.db){S.db=1;const b=Math.round(S.dl.reduce((a,x)=>a+x.rw,0)*0.6);addMoney(b);toast(`🌟 오늘의 임무 전부 완료! 보너스 ${fmtMoney(b)}`,1)}saveGame();renderPanel()}
 
 // ---------- F. collections (도감) ----------
@@ -5703,10 +5744,10 @@ function renderGrow(B,T){T.textContent='성장 · 경력';const rk=careerRank(),
  let h=`<div class="p" style="padding:10px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">🏅 ${RANKS[rk][1]}</b><small style="color:var(--mut)">등급 ${rk+1}/${RANKS.length}</small></div><div style="font-size:12px;color:var(--mut);margin-top:3px">누적 수입 ${fmtMoney(e)}${nx?` · 다음 등급 '${nx[1]}'까지 ${fmtMoney(nx[0]-e)}`:' · 최고 등급'}</div>${nx?bar((e-RANKS[rk][0])/(nx[0]-RANKS[rk][0]),'var(--warn)'):''}<div style="font-size:12px;margin-top:6px">사업 수입 <b class="price">${fmtMoney(projIncome())}/분</b> · 장비 강화 한도 Lv${upCap()} · 연구 한도 Lv${rdCap()}</div></div>`;
  h+=`<div class="tabs">${tabs.map(([k,n])=>`<button class="sm ${GTAB===k?'on':''}" data-gt="${k}">${n}</button>`).join('')}</div>`;
  const row=(ic,name,sub,right,dim)=>`<div class="card" style="grid-template-columns:34px 1fr auto;cursor:default;${dim?'opacity:.55':''}"><div style="font-size:22px;text-align:center">${ic}</div><div><b>${name}</b><small style="display:block;line-height:1.45">${sub}</small></div><div>${right}</div></div>`;
- if(GTAB==='msn'){const S=msState();const ml=(l,kind)=>l.map(m=>{const p=S[kind+'p'][m.t]||0,done=S[kind+'c'][m.t];const M=MTYPE[m.t];const fv=v=>M.u==='원'?fmtMoney(v):Math.floor(v)+' '+M.u;return row(done?'✅':p>=m.goal?'🎁':'📋',`${M.ko} ${fv(m.goal)}`,`${fv(Math.min(p,m.goal))} / ${fv(m.goal)} · 보상 ${fmtMoney(m.rw*(1+0.1*projLv('lab')))} · 평판 +${m.rep}${bar(p/m.goal)}`,done?'<small>수령함</small>':p>=m.goal?`<button class="sm pri" data-cm="${kind}:${m.t}">보상 받기</button>`:'',done)}).join('');
+ if(GTAB==='msn'){const S=msState();const ml=(l,kind)=>l.map(m=>{const p=S[kind+'p'][m.t]||0,done=S[kind+'c'][m.t];const M=MTYPE[m.t];const fv=v=>M.u==='원'?fmtMoney(v):Math.floor(v)+' '+M.u;return row(done?'✅':p>=m.goal?'🎁':'📋',`${M.ko} ${fv(m.goal)}`,`${fv(Math.min(p,m.goal))} / ${fv(m.goal)} · 보상 ${fmtMoney(m.rw*(1+0.12*projLv('lab')))} · 평판 +${m.rep}${bar(p/m.goal)}`,done?'<small>수령함</small>':p>=m.goal?`<button class="sm pri" data-cm="${kind}:${m.t}">보상 받기</button>`:'',done)}).join('');
   h+=`<h3>오늘의 임무 <small style="color:var(--mut)">(${new Date((S.d+1)*EDAY).toLocaleTimeString()} 교체 · 3개 모두 완료 시 보너스 ${S.db?'받음':'+60%'})</small></h3>`+ml(S.dl,'d')+`<h3>주간 임무 <small style="color:var(--mut)">(${new Date((S.w+1)*EWEEK).toLocaleDateString()} 교체)</small></h3>`+ml(S.wl,'w')+`<p style="font-size:12px;color:var(--mut)">임무 목표와 보상은 경력 등급이 오를수록 커집니다.</p>`}
  if(GTAB==='up'){h+=`<p style="font-size:12.5px;color:var(--mut)">돈을 들여 도구를 끝까지 강화하세요. 강화 한도는 경력 등급이 오를 때마다 2단계씩 열립니다.</p>`;for(const k in UPG){const U=UPG[k],l=upLv(k),cap=Math.min(U.max,upCap());const c=upCost(k);h+=row(U.ic,`${U.ko} <small style="color:var(--mut)">Lv${l}/${U.max}</small>`,`${lvPips(l,U.max,cap)}<br>현재: ${l?U.fx(l):'기본'} → 다음: ${U.fx(l+1)}`,l>=U.max?'<small>최대</small>':l>=cap?`<small style="color:var(--warn)">등급 필요</small>`:`<button class="sm ${SAVE.money>=c?'pri':''}" data-up="${k}">${fmtMoney(c)}</button>`)}}
- if(GTAB==='rd'){h+=`<p style="font-size:12.5px;color:var(--mut)">연구 개발은 비싸지만 모든 활동에 영구적으로 적용됩니다.${projLv('lab')?` 지질 연구소로 연구비 −${6*projLv('lab')}%.`:''}</p>`;for(const k in RD){const U=RD[k],l=rdLv(k),cap=Math.min(U.max,rdCap());const c=rdCost(k);h+=row(U.ic,`${U.ko} <small style="color:var(--mut)">Lv${l}/${U.max}</small>`,`${lvPips(l,U.max,cap)}<br>현재: ${l?U.fx(l):'—'} → 다음: ${U.fx(l+1)}`,l>=U.max?'<small>최대</small>':l>=cap?`<small style="color:var(--warn)">등급 필요</small>`:`<button class="sm ${SAVE.money>=c?'pri':''}" data-rd="${k}">${fmtMoney(c)}</button>`)}}
+ if(GTAB==='rd'){h+=`<p style="font-size:12.5px;color:var(--mut)">연구 개발은 비싸지만 모든 활동에 영구적으로 적용됩니다.${projLv('lab')?` 지질 연구소로 연구비 −${7*projLv('lab')}%.`:''}</p>`;for(const k in RD){const U=RD[k],l=rdLv(k),cap=Math.min(U.max,rdCap());const c=rdCost(k);h+=row(U.ic,`${U.ko} <small style="color:var(--mut)">Lv${l}/${U.max}</small>`,`${lvPips(l,U.max,cap)}<br>현재: ${l?U.fx(l):'—'} → 다음: ${U.fx(l+1)}`,l>=U.max?'<small>최대</small>':l>=cap?`<small style="color:var(--warn)">등급 필요</small>`:`<button class="sm ${SAVE.money>=c?'pri':''}" data-rd="${k}">${fmtMoney(c)}</button>`)}}
  if(GTAB==='mine'){const ls=myLands();h+=`<p style="font-size:12.5px;color:var(--mut)">내 광구 아래에 더 깊은 갱을 뚫습니다. 깊은 갱은 별도의 갱도이며, 고온·고압 광물과 더 많은 광맥이 나옵니다. 입구에서 E → 승강기로 선택.</p>`;if(!ls.length)h+='<p>보유한 광구가 없습니다. 토지 메뉴에서 광구를 사세요.</p>';
   for(const[k,L]of ls){const l=mineLv(k),M=MLV[l+1];h+=row('⛓',esc(landTitle(L,k)),`${lvPips(l,4,4)} ${l?MLV[l].ko+' (지하 +'+MLV[l].d+'m)':'주 갱도만'}${M?`<br>다음: ${M.ko} — ${careerRank()>=M.rk?'':`<span style="color:var(--warn)">'${RANKS[M.rk][1]}' 필요</span>`}`:''}`,M?`<button class="sm ${SAVE.money>=M.cost&&careerRank()>=M.rk?'pri':''}" data-ml="${k}">${fmtMoney(M.cost)}</button>`:'<small>최심부</small>')}}
  if(GTAB==='proj'){h+=`<p style="font-size:12.5px;color:var(--mut)">큰돈이 드는 장기 사업입니다. 접속 중에는 매분 수입이 들어오고, 자리를 비우면 최대 4시간까지 50%가 쌓입니다.</p>`;for(const k in PROJ){const P=PROJ[k],l=projLv(k),c=projCost(k);const lock=careerRank()<P.rk;h+=row(P.ic,`${P.ko} <small style="color:var(--mut)">Lv${l}/${P.max}</small>`,`${lvPips(l,P.max,P.max)}<br>${l?`${P.fx(l)}${P.inc?` · 수입 ${fmtMoney(P.inc*Math.pow(l,1.7))}/분`:''}`:'미설립'}${l<P.max?(P.inc?` → 다음 ${fmtMoney(P.inc*Math.pow(l+1,1.7))}/분`:` → 다음: ${P.fx(l+1)}`):''}`,l>=P.max?'<small>최대</small>':lock?`<small style="color:var(--warn)">'${RANKS[P.rk][1]}'<br>필요</small>`:`<button class="sm ${SAVE.money>=c?'pri':''}" data-pj="${k}">${l?'확장':'설립'} ${fmtMoney(c)}</button>`,lock)}}
@@ -5961,7 +6002,7 @@ function motoSwitch(kind){if(!SAVE.moto)return;if(MOTO.riding)motoDismount();SAV
 // ================= DISCOVERIES: brand-new mineral species (astronomically rare, named by the finder, server-wide registry) =================
 // ================= and the MONTHLY LEGENDARY SPECIMEN (hidden conditions that change every month, one per server per month) =================
 const NOVELS={list:[]};const LEG={map:{}};
-const NOVEL_P=1/5000;// per specimen generated in the field (rolled when it spawns, so it is visible before pickup)
+const NOVEL_P=1/10000;// per specimen generated in the field (rolled when it spawns, so it is visible before pickup)
 const LEGEND_P=1/1800;// per specimen collected while ALL of this month's hidden conditions hold
 function novList(){return NET.on?NOVELS.list:(SAVE.novelsLocal||[])}
 function legMap(){return NET.on?LEG.map:(SAVE.legendsLocal||{})}
@@ -6116,7 +6157,7 @@ function hammerBomb(c){c.hits=(c.hits||0)+1;PL.act=0.01;sfxSafe('clink');const n
 {const _nb=nearestBoulder;nearestBoulder=function(){const b=_nb();if(b)return b;if(MODE==='world'&&PL.tool==='hammer'){const c=nearestBomb();if(c)return{_vb:c}}return null}}
 {const _hb=hammerBoulder;hammerBoulder=function(bl){if(bl&&bl._vb)return hammerBomb(bl._vb);return _hb(bl)}}
 // collisions (walking + bikes); the mountain bike rides over them
-{const _cp=colPush;colPush=function(p,r){_cp(p,r);if(MODE!=='world'||!VB.cols.length)return;if(MOTO.riding&&typeof motoKind==='function'&&(motoKind()==='mtn'||motoKind()==='saw'||motoKind()==='hover'))return;
+{const _cp=colPush;colPush=function(p,r){_cp(p,r);if(MODE!=='world'||!VB.cols.length)return;if(MOTO.riding&&typeof motoKind==='function'&&(motoKind()==='mtn'||motoKind()==='saw'||motoIsHov()))return;
  for(const c of VB.cols){if(c.gone||c.r<0.25)continue;const dx=p.x-c.x,dz=p.z-c.z;if(Math.abs(dx)>c.r+r+1||Math.abs(dz)>c.r+r+1)continue;const d=Math.hypot(dx,dz),R=c.r*0.9+r;if(d<R&&d>1e-4){p.x=c.x+dx/d*R;p.z=c.z+dz/d*R}}}}
 {const _rh=motoRideH;motoRideH=function(x,z){let h=_rh(x,z);for(const c of VB.cols){if(c.gone)continue;const R=c.r+0.25;const dx=x-c.x,dz=z-c.z;if(Math.abs(dx)>R||Math.abs(dz)>R)continue;const d=Math.hypot(dx,dz);if(d>=R)continue;h=Math.max(h,heightFast(c.x,c.z)+c.top*0.85*Math.sqrt(1-(d/R)*(d/R)))}return h}}
 // the upper volcano is bare scoria & ash rock, not meadow
@@ -8096,7 +8137,7 @@ function cgFoeDeck(F,n){const r=mulberry(hashStr(F.k)+Date.now()%100000);const p
  for(let i=0;i<n;i++){const m=pool[Math.floor(r()*pool.length)];const g=genSpecimen({r:mulberry(Math.floor(r()*1e9)),prov:PROV[0],method:'mine',env:pick(r,[...m.envs]),el:[],force:m});if(g){g.ident=true;g.size=+(g.size*(0.7+F.lv*0.18)).toFixed(1);out.push(g)}}return out}
 function cgMyCards(){return(SAVE.inv||[]).filter(g=>g&&g.ident&&!g.ore&&MINERALS[g.sp])}
 function cgAutoDeck(n){const L=cgMyCards();const score=g=>CG_STATS.reduce((a,[k])=>a+cgVal(g,k)/({h:10,sg:8,ri:2.5,rar:6,size:300}[k]),0);return L.sort((a,b)=>score(b)-score(a)).slice(0,n)}
-function cgOpen(){SAVE.cg=SAVE.cg||{w:0,l:0,beat:{}};CG.phase='lobby';CG.sel=new Set(cgAutoDeck(6).map(g=>g.id));cgRender()}
+function cgOpen(){SAVE.cg=SAVE.cg||{w:0,l:0,beat:{}};CG.phase='lobby';const ok=new Set(cgMyCards().map(g=>g.id));const kept=(SAVE.cg.deck||[]).filter(id=>ok.has(id));CG.sel=new Set(kept.length?kept:cgAutoDeck(6).map(g=>g.id));cgRender()}
 function cgRender(){const S=SAVE.cg;let h='';
  if(CG.phase==='lobby'){const mine=cgMyCards();h=`<h3>⚔️ 경도 대결</h3><p style="font-size:12.5px;color:var(--mut)">감정한 내 표본 6장으로 덱을 짭니다. 차례인 쪽이 능력치를 고르면 높은 쪽이 두 카드를 모두 가져갑니다. 상대 카드를 모두 빼앗으면 승리! 전적 ${S.w}승 ${S.l}패</p>`;
   if(mine.length<6){h+=`<p>감정한 표본이 6점 이상 필요합니다 (현재 ${mine.length}점).</p><button id="cgx">닫기</button>`}
@@ -8141,6 +8182,9 @@ function cgFinish(){const S=SAVE.cg;const win=CG.me.length>CG.fo.length;const F=
 
 // a forfeited match must not be revived by the opponent's pending timers
 {const _p=cgPlay;cgPlay=function(){if(CG.quit)return;return _p.apply(this,arguments)}}{const _n=cgNext;cgNext=function(){if(CG.quit)return;return _n.apply(this,arguments)}}{const _s=cgStart;cgStart=function(){CG.quit=false;return _s.apply(this,arguments)}}
+
+// the chosen deck is kept in the save (it used to be re-picked automatically every time the game opened)
+{const _cr=cgRender;cgRender=function(){try{if(CG.sel&&SAVE&&SAVE.cg){const d=[...CG.sel];if(JSON.stringify(d)!==JSON.stringify(SAVE.cg.deck||[])){SAVE.cg.deck=d;saveGame()}}}catch(e){}return _cr.apply(this,arguments)}}
 
 // ================= 💎 보석 세공 장인전: a timed faceting contest with a weekly server leaderboard =================
 const LC={active:false,g:null,end:0,top:[],wk:'',timer:null};
@@ -8382,7 +8426,7 @@ const SEA_LOOT={nod:['Todorokite','Birnessite','Vernadite','Romanechite','Pyrolu
 function seaLoot(t){const r=mulberry((hashStr(t.tk)^(t.ti*7919)^SUBM.site.day)>>>0);const L=SEA_LOOT[t.kind].map(n=>MBY[n]).filter(Boolean);let m=L[Math.floor(r()*L.length)];if(m.en==='Gold'&&r()<0.6)m=L[0];
  const g=genSpecimen({r,prov:PROV[DEEP_I],method:'mine',env:'H',el:['Mn','Cu','Zn','Co'],force:m});if(!g)return null;g.deep=1;g.from='심해 '+(t.kind==='nod'?'망간 단괴':t.kind==='chim'?'블랙 스모커':t.kind==='crust'?'코발트 각':'황화물 퇴적');
  if(t.kind==='nod'){g.habit='nod';g.name=`망간 단괴 (${m.ko})`;g.size=+(40+r()*80).toFixed(1)}else if(t.kind==='chim'){g.name=`블랙 스모커 굴뚝 조각 (${m.ko})`}return g}
-{const _sv=specimenValue;specimenValue=function(g,mk){const v=_sv.apply(this,arguments);return g&&g.deep?Math.round(v*1.3):v}}
+{const _sv=specimenValue;specimenValue=function(g,mk){const v=_sv.apply(this,arguments);return g&&g.deep?Math.round(v*(g.deepJP?9:5)):v}}
 function seaNearest(){if(!SUBM.sub)return null;const arm=new THREE.Vector3(0.55,-0.75,2.2).applyMatrix4(SUBM.sub.matrixWorld);let best=null,bd=subReach();for(const t of SUBM.site.targets){if(t.taken)continue;const d=t.p.distanceTo(arm);if(d<bd){bd=d;best=t}}return best}
 function seaGrab(){if(SUBM.armT>0)return;const t=seaNearest();if(!t){toast('로봇팔 사거리 안에 채취할 시료가 없습니다 — Q 소나로 찾아보세요');return}if(SUBM.basket.length>=subCargo()){toast('시료 바구니가 가득 찼습니다 — R로 부상하세요');return}SUBM.armTgt=t;SUBM.armT=0.0001}
 function seaSonar(){SUBM.sonarT=0;sfxSafe('tap');let n=0;for(const t of SUBM.site.targets)if(!t.taken&&t.p.distanceTo(SUBM.sub.position)<45)n++;toast(`📡 소나: 반경 45m 안에 시료 ${n}곳`)}
@@ -9017,7 +9061,7 @@ function makeHoverMesh(){const g=new THREE.Group();const M=(c,r=0.4,m=0,o={})=>n
  add(new THREE.BoxGeometry(0.34,0.025,0.02),new THREE.MeshStandardMaterial({color:'#a01010',emissive:'#ff2030',emissiveIntensity:1.6}),0,0.52,-0.98);
  // keel fin
  const kf=new THREE.Shape();kf.moveTo(0,0);kf.lineTo(0.55,0);kf.lineTo(0.15,0.22);kf.lineTo(0,0.22);const ke=add(new THREE.ExtrudeGeometry(kf,{depth:0.02,bevelEnabled:false}),body,0.01,0.48,-0.95,0,-Math.PI/2,0,true);ke.scale.z=-1;
- const L=new THREE.PointLight('#38f0ff',2.2,3.2,2);L.position.set(0,-0.05,0);g.add(L);
+ const L=fakeLight('#38f0ff',2.2,3.2,2);L.position.set(0,-0.05,0);g.add(L);
  g.traverse(o=>{if(o.isMesh&&o.material!==glowSoft)o.castShadow=true});
  const wf=new THREE.Object3D(),wr=new THREE.Object3D();g.add(wf,wr);g.userData.wf=wf;g.userData.wr=wr;g.userData.fans=fans;g.userData.flame=flame;g.userData.core=core;g.userData.light=L;g.userData.kind='hover';g.rotation.order='YXZ';return g}
 {const _mm=makeMotoMesh;makeMotoMesh=function(pt){const parts=String(pt!==undefined?pt:'').split('|');const kind=parts[2]||(pt===undefined?motoKind():'trail');
@@ -9040,7 +9084,7 @@ function hoverFx(dt,sv,B,fwd,thr){hoverFxInit();HFX.t+=dt;const U=B.userData;for
  hoverFxStep(dt)}
 function hoverFxStep(dt){if(!HFX.pts)return;const N=HFX.n;for(let i=0;i<N;i++){if(HFX.A[i]>1.4){HFX.P[i*3+1]=-9999;continue}HFX.A[i]+=dt;HFX.V[i*3+1]-=9.8*dt*0.8;HFX.P[i*3]+=HFX.V[i*3]*dt;HFX.P[i*3+1]+=HFX.V[i*3+1]*dt;HFX.P[i*3+2]+=HFX.V[i*3+2]*dt;
   const f=1-HFX.A[i]/1.4;HFX.C[i*3]*=0.995;}HFX.pts.geometry.attributes.position.needsUpdate=true;HFX.pts.geometry.attributes.color.needsUpdate=true;HFX.pts.material.size=0.42}
-setInterval(()=>{if(HFX.pts&&!(MOTO.riding&&motoKind()==='hover'))hoverFxStep(0.1)},100);
+setInterval(()=>{if(HFX.pts&&!(MOTO.riding&&motoIsHov()))hoverFxStep(0.1)},100);
 // idle: the parked hoverbike keeps floating and its fans keep turning
 setInterval(()=>{if(MOTO.riding||!MOTO.mesh||motoKind()!=='hover'||MODE!=='world'||!SAVE.moto)return;const s=SAVE.moto;MOTO.mesh.position.y=Math.max(heightFast(s.x,s.z),SEA)+hoverLift(0.05,0);for(const f of MOTO.mesh.userData.fans||[])f.rotation.y+=0.6},50);
 // shop: the final bike
@@ -9056,7 +9100,7 @@ setInterval(()=>{if(MOTO.riding||!MOTO.mesh||motoKind()!=='hover'||MODE!=='world
 //  · species — its share of the draw among every mineral that can form in that environment (weight 1/rarity^2.3)
 //  · colour variety — its share among that species' colours possible in that environment
 //  · size — chance a specimen of that species, dug that way, comes out at least this big (the size spread is log-normal)
-//  · and a new species (신종) is a further 1 in 5,000 (1 in 1,667 with the synchrotron researched).
+//  · and a new species (신종) is a further 1 in 10,000 (1 in 3,333 with the synchrotron researched).
 const RAR={envSum:{}};
 function rarEnvSum(){if(RAR.all)return RAR.all;let s=0;for(const m of MINERALS)s+=1/Math.pow(m.rar,2.3);return RAR.all=s||1}
 function rarNormTail(z){// P(Z>z) for a standard normal
@@ -9307,15 +9351,15 @@ function makeSawRig(g){const M=(c,r,m,e)=>{const x=new THREE.MeshStandardMateria
  for(let i=0;i<8;i++){const a=0.7+i/7*(Math.PI+0.3);const st=new THREE.Mesh(new THREE.BoxGeometry(0.168,0.012,0.07),haz);st.position.set(0,Math.sin(a)*(R+0.127),Math.cos(a)*(R+0.127));st.rotation.x=Math.PI/2-a;st.rotation.z=0.35;rig.add(st)}
  for(const s of[-1,1]){const lip=new THREE.Mesh(new THREE.CylinderGeometry(R+0.125,R+0.125,0.012,48,1,true,0.55,Math.PI+0.6),dark);lip.rotation.z=Math.PI/2;lip.position.x=s*0.085;lip.material.side=THREE.DoubleSide;rig.add(lip)}
  // axle forks + hydraulic rams back to the frame
- for(const s of[-1,1]){const fk=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.07,0.62),dark);fk.position.set(s*0.075,0.05,-0.3);fk.rotation.x=-0.2;rig.add(fk);
-  const ram=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.5,12),chrome);ram.position.set(s*0.12,0.26,-0.42);ram.rotation.x=1.0;rig.add(ram);
-  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.038,0.038,0.28,12),orange);cyl.position.set(s*0.12,0.42,-0.6);cyl.rotation.x=1.0;rig.add(cyl);
-  const l=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.02,0.36),led);l.position.set(s*0.17,0.36,-0.12);l.rotation.x=0.95;rig.add(l)}
+ for(const s of[-1,1]){const fk=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.07,0.62),dark);fk.position.set(s*0.075,0.05,-0.3);fk.rotation.x=-0.2;fk.userData.mount=1;rig.add(fk);
+  const ram=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.5,12),chrome);ram.position.set(s*0.12,0.26,-0.42);ram.rotation.x=1.0;ram.userData.mount=1;rig.add(ram);
+  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.038,0.038,0.28,12),orange);cyl.position.set(s*0.12,0.42,-0.6);cyl.rotation.x=1.0;cyl.userData.mount=1;rig.add(cyl);
+  const l=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.02,0.36),led);l.position.set(s*0.17,0.36,-0.12);l.rotation.x=0.95;l.userData.mount=1;rig.add(l)}
  const motor=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.2,20),dark);motor.rotation.z=Math.PI/2;motor.position.set(0.15,0,0);rig.add(motor);
  const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.095,0.095,0.03,20),orange);cap.rotation.z=Math.PI/2;cap.position.set(0.26,0,0);rig.add(cap);
  // mean headlights + skull-plate number board
- const hl=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.04,0.02),M('#fff',0.2,0,'#ffe6b0'));hl.position.set(0,0.86,-0.42);rig.add(hl);
- rig.traverse(o=>{if(o.isMesh)o.castShadow=true});g.userData.blade=blade;g.userData.kind='saw';return g}
+ const hl=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.04,0.02),M('#fff',0.2,0,'#ffe6b0'));hl.position.set(0,0.86,-0.42);hl.userData.mount=1;rig.add(hl);
+ rig.traverse(o=>{if(o.isMesh)o.castShadow=true});g.userData.blade=blade;g.userData.sawRig=rig;g.userData.kind='saw';return g}
 {const _mm=makeMotoMesh;makeMotoMesh=function(pt){const parts=String(pt!==undefined?pt:'').split('|');const kind=parts[2]||(pt===undefined?motoKind():'trail');
  if(kind!=='saw')return _mm.apply(this,arguments);const p2=String(pt!==undefined?pt:((SAVE&&SAVE.motoPaint)||'#2a2d33|matte')).split('|');p2[2]='mtn';const g=_mm(p2.join('|'));return makeSawRig(g)}}
 // ---------- wood-chip spray ----------
@@ -9334,14 +9378,15 @@ let SAW_NOLOOT=false,_sawSpin=0,_sawCut=0;
 {const _t=toast;toast=function(m){if(SAW_NOLOOT&&typeof m==='string'&&m.startsWith('나무를 베었습니다'))return;return _t.apply(this,arguments)}}
 function sawFell(ch,c){SAW_NOLOOT=true;try{fellTree(ch,c)}finally{SAW_NOLOOT=false}}
 {const _mu=motoUpdate;motoUpdate=function(dt){
- if(MOTO.riding&&motoKind()==='saw'&&MODE==='world'&&MOTO.pos){const p=MOTO.pos,h=MOTO.h,fx=Math.sin(h),fz=Math.cos(h);const reach=1.75+Math.max(0,MOTO.v)*0.12;
+ if(MOTO.riding&&motoHasSaw()&&MODE==='world'&&MOTO.pos){const p=MOTO.pos,h=MOTO.h,fx=Math.sin(h),fz=Math.cos(h);const reach=1.75+Math.max(0,MOTO.v)*0.12;
   const cx=Math.floor(p.x/CH),cz=Math.floor(p.z/CH);const hit=[];
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx+dx,cz+dz));if(!ch||!ch.col)continue;
    for(const c of ch.col){if(!c.tree)continue;const rx=c.x-p.x,rz=c.z-p.z;const along=rx*fx+rz*fz;if(along<-0.2||along>reach+c.r)continue;const side=Math.abs(rx*fz-rz*fx);if(side<0.62+c.r)hit.push([ch,c])}}
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx+dx,cz+dz));if(!ch||!ch.bushes)continue;ch.bushes.forEach((b,i)=>{if(b.cut)return;const rx=ch.cx*CH+b.x-p.x,rz=ch.cz*CH+b.z-p.z;const al=rx*fx+rz*fz;if(al<-0.2||al>reach+0.4)return;if(Math.abs(rx*fz-rz*fx)<0.7+b.s*0.4)bushCut(ch,i,false)})}
   for(const[ch,c]of hit){sawFell(ch,c);_sawCut=0.35;sawBurst(c.x,heightFast(c.x,c.z)+0.4,c.z,fx,fz,26);sfxSafe('clink');setTimeout(()=>sfxSafe('clink'),70)}
   if(hit.length){SAVE.stat=SAVE.stat||{};SAVE.stat.sawn=(SAVE.stat.sawn||0)+hit.length}}
  const r=_mu.apply(this,arguments);
- try{const B=MOTO.mesh;if(B&&B.userData.blade&&motoKind()==='saw'){const tgt=MOTO.riding?(_sawCut>0?95:55):0;_sawSpin+=(tgt-_sawSpin)*Math.min(1,dt*2.5);B.userData.blade.rotation.x+=_sawSpin*dt;
+ try{const B=MOTO.mesh;if(B&&B.userData.blade&&motoHasSaw()){const tgt=MOTO.riding?(_sawCut>0?95:55):0;_sawSpin+=(tgt-_sawSpin)*Math.min(1,dt*2.5);B.userData.blade.rotation.x+=_sawSpin*dt;
    if(_sawCut>0){_sawCut-=dt;const w=B.userData.blade.getWorldPosition(new THREE.Vector3());if(Math.random()<0.6)sawBurst(w.x,w.y-0.3,w.z,Math.sin(MOTO.h),Math.cos(MOTO.h),3)}}
   sawFxStep(dt)}catch(e){}return r}}
 // ---------- shop ----------
@@ -9353,6 +9398,150 @@ function sawFell(ch,c){SAW_NOLOOT=true;try{fellTree(ch,c)}finally{SAW_NOLOOT=fal
  B.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{motoSwitch(b.dataset.sk);renderPanel()});
  // the hover row's own "switch" buttons don't know about the saw bike
  if(SAVE.bikes.saw&&cur!=='saw'){const hr=B.querySelector('#hvrow');const nx=hr&&hr.nextElementSibling;if(nx&&nx.querySelector('[data-bk]')&&!nx.querySelector('[data-sk]'))nx.insertAdjacentHTML('afterbegin','<button class="sm" data-sk="saw">톱날 바이크로</button>');B.querySelectorAll('[data-sk="saw"]').forEach(b=>b.onclick=()=>{motoSwitch('saw');renderPanel()})}}}
+
+// ================= perf: pooled point lights for things that come and go (meteors, bikes) =================
+// Adding/removing a real PointLight changes the scene's light count, which makes three.js recompile EVERY material
+// (the hitch when a meteor lands or a hoverbike appears). Runtime props get a fake light instead; a fixed pool of
+// real lights is moved onto the nearest few each frame.
+const FXL={L:[],reg:new Set(),n:4,sc:null};
+function fakeLight(col,int,dist,decay){const o=new THREE.Object3D();o.isFakeLight=true;o.color=new THREE.Color(col);o.intensity=int;o.distance=dist||0;o.decay=decay||2;FXL.reg.add(o);return o}
+function fxlAttached(o){let p=o;while(p){if(p===WORLD.scene)return true;if(p.visible===false)return false;p=p.parent}return false}
+const _fxV=new THREE.Vector3();
+function fxlTick(){const sc=WORLD.scene;if(!sc)return;if(FXL.sc!==sc){FXL.L.forEach(l=>l.parent&&l.parent.remove(l));FXL.L=[];FXL.sc=sc}
+ if(!FXL.L.length)for(let i=0;i<FXL.n;i++){const l=new THREE.PointLight('#fff',0,1,2);l.castShadow=false;sc.add(l);FXL.L.push(l)}
+ const cam=camera.position,now=performance.now();const A=[];
+ for(const o of FXL.reg){if(MODE==='world'&&fxlAttached(o)){o._seen=now;if(o.intensity>0){o.getWorldPosition(_fxV);A.push([o,_fxV.distanceToSquared(cam),_fxV.clone()])}}else if(now-(o._seen||now)>60000||(!o._seen&&!o.parent&&now-(o._born||(o._born=now))>60000))FXL.reg.delete(o)}
+ A.sort((a,b)=>a[1]-b[1]);FXL.L.forEach((l,i)=>{const e=A[i];if(!e){l.intensity=0;return}const o=e[0];l.position.copy(e[2]);l.color.copy(o.color);l.intensity=o.intensity;l.distance=o.distance;l.decay=o.decay})}
+{const _lp=lampPoolTick;lampPoolTick=function(dt){_lp.apply(this,arguments);try{fxlTick()}catch(e){}}}
+function motoIsHov(){const k=motoKind();return k==='hover'||k==='omega'}
+function motoHasSaw(){const k=motoKind();return k==='saw'||k==='omega'}
+// ================= 극 최종 바이크 「라그나로크」: hoverbike + saw, black chrome & gold =================
+const OMEGA_PRICE=1e10;
+function makeOmegaMesh(){const g=makeHoverMesh();
+ // repaint: black chrome hull, gold trim, crimson + cyan glows
+ const black=new THREE.MeshStandardMaterial({color:'#0b0c10',roughness:0.16,metalness:0.92}),gold=new THREE.MeshStandardMaterial({color:'#e0b54a',roughness:0.22,metalness:1});
+ g.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||!m.isMeshStandardMaterial)return;if(o.userData.paint||(m.color&&m.color.getHexString()==='1c3c6e'))o.material=black;else if(m.metalness>0.9&&m.roughness<0.25)o.material=gold});
+ g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g);const L=bb.max.z-bb.min.z;
+ const Mb=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c,toneMapped:false},o||{}));
+ const red=Mb('#ff2a3a'),cyan=Mb('#38f0ff'),soft=Mb('#ff2a6a',{transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ // underglow blade-runner strips
+ for(const s of[-1,1]){const st=new THREE.Mesh(new THREE.BoxGeometry(0.025,0.02,L*0.8),red);st.position.set(s*0.3,bb.min.y+0.06,(bb.min.z+bb.max.z)/2);g.add(st)}
+ const ugc=document.createElement('canvas');ugc.width=64;ugc.height=128;{const x=ugc.getContext('2d');const gr=x.createRadialGradient(32,64,0,32,64,62);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.45,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,128)}
+ soft.map=new THREE.CanvasTexture(ugc);const ug=new THREE.Mesh(new THREE.PlaneGeometry(1.5,L*1.2),soft);ug.rotation.x=-Math.PI/2;ug.position.set(0,bb.min.y-0.03,(bb.min.z+bb.max.z)/2);ug.userData.ug=1;g.add(ug);
+ // gold crown spikes along the spine
+ for(let i=0;i<5;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.16,6),gold);sp.position.set(0,bb.max.y-0.02-i*0.015,bb.max.z-0.7-i*0.2);sp.rotation.x=-0.5;g.add(sp)}
+ // the saw on the nose (reuse the reaper rig, then move it in front of the hull)
+ makeSawRig(g);const rig=g.userData.sawRig;rig.traverse(o=>{if(o.userData.mount)o.visible=false});for(const sx of[-1,1]){const arm=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.06,0.62),gold);arm.position.set(sx*0.1,-0.02,-0.3);rig.add(arm)}rig.position.set(0,Math.max(0.62,(bb.min.y+bb.max.y)/2+0.12),bb.max.z+0.48);rig.scale.setScalar(1.12);
+ // energy ring around the blade + glowing teeth tips
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.016,8,64),cyan);ring.rotation.y=Math.PI/2;rig.add(ring);g.userData.oring=ring;
+ g.userData.blade.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHexString()==='d4a83a')o.material=Mb('#ff7a20')});
+ const hl=fakeLight('#ff2a4a',1.8,3.4,2);hl.position.set(0,bb.min.y,0);g.add(hl);
+ g.userData.kind='omega';return g}
+{const _mm=makeMotoMesh;makeMotoMesh=function(pt){const parts=String(pt!==undefined?pt:'').split('|');const kind=parts[2]||(pt===undefined?motoKind():'trail');
+ if(kind!=='omega')return _mm.apply(this,arguments);const g=makeOmegaMesh();return g}}
+// ---------- perf: bikes are built once per look and reused when you switch back ----------
+const MOTOCACHE=new Map();
+{const _mm=makeMotoMesh;makeMotoMesh=function(pt){if(pt!==undefined)return _mm.apply(this,arguments);const key=motoKind()+'|'+((SAVE&&SAVE.motoPaint)||'');const c=MOTOCACHE.get(key);
+ if(c&&!c.parent&&c!==MOTO.mesh)return c;const g=_mm();MOTOCACHE.set(key,g);return g}}
+motoSwitch=function(kind){if(!SAVE.moto)return;if(MOTO.riding)motoDismount();SAVE.moto.kind=kind;if(MOTO.mesh){MOTO.mesh.parent&&MOTO.mesh.parent.remove(MOTO.mesh);MOTO.mesh=null}motoPlace();saveGame()};
+// pulse the omega's neon
+setInterval(()=>{try{const B=MOTO.mesh;if(!B||B.userData.kind!=='omega')return;const t=performance.now()*0.001;const k=0.5+0.5*Math.sin(t*3);B.traverse(o=>{if(o.userData.ug)o.material.opacity=0.3+0.35*k});if(B.userData.oring)B.userData.oring.material.color.setHSL(0.5+0.04*Math.sin(t*2),1,0.5+0.15*k)}catch(e){}},80);
+{const _rs=renderShop;renderShop=function(B,T){_rs(B,T);SAVE.bikes=SAVE.bikes||{};const cur=motoKind();const own=SAVE.bikes.omega;
+ const others=[['hover','호버바이크'],['saw','톱날 바이크'],['mtn','산악'],['trail','트레일']].filter(([k])=>SAVE.bikes[k]);
+ const h=`<div class="row" id="omrow" style="justify-content:space-between;padding:8px 10px;margin:6px 0;border-radius:12px;background:linear-gradient(100deg,rgba(10,10,14,.9),rgba(90,10,30,.55) 55%,rgba(224,181,74,.35));border:1px solid rgba(224,181,74,.75);box-shadow:0 0 14px rgba(255,42,74,.25)"><span>👑 <b style="color:#f3d27a">극 최종 바이크 「라그나로크」</b><br><small style="color:#e9d9b6">포세이돈 + 벌목왕 리퍼 · 블랙 크롬 & 골드 · 최고 약 122 km/h (부스트 173 km/h) · 물 위를 미끄러지듯 날며 앞의 나무를 모조리 베어 버림 · 벤 나무는 자재로 남지 않음</small></span>${own?(cur==='omega'?'<small style="color:var(--ok)">사용 중</small>':'<button class="sm" id="omuse">이걸로 타기</button>'):`<button class="sm pri" id="ombuy">${fmtMoney(OMEGA_PRICE)}</button>`}</div>${own&&cur==='omega'&&others.length?`<div class="row" style="justify-content:flex-end;gap:6px;flex-wrap:wrap">${others.map(([k,n])=>`<button class="sm" data-ok="${k}">${n}로</button>`).join('')}</div>`:''}`;
+ const anchor=B.querySelector('#hvrow')||B.querySelector('#sawrow');if(anchor)anchor.insertAdjacentHTML('beforebegin',h);else B.insertAdjacentHTML('beforeend',h);
+ const ob=B.querySelector('#ombuy');if(ob)ob.onclick=()=>{if(MODE!=='world')return toast('지상에서 구매하세요');if(!spend(OMEGA_PRICE))return;SAVE.bikes.omega=1;if(!SAVE.moto)motoBring();motoSwitch('omega');sfxSafe('cash');setTimeout(()=>sfxSafe('cash'),250);toast('👑 극 최종 바이크 「라그나로크」를 손에 넣었습니다! 바다든 숲이든 그대로 돌진하세요.',1);renderPanel()};
+ const ou=B.querySelector('#omuse');if(ou)ou.onclick=()=>{motoSwitch('omega');toast('👑 「라그나로크」로 바꿨습니다');renderPanel()};
+ B.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{motoSwitch(b.dataset.ok);renderPanel()});
+ // other rows' switch buttons: add the omega
+ if(own&&cur!=='omega')B.querySelectorAll('.row').forEach(r=>{if(r.id==='omrow')return;if(r.querySelector('[data-bk],[data-sk]')&&!r.querySelector('[data-ok]')){r.insertAdjacentHTML('afterbegin','<button class="sm" data-ok="omega">라그나로크로</button>');r.querySelector('[data-ok]').onclick=()=>{motoSwitch('omega');renderPanel()}}})}}
+// ================= buffs: deep sea & panning =================
+const SEA_JP=['Gold','Silver','Platinum','Electrum','Opal','Precious Opal','Cinnabar','Calaverite','Sylvanite','Proustite','Native Copper','Copper','Benitoite','Tanzanite','Jadeite'];
+{const _sl=seaLoot;seaLoot=function(t){const g=_sl.apply(this,arguments);if(!g)return g;try{const r=mulberry((hashStr(t.tk)^(t.ti*104729)^0x51ed)>>>0);if(r()<0.08){const L=SEA_JP.map(n=>MBY[n]).filter(Boolean);if(L.length){const m=L[Math.floor(r()*L.length)];
+  const j=genSpecimen({r,prov:PROV[DEEP_I],method:'mine',env:'H',el:['Au','Ag','Cu'],force:m});if(j){j.deep=1;j.deepJP=1;j.q=Math.max(j.q||0.5,0.85);j.size=+(j.size*1.6).toFixed(1);j.from='심해 열수 광맥 (대박)';j.name=`심해 열수 광맥의 ${m.ko}`;return j}}}
+  g.size=+(g.size*1.25).toFixed(1)}catch(e){}return g}}
+{const _sv=specimenValue;specimenValue=function(g,mk){const v=_sv.apply(this,arguments);return g&&g.method==='pan'&&!g.nov?Math.round(v*2.2):v}}
+{const _rc=receiveSpecimen;receiveSpecimen=function(g){const r=_rc.apply(this,arguments);try{if(g&&g.deepJP&&!g._jpT){g._jpT=1;setTimeout(()=>{sfxSafe('cash');toast(`💎 대박! ${g.name} — 심해 열수 광맥에서 건진 귀한 표본입니다`,1)},300)}}catch(e){}return r}}
+// ================= 신종 재등록: anything you named that the server doesn't list gets re-sent =================
+const NOVRS={t:{},renamed:{}};
+function novResync(){if(!NET.on||!SAVE)return;const list=NOVELS.list||[];const have=new Set(list.map(n=>n.code)),names=new Set(list.map(n=>n.name));const seen=new Set();const now=Date.now();
+ const cand=[];const push=(code,name,base,hex,cls,formula,loc,meth)=>{if(!code||!name||have.has(code)||seen.has(code)||code.startsWith('NVf'))return;seen.add(code);cand.push({code,name,base,hex,cls,formula,loc,meth})};
+ for(const g of [...(SAVE.inv||[]),...(PL.sack||[])])if(g&&g.nov&&g.nov.name&&!g.nov.kn)push(g.nov.code,g.nov.name,g.sp,g.nov.hex,g.nov.cls,g.nov.formula,novLoc(g),g.nov.meth||'');
+ for(const n of SAVE.myNovels||[])push(n.code,n.name||(n.g&&n.g.nov&&n.g.nov.name),n.base,n.hex,n.cls,n.formula,n.g?novLoc(n.g):'',n.g&&n.g.nov?n.g.nov.meth||'':'');
+ for(const n of SAVE.novelsLocal||[])push(n.code,n.name,n.base,n.hex,n.cls,n.formula,n.loc||'',n.meth||'');
+ for(const c of cand){if(now-(NOVRS.t[c.code]||0)<20000)continue;NOVRS.t[c.code]=now;let name=c.name.replace(/ \(심사 중\)$/,'');if(names.has(name))name=(name.slice(0,11)+' II');
+  NET.send({t:'novel',code:c.code,name,base:c.base|0,hex:c.hex||'#888',cls:c.cls||'',formula:c.formula||'',loc:c.loc||'',meth:c.meth||''})}}
+{const _tn=tradeNetMsg;tradeNetMsg=function(m){const r=_tn.apply(this,arguments);try{if(m&&(m.t==='novels'||m.t==='welcome'))setTimeout(novResync,1500);
+  if(m&&m.t==='novels'){const mine=new Set((m.list||[]).filter(n=>n.fid===NET.id).map(n=>n.code));for(const g of SAVE.inv||[])if(g.nov&&mine.has(g.nov.code)){g.nov.pending=0;const n=m.list.find(x=>x.code===g.nov.code);if(n){g.nov.name=n.name;novDexAdd(g)}}}}catch(e){}return r}}
+setInterval(()=>{try{novResync()}catch(e){}},45000);
+
+// ================= LAND PARCELS: adjacent chunks with the same owner read as one estate =================
+// Map: one merged outline per estate (double-click / 🔲 button → per-chunk view). Land list: one card per estate,
+// expandable to its individual chunks (the per-chunk cards keep all their buttons).
+let MAPIND=false;const LGOPEN=new Set();
+function landOwnerAt(cx,cz){const l=landOf(cx,cz);return l?l.owner:null}
+function landGroup(cx,cz,cap){const o=landOwnerAt(cx,cz);if(o==null)return null;const seen=new Set([cx+','+cz]),q=[[cx,cz]];cap=cap||600;
+ while(q.length&&seen.size<cap){const[a,b]=q.shift();for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(a+dx)+','+(b+dz);if(seen.has(k))continue;if(landOwnerAt(a+dx,b+dz)===o){seen.add(k);q.push([a+dx,b+dz])}}}return seen}
+function mapLandCell(x,cx,cz,l,X,Y,cell){const mine=l.owner===(NET.on?NET.id:'me');const col=mine?'#fff':'#e0567a';
+ if(MAPIND){x.strokeStyle=col;x.lineWidth=2;x.strokeRect(X+2,Y+2,cell-4,cell-4)}
+ else{x.fillStyle=mine?'rgba(255,255,255,.16)':'rgba(224,86,122,.18)';x.fillRect(X+0.5,Y+0.5,cell-1,cell-1);x.strokeStyle=col;x.lineWidth=2.4;x.beginPath();const o=l.owner,i=1.5;
+  if(landOwnerAt(cx,cz-1)!==o){x.moveTo(X+i,Y+i);x.lineTo(X+cell-i,Y+i)}if(landOwnerAt(cx,cz+1)!==o){x.moveTo(X+i,Y+cell-i);x.lineTo(X+cell-i,Y+cell-i)}
+  if(landOwnerAt(cx-1,cz)!==o){x.moveTo(X+i,Y+i);x.lineTo(X+i,Y+cell-i)}if(landOwnerAt(cx+1,cz)!==o){x.moveTo(X+cell-i,Y+i);x.lineTo(X+cell-i,Y+cell-i)}x.stroke()}
+ if(l.adit){x.fillStyle='#fff';x.fillRect(X+cell/2-2,Y+cell/2-2,4,4)}}
+let _msg={k:null,set:null};
+function mapSelGroup(){if(!MAPSEL)return null;const k=MAPSEL.cx+','+MAPSEL.cz+'|'+landOwnerAt(MAPSEL.cx,MAPSEL.cz)+'|'+Object.keys(SAVE.lands||{}).length+'|'+(NET.lands?Object.keys(NET.lands).length:0);
+ if(_msg.k!==k){_msg={k,set:landGroup(MAPSEL.cx,MAPSEL.cz)}}return _msg.set}
+function mapSelCell(x,cx,cz,X,Y,cell){if(!MAPSEL)return;const G=!MAPIND&&mapSelGroup();
+ if(!G||G.size<2){if(cx===MAPSEL.cx&&cz===MAPSEL.cz){x.strokeStyle='#ffe066';x.lineWidth=3;x.strokeRect(X+1,Y+1,cell-2,cell-2)}return}
+ if(!G.has(cx+','+cz))return;x.strokeStyle='#ffe066';x.lineWidth=3.2;x.beginPath();const i=0.8;const h=(a,b)=>G.has(a+','+b);
+ if(!h(cx,cz-1)){x.moveTo(X+i,Y+i);x.lineTo(X+cell-i,Y+i)}if(!h(cx,cz+1)){x.moveTo(X+i,Y+cell-i);x.lineTo(X+cell-i,Y+cell-i)}if(!h(cx-1,cz)){x.moveTo(X+i,Y+i);x.lineTo(X+i,Y+cell-i)}if(!h(cx+1,cz)){x.moveTo(X+cell-i,Y+i);x.lineTo(X+cell-i,Y+cell-i)}x.stroke();
+ if(cx===MAPSEL.cx&&cz===MAPSEL.cz){x.strokeStyle='rgba(255,224,102,.55)';x.lineWidth=1.5;x.setLineDash([3,3]);x.strokeRect(X+4,Y+4,cell-8,cell-8);x.setLineDash([])}}
+function estateInfo(keys){const ls=[...keys].map(k=>{const[a,b]=k.split(',').map(Number);return{k,cx:a,cz:b,l:landOf(a,b)}}).filter(o=>o.l);const first=ls.find(o=>o.l.name)||ls[0];
+ const owner=first&&first.l.ownerName||'';const mine=first&&first.l.owner===(NET.on?NET.id:'me');const title=first&&first.l.name?first.l.name:(mine?'내 영지':`${owner||'?'}의 영지`);
+ const adits=ls.filter(o=>o.l.adit).length;const provs=[...new Set(ls.map(o=>PROV[provinceIdx(o.cx,o.cz)].ko))];return{ls,title,owner,mine,adits,provs}}
+{const _mi=mapInfo;mapInfo=function(){_mi.apply(this,arguments);try{const el=$('#mapinfo');if(!el||!MAPSEL||MAPIND)return;const G=mapSelGroup();if(!G||G.size<2)return;const E=estateInfo(G);
+ el.insertAdjacentHTML('afterbegin',`<div class="p" style="padding:8px 10px;margin-bottom:6px;border:1px solid rgba(255,224,102,.5)"><b>🧩 ${esc(E.title)}</b> <small style="color:var(--mut)">${G.size}청크 연결${E.mine?'':' · '+esc(E.owner)}</small><div style="font-size:12.5px;margin-top:3px">${E.provs.map(esc).join(' · ')} · 갱도 ${E.adits}곳</div><small style="color:var(--mut)">아래는 선택한 청크 [${MAPSEL.cx},${MAPSEL.cz}]의 정보입니다 · 지도를 더블클릭하면 개별 청크로 봅니다</small></div>`)}catch(e){console.warn(e)}}}
+{const _rm=renderMap;renderMap=function(B,T){_rm.apply(this,arguments);try{const z=B.querySelector('#mz2');if(z&&!B.querySelector('#mind')){const b=document.createElement('button');b.className='sm';b.id='mind';b.textContent=MAPIND?'🔲 개별 청크':'🧩 덩어리';b.title='땅 표시 방식 전환 (지도 더블클릭과 같음)';
+  b.onclick=()=>{MAPIND=!MAPIND;b.textContent=MAPIND?'🔲 개별 청크':'🧩 덩어리';const cv=B.querySelector('#bigmap');if(cv)drawBigMap(cv);mapInfo()};z.after(b)}}catch(e){}}}
+// ---------- land list: group the per-chunk cards ----------
+{const _rl=renderLands;renderLands=function(B,T){_rl.apply(this,arguments);try{if(LTAB!=='list'&&LTAB!=='mine')return;const cards=[...B.querySelectorAll('.card[data-go]')];if(cards.length<2)return;
+ const byK=new Map(cards.map(c=>[c.dataset.go,c]));const done=new Set();const[pc,pz]=PL.chunk();
+ for(const c of cards){const k=c.dataset.go;if(done.has(k))continue;const[cx,cz]=k.split(',').map(Number);const G=landGroup(cx,cz);if(!G)continue;const members=[...G].filter(x=>byK.has(x));members.forEach(x=>done.add(x));if(members.length<2)continue;
+  const E=estateInfo(G);const gid=E.ls.map(o=>o.k).sort()[0]+'|'+(E.ls[0]&&E.ls[0].l.owner);const open=LGOPEN.has(gid);
+  const near=members.map(x=>{const[a,b]=x.split(',').map(Number);return[x,Math.hypot(a-pc,b-pz)*CH]}).sort((a,b)=>a[1]-b[1])[0];
+  let extra='';if(LTAB==='mine'){SAVE.crew=SAVE.crew||{};const crews=members.filter(x=>SAVE.crew[x]).reduce((a,x)=>a+SAVE.crew[x].n,0);const cr=members.reduce((a,x)=>a+(((SAVE.crate||{})[x]||[]).length),0);extra=` · ⛏ 광부 ${crews}명${cr?` · 📦 ${cr}`:''}`}
+  const g=document.createElement('div');g.className='card';g.style.cssText='border:1px solid rgba(255,224,102,.45);flex-wrap:wrap';
+  g.innerHTML=`<div class="sw" style="background:linear-gradient(135deg,${E.provs.length?PROV[provinceIdx(E.ls[0].cx,E.ls[0].cz)].col:'#888'},#ffe06655)"></div><div style="flex:1;min-width:0"><b>🧩 ${esc(E.title)}</b><small>${G.size}청크 연결${LTAB==='list'?' · '+esc(E.owner||'?'):''} · ${E.provs.map(esc).join('·')} · ${(near[1]/1000).toFixed(1)} km</small><small style="display:block">🕳 갱도 ${E.adits}곳${extra}</small></div><div style="display:flex;flex-direction:column;gap:4px"><button class="sm pri" data-ggo>이동</button><button class="sm" data-gex>${open?'접기 ▲':`청크 ${members.length}개 ▼`}</button></div>`;
+  const box=document.createElement('div');box.style.cssText=`margin:-2px 0 8px 14px;padding-left:8px;border-left:2px solid rgba(255,224,102,.35);${open?'':'display:none'}`;
+  const first=byK.get(members.slice().sort((a,b)=>cards.indexOf(byK.get(a))-cards.indexOf(byK.get(b)))[0]);first.before(g);g.after(box);
+  for(const x of members.sort((a,b)=>cards.indexOf(byK.get(a))-cards.indexOf(byK.get(b))))box.appendChild(byK.get(x));
+  g.querySelector('[data-ggo]').onclick=e=>{e.stopPropagation();const nc=byK.get(near[0]);const bt=nc&&nc.querySelector('button.pri,button');if(bt)bt.click();else nc&&nc.click()};
+  g.querySelector('[data-gex]').onclick=e=>{e.stopPropagation();if(LGOPEN.has(gid))LGOPEN.delete(gid);else LGOPEN.add(gid);const o=LGOPEN.has(gid);box.style.display=o?'':'none';e.target.textContent=o?'접기 ▲':`청크 ${members.length}개 ▼`};
+  g.onclick=e=>{if(e.target.closest('button'))return;g.querySelector('[data-gex]').click()}}}catch(e){console.warn('land groups',e)}}}
+
+// ================= errors: never over the game — a tiny corner badge, details in 설정 → 오류 기록 =================
+window.__gameOn=0;setInterval(()=>{try{if(typeof STARTED!=='undefined'&&STARTED)window.__gameOn=1}catch(e){}},1000);
+// a stale loading-screen error banner from earlier in the session is cleared once the game runs
+setInterval(()=>{try{if(!window.__gameOn)return;const d=document.getElementById('loading');if(d&&/^오류: /.test(d.textContent||'')&&d.style.display!=='none'){d.style.display='none'}}catch(e){}},1500);
+let _errSeen=0;
+function errBadge(){let b=document.getElementById('errbadge');if(!b){b=document.createElement('div');b.id='errbadge';b.title='오류 기록 보기';
+  b.style.cssText='position:fixed;right:4px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:9998;font-size:9.5px;line-height:1;padding:3px 5px;border-radius:6px;background:rgba(30,12,14,.45);color:rgba(255,190,190,.75);cursor:pointer;display:none;user-select:none';
+  b.onclick=e=>{e.stopPropagation();_errSeen=ERRLOG.reduce((a,x)=>a+x.n,0);b.style.display='none';openPanel('sys');setTimeout(()=>{const h=[...document.querySelectorAll('#pbody h3')].find(x=>x.textContent.includes('오류 기록'));if(h)h.scrollIntoView({block:'start'})},60)};document.body.appendChild(b)}return b}
+{const _er=errRecord;errRecord=function(){const r=_er.apply(this,arguments);try{const n=ERRLOG.reduce((a,x)=>a+x.n,0)-_errSeen;const b=errBadge();if(n>0){b.textContent='⚠ '+n;b.style.display='block'}}catch(e){}return r}}
+// in the deep sea next to your bike, E gets on the bike instead of diving
+{const _ei=earthInteract;earthInteract=function(){if(!MOTO.riding&&typeof nearMoto==='function'&&nearMoto()&&typeof canDive==='function'&&canDive())return false;return _ei.apply(this,arguments)}}
+{const _ep=earthPrompt;earthPrompt=function(){if(!MOTO.riding&&typeof nearMoto==='function'&&nearMoto()&&typeof canDive==='function'&&canDive())return '';return _ep.apply(this,arguments)}}
+
+// ================= modals: always above panels (mobile panel shared z-index 9 and covered the buttons) and above the on-screen keyboard =================
+{const st=document.createElement('style');st.textContent=`#modal{z-index:14!important}#modal .box,#mbox{max-height:calc(var(--vvh,100dvh) - 20px)!important;overflow:auto;-webkit-overflow-scrolling:touch}`;document.head.appendChild(st)}
+function vvFit(){const vv=window.visualViewport;const M=document.getElementById('modal');if(!M)return;if(!vv){M.style.removeProperty('height');return}
+ document.documentElement.style.setProperty('--vvh',vv.height+'px');M.style.top=vv.offsetTop+'px';M.style.height=vv.height+'px';M.style.bottom='auto'}
+if(window.visualViewport){visualViewport.addEventListener('resize',vvFit);visualViewport.addEventListener('scroll',vvFit)}vvFit();
+// a focused text field in a modal scrolls itself (and the buttons right after it) into view when the keyboard opens
+document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#modal'))return;setTimeout(()=>{vvFit();const row=t.nextElementSibling||t;try{row.scrollIntoView({block:'center'})}catch(_){}},320)});
+// the new-species naming dialog: name field + buttons first, details below (small screens)
+{const _nm=novelRegisterModal;novelRegisterModal=function(g){_nm.apply(this,arguments);try{const b=$('#mbox');const inp=b.querySelector('#nvn');const row=b.querySelector('#nvok')&&b.querySelector('#nvok').parentElement;const h=b.querySelector('h3');
+ if(inp&&row&&h&&innerHeight<700){h.after(inp);inp.after(row);inp.style.marginTop='4px'}}catch(e){}}}
 
 
 </script>
