@@ -4116,9 +4116,10 @@ function achStats(){const st=SAVE.stat||{};const own=new Set(SAVE.inv.filter(g=>
 function achCheck(){SAVE.ach=SAVE.ach||[];const s=achStats();for(const[id,ko,f,rw]of ACH){if(SAVE.ach.includes(id)||!f(s))continue;SAVE.ach.push(id);if(rw)addMoney(rw);toast(`🏆 업적 달성: ${ko}${rw?` · 보상 ${fmtMoney(rw)}`:''}`,1);sfxSafe('cash')}}
 // ---------- weekly mineral show ----------
 const SHOW_T=[['green','녹색 광물',g=>colorWord(MINERALS[g.sp].colors[g.col]?.hex||'#fff').includes('녹')],['twin','쌍정 표본',g=>!!g.twin],['fluo','형광 광물',g=>!!g.fl],['big','대형 결정 (10 cm+)',g=>g.size>=100],['gem','보석 원석·연마석',g=>g.cut||g.cab||(MINERALS[g.sp].trans==='tr'&&MINERALS[g.sp].price>=40)],['matrix','모암 위 결정 군집',g=>g.mx>=0&&(g.n||1)>=3],['blue','청색 광물',g=>colorWord(MINERALS[g.sp].colors[g.col]?.hex||'#fff').includes('청')],['rare','희귀종 (산출 희소)',g=>(MINERALS[g.sp].rar||1)>=4]];
-function showWeek(){const w=Math.floor(Date.now()/EWEEK);const r=erng('show',w);return{w,t:SHOW_T[Math.floor(r()*SHOW_T.length)],end:(w+1)*EWEEK,rivals:Array.from({length:7},(_,i)=>({name:pick(r,BIDDERS),score:Math.round(55+r()*40)}))}}
+const SHOW_P=4*EDAY;// one show round every 4 days (was a week)
+function showWeek(){const w=Math.floor(Date.now()/SHOW_P)+100000;const r=erng('show',w);return{w,t:SHOW_T[Math.floor(r()*SHOW_T.length)],end:(w-100000+1)*SHOW_P,rivals:Array.from({length:7},(_,i)=>({name:pick(r,BIDDERS),score:Math.round(55+r()*40)}))}}
 function showScore(g,S){const fit=S.t[2](g)?1:0;const v=specimenValue({...g,ident:true},MKT.idx);const r=mulberry(hashStr(g.id)+S.w);return Math.round(Math.min(60,Math.log10(Math.max(1000,v))*9-18)+fit*30+(g.q||0.5)*10-(g.dmg||0)*30-dirtSum(g)*15+(r()-0.5)*12)}
-function enterShow(g){const S=showWeek();SAVE.show=SAVE.show||{};if(SAVE.show.w===S.w){toast('이번 주에는 이미 출품했습니다');return}const sc=showScore(g,S);const rank=1+S.rivals.filter(x=>x.score>sc).length;const prize=[0,25e6,10e6,4e6][rank]||0;
+function enterShow(g){const S=showWeek();SAVE.show=SAVE.show||{};if(SAVE.show.w===S.w){toast('이번 회차에는 이미 출품했습니다');return}const sc=showScore(g,S);const rank=1+S.rivals.filter(x=>x.score>sc).length;const prize=[0,25e6,10e6,4e6][rank]||0;
  SAVE.show={w:S.w,g:g.id,name:displayName(g),sc,rank};if(prize)addMoney(prize);SAVE.rep=(SAVE.rep||0)+(rank<=3?30-rank*6:4);if(rank===1){SAVE.stat=SAVE.stat||{};SAVE.stat.show1=1;SAVE.trophies=(SAVE.trophies||[]).concat(`${S.t[1]} 품평회 우승 (${new Date().toLocaleDateString()})`)}
  achCheck();saveGame();modal(`<h3 style="margin-top:0">🏅 품평회 결과 — ${esc(S.t[1])}</h3><p>${esc(displayName(g))}: <b>${sc}점</b> · <b>${rank}위</b> / ${S.rivals.length+1}명</p>${prize?`<p>상금 <b class="price">${fmtMoney(prize)}</b></p>`:'<p>입상하지 못했습니다. 다음 주를 노려보세요!</p>'}<p style="font-size:12px;color:var(--mut)">출품한 표본은 그대로 돌려받습니다.</p><button class="pri" id="sok">확인</button>`,b=>b.querySelector('#sok').onclick=()=>{closeModal();renderPanel()})}
 // ---------- meteor showers (some nights, 21–03 h game time) ----------
@@ -4148,7 +4149,7 @@ function renderEcon(B,T){T.textContent='경제 · 활동';const tabs=[['news','�
   for(const s of STOCKS){const p=stockPrice(s);const hld=(SAVE.stocks||{})[s.co]||{n:0,cost:0};const p1=stockPrice(s,Date.now()-EH);const ch=(p/p1-1)*100;tv+=p*hld.n;tc+=hld.cost;
    h+=`<div class="card" style="grid-template-columns:1fr auto"><div><b>${s.co}</b> <small style="color:var(--mut)">${GROUPS[s.sec].ko}</small><canvas data-spark="${STOCKS.indexOf(s)}" width="160" height="28" style="display:block;width:160px;height:28px;margin:3px 0"></canvas><small>보유 ${hld.n}주${hld.n?` · 평가 ${fmtMoney(p*hld.n)} (${((p*hld.n/hld.cost-1)*100).toFixed(1)}%)`:''}</small></div><div style="text-align:right"><div class="price">${fmtMoney(p)}</div><small style="color:${ch>=0?'var(--ok)':'var(--acc)'}">${ch>=0?'▲':'▼'}${Math.abs(ch).toFixed(2)}% (1h)</small><div class="row" style="justify-content:flex-end;margin-top:4px"><button class="sm pri" data-sd="${STOCKS.indexOf(s)}:b">매수</button><button class="sm" data-sd="${STOCKS.indexOf(s)}:s" ${hld.n?'':'disabled'}>매도</button></div></div></div>`}
   h+=`<p>평가액 합계 <b class="price">${fmtMoney(tv)}</b>${tc?` · 수익률 ${((tv/tc-1)*100).toFixed(1)}%`:''}</p>`}
- if(ETAB==='show'){const S=showWeek();const my=SAVE.show&&SAVE.show.w===S.w?SAVE.show:null;h+=`<h3>이번 주 품평회: ${esc(S.t[1])}</h3><p style="font-size:12.5px;color:var(--mut)">마감 ${new Date(S.end).toLocaleString()} · 주제 적합도, 표본 가치, 품질·보존 상태로 심사합니다. 1위 ${fmtMoney(25e6)} · 2위 ${fmtMoney(10e6)} · 3위 ${fmtMoney(4e6)}. 출품한 표본은 돌려받습니다.</p>`;
+ if(ETAB==='show'){const S=showWeek();const my=SAVE.show&&SAVE.show.w===S.w?SAVE.show:null;h+=`<h3>이번 회차 품평회 (4일마다): ${esc(S.t[1])}</h3><p style="font-size:12.5px;color:var(--mut)">마감 ${new Date(S.end).toLocaleString()} · 주제 적합도, 표본 가치, 품질·보존 상태로 심사합니다. 1위 ${fmtMoney(25e6)} · 2위 ${fmtMoney(10e6)} · 3위 ${fmtMoney(4e6)}. 출품한 표본은 돌려받습니다.</p>`;
   if(my)h+=`<p>출품작: <b>${esc(my.name)}</b> · ${my.sc}점 · <b>${my.rank}위</b></p>`;h+=`<h3>참가자</h3>`+S.rivals.map(x=>`<div style="font-size:12.5px">${esc(x.name)} · ${x.score}점</div>`).join('');
   if(!my)h+=`<h3>출품할 표본</h3>`+SAVE.inv.filter(g=>S.t[2](g)).slice(0,30).map(g=>`<div class="card"><div class="sw" style="${swatch(g)}"></div><div><b>${esc(g.name||displayName(g))}</b><small>${fmtSize(g.size)}</small></div><div><button class="sm pri" data-sh="${g.id}">출품</button></div></div>`).join('')+(SAVE.inv.some(g=>S.t[2](g))?'':'<p style="color:var(--mut)">주제에 맞는 표본이 없습니다.</p>')}
  if(ETAB==='ach'){
@@ -8484,6 +8485,22 @@ function seaTick(dt){const S=SUBM.site,sub=SUBM.sub;if(!sub)return;SUBM.t+=dt;co
 
 // sea specimens only — 심부 갱도 specimens also carry g.deep (their level), and must not get the sea multiplier
 function seaSpec(g){return !!(g&&(g.sea||(g.deep&&typeof g.from==='string'&&g.from.startsWith('심해'))))}
+// ---------- sonar: identify the samples around you (floating labels for ~9 s + a summary) ----------
+const SEA_KIND_KO={nod:'단괴',chim:'굴뚝',sulf:'황화물',crust:'각'};const SONL={list:[],t0:0};
+function seaPredict(t){if(t._pv)return t._pv;let g=null;try{g=seaLoot(t)}catch(e){}t._pv=g?{ko:MINERALS[g.sp].ko,jp:!!g.deepJP,val:specimenValue({...g,ident:true},MKT.idx)}:{ko:'?',jp:false,val:0};return t._pv}
+function sonLabel(txt,col){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.font='bold 40px sans-serif';const w=Math.min(500,x.measureText(txt).width+36);
+ x.fillStyle='rgba(4,20,34,.78)';x.beginPath();x.roundRect((512-w)/2,14,w,68,20);x.fill();x.strokeStyle=col;x.lineWidth=3;x.stroke();x.fillStyle=col;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,50);
+ const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false}));s.scale.set(3.2,0.6,1);s.renderOrder=30;return s}
+function sonClear(){for(const s of SONL.list){s.parent&&s.parent.remove(s);s.material.map.dispose();s.material.dispose()}SONL.list=[]}
+{const _ss=seaSonar;seaSonar=function(){_ss.apply(this,arguments);try{if(!SUBM.site||!SUBM.sub||!SUBM.scene)return;sonClear();const P=SUBM.sub.position;
+  const near=SUBM.site.targets.filter(t=>!t.taken&&t.p.distanceTo(P)<45).sort((a,b)=>a.p.distanceTo(P)-b.p.distanceTo(P));const cnt={};let jp=0;
+  near.forEach((t,i)=>{const v=seaPredict(t);const key=(v.jp?'💎 ':'')+v.ko;cnt[key]=(cnt[key]||0)+1;if(v.jp)jp++;
+   if(i<(LOWMEM?10:18)||v.jp){const s=sonLabel(`${v.jp?'💎 ':''}${v.ko} · ${SEA_KIND_KO[t.kind]||''}`,v.jp?'#ffd24a':'#7fe4ff');s.position.copy(t.p).add(new THREE.Vector3(0,1.1,0));SUBM.scene.add(s);SONL.list.push(s)}});
+  SONL.t0=performance.now();
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>`${k} ${n}`).join(', ');if(near.length)toast(`📡 주변 시료: ${top}${jp?` — 💎 대박 ${jp}곳!`:''}`,1)}catch(e){console.warn('sonar labels',e)}}}
+setInterval(()=>{if(!SONL.list.length)return;if(!SUBM.diving){sonClear();return}const a=(performance.now()-SONL.t0)/1000;if(a>9){sonClear();return}const o=a<7?1:1-(a-7)/2;for(const s of SONL.list){s.material.opacity=o;const d=s.position.distanceTo(camera.position);}},120);
+// a sample you take drops its label
+{const _st=seaTake;seaTake=function(t){const r=_st.apply(this,arguments);try{const s=SONL.list.find(s=>s.position.distanceTo(t.p)<1.3);if(s){s.parent&&s.parent.remove(s);SONL.list=SONL.list.filter(x=>x!==s)}}catch(e){}return r}}
 
 // ================= POLISH PASS: pyrite, thumbnails, alexandrite & new-content touch-ups =================
 // ---- pyrite (and its look-alikes): pale brass-yellow mirror metal, crisp studio reflections, occasional iridescent tarnish ----
@@ -8535,9 +8552,9 @@ function leafPatch(m,key){if(!m||m.userData._lf)return;m.userData._lf=1;const o=
 
 // 2) OPEN-PIT STAKES / SIGN — the ring of marker stakes was placed at one height (the pit centre's) so on slopes and around
 //    the dug pit they hung in the air or sank. Every free-standing part of the pit kit is now set onto the ground under it.
-function groundParts(g){if(!g)return;g.updateMatrixWorld(true);const gy=g.position.y;const v=new THREE.Vector3();
+function groundParts(g){if(!g)return;g.updateMatrixWorld(true);g.userData.gpts=[];const gy=g.position.y;const v=new THREE.Vector3();
  const sign=[];for(const c of g.children){if(!c.isMesh)continue;c.getWorldPosition(v);if(Math.abs(c.position.z-24.45)<0.2&&Math.abs(c.position.x)<1.5){sign.push(c);continue}
-  const h=heightAt(v.x,v.z)-gy;if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();const bot=c.geometry.boundingBox.min.y*c.scale.y;c.position.y=h-bot-0.18}
+  (g.userData.gpts=g.userData.gpts||[]).push([v.x,v.z]);const h=heightAt(v.x,v.z)-gy;if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();const bot=c.geometry.boundingBox.min.y*c.scale.y;c.position.y=h-bot-0.18}
  if(sign.length){const w=g.localToWorld(new THREE.Vector3(0,0,24.45));const h=heightAt(w.x,w.z)-gy;for(const c of sign)c.position.y+=h-0.12}}
 {const _bw=buildStructsWorld;buildStructsWorld=function(){const R=_bw.apply(this,arguments);try{if(WORLD.structs)for(const m of WORLD.structs.children)if(m.userData.struct==='openpit'&&!m.userData._gnd){m.userData._gnd=1;groundParts(m);mergeStatic(m)}}catch(e){console.warn('pit ground',e)}return R}}
 
@@ -8570,6 +8587,11 @@ function mergeStatic(root,minN=2){if(!root||root.userData._mg)return 0;root.user
 {const _sm=structMesh;structMesh=function(type){const g=_sm.apply(this,arguments);try{const ks=Object.keys(g.userData).filter(k=>k!=='struct');if(!ks.length&&type!=='openpit'&&!(STRUCT[type]&&STRUCT[type].road))mergeStatic(g)}catch(e){}return g}}
 // the market plaza, storage shed, jail and land extras are built once and never animated
 setInterval(()=>{if(!STARTED||typeof WORLD==='undefined')return;for(const k of['plaza','shed','jail'])if(WORLD[k]&&!WORLD[k].userData._mg)mergeStatic(WORLD[k]);if(PL&&PL.obj&&!PL.obj.userData._ss){PL.obj.userData._ss=1;smallShadowsOff(PL.obj,0.06)}},2500);
+
+// the pit floor keeps changing (digging, excavators, terraforming) — when the ground under the stakes moves, re-seat them
+function gptsSig(g){let s=0;for(const[x,z]of g.userData.gpts||[])s+=heightAt(x,z);return s}
+{const _gp=groundParts;groundParts=function(g){const r=_gp.apply(this,arguments);try{g.userData.gsig=gptsSig(g)}catch(e){}return r}}
+setInterval(()=>{try{if(MODE!=='world'||!WORLD.structs||PLACEW)return;for(const m of WORLD.structs.children){if(m.userData.struct!=='openpit'||!m.userData.gpts)continue;if(Math.abs(gptsSig(m)-(m.userData.gsig||0))>0.05*Math.max(1,m.userData.gpts.length/6)){buildStructsWorld();return}}}catch(e){}},2500);
 
 // ================= GEODES 2: knobbly nodules, real agate cut faces, crystal-lined cavities =================
 // Closed geodes are cauliflower-textured nodules (big knobs carrying smaller warts, a few pits) with dirt and iron
@@ -9545,6 +9567,24 @@ document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.closest||!t.c
 // the new-species naming dialog: name field + buttons first, details below (small screens)
 {const _nm=novelRegisterModal;novelRegisterModal=function(g){_nm.apply(this,arguments);try{const b=$('#mbox');const inp=b.querySelector('#nvn');const row=b.querySelector('#nvok')&&b.querySelector('#nvok').parentElement;const h=b.querySelector('h3');
  if(inp&&row&&h&&innerHeight<700){h.after(inp);inp.after(row);inp.style.marginTop='4px'}}catch(e){}}}
+
+// ================= 경매 슬롯 업그레이드: up to 8 auctions at once =================
+UPG.auc={ko:'경매 슬롯 확장',ic:'🔨',base:3e6,max:7,fx:l=>`동시 경매 ${1+l}건 (최대 8건)`};
+function aucSlots(){return 1+Math.min(7,upLv('auc'))}
+function aucList(){SAVE.aucs=SAVE.aucs||[];if(SAVE.auction){if(!SAVE.aucs.some(a=>a.g&&SAVE.auction.g&&a.g.id===SAVE.auction.g.id))SAVE.aucs.push(SAVE.auction);SAVE.auction=null}return SAVE.aucs}
+{const _sa=startAuction;startAuction=function(g){const L=aucList();if(L.length>=aucSlots()){toast(`동시 경매는 ${aucSlots()}건까지입니다 — 성장(J) → 장비에서 「경매 슬롯 확장」으로 늘리세요`);return}
+ if(L.some(a=>a.g&&a.g.id===g.id)){toast('이미 경매 중인 표본입니다');return}SAVE.auction=null;_sa.apply(this,arguments);if(SAVE.auction){L.push(SAVE.auction);SAVE.auction=null;saveGame();if(PANEL==='econ')renderPanel()}}}
+// a finishing auction leaves the list BEFORE it pays out / returns the specimen (no double settlement after a crash)
+{const _fa=finishAuction;finishAuction=function(){const A=SAVE.auction;if(A&&SAVE.aucs)SAVE.aucs=SAVE.aucs.filter(x=>x!==A);return _fa.apply(this,arguments)}}
+{const _at=auctionTick;auctionTick=function(){const L=aucList();if(!L.length)return;try{for(const A of [...L]){SAVE.auction=A;_at.apply(this,arguments)}}finally{SAVE.auction=null}}}
+{const _re=renderEcon;renderEcon=function(B,T){if(ETAB!=='auc')return _re.apply(this,arguments);const L=aucList();SAVE.auction=null;_re.apply(this,arguments);
+ try{const S=aucSlots(),full=L.length>=S;const head=document.createElement('div');
+  head.innerHTML=`<div class="p" style="padding:8px 10px;margin:6px 0;font-size:13px">🔨 진행 중인 경매 <b>${L.length}/${S}</b>${S<8?` <small style="color:var(--mut)">· 성장(J) → 장비 「경매 슬롯 확장」으로 최대 8건</small>`:''}</div>`+
+   L.map(A=>`<div class="p" style="padding:9px 10px;margin-bottom:6px"><div style="display:flex;gap:8px;align-items:center"><div class="sw" style="${swatch(A.g)};width:34px;height:34px;border-radius:8px;flex:none"></div><div style="flex:1;min-width:0"><b>${esc(displayName(A.g))}</b><div class="price" style="font-size:18px">${fmtMoney(A.price)}</div><small style="color:var(--mut)">${A.lead?`최고 응찰: ${esc(A.lead.name)}`:'응찰 대기 중…'} · 응찰자 ${A.bidders.length}명</small></div></div><div style="font-size:11.5px;line-height:1.5;margin-top:4px;color:var(--mut)">${A.log.slice(0,3).map(esc).join('<br>')}</div></div>`).join('')+
+   (full?`<p style="font-size:12.5px;color:var(--acc)">경매 슬롯이 모두 찼습니다. 진행 중인 경매가 끝나면 새로 출품할 수 있습니다.</p>`:'');
+  const tabs=B.querySelector('.tabs');if(tabs)tabs.after(head);else B.prepend(head);
+  if(full)B.querySelectorAll('[data-au]').forEach(b=>{b.disabled=true});
+  const busy=new Set(L.map(A=>A.g.id));B.querySelectorAll('[data-au]').forEach(b=>{if(busy.has(b.dataset.au))b.closest('.card').remove()})}catch(e){console.warn('auctions',e)}}}
 
 
 </script>
