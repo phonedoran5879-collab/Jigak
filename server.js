@@ -57,7 +57,8 @@ const gRestore=(c,snap,lent)=>{S.guilds=S.guilds||{};S.gmem=S.gmem||{};S.gdead=S
     const leader=members[snap.leader]?snap.leader:c.id;const perks={};for(const k of Object.keys(GPERKS))perks[k]=Math.max(0,Math.min(GPERKS[k].max,(snap.perks||{})[k]|0));
     g=S.guilds[snap.id]={id:snap.id,name,tag,leader,officers:(snap.officers||[]).filter(x=>members[x]&&x!==leader),members,apps:{},treasury:Math.max(0,Math.min(1e13,+snap.treasury||0)),xp:Math.max(0,Math.min(1e14,+snap.xp||0)),perks,open:!!snap.open,notice:String(snap.notice||'').slice(0,200),made:+snap.made||Date.now(),log:[],galTheme:clean(snap.galTheme)||undefined};
     for(const pid of Object.keys(members))if(!S.gmem[pid])S.gmem[pid]=g.id;gLog(g,'서버가 다시 시작되어 연합을 복구했습니다');save()}}
-  else if(g.members[c.id]&&!S.gmem[c.id])S.gmem[c.id]=g.id}
+  else if(g.members[c.id]&&!S.gmem[c.id])S.gmem[c.id]=g.id;
+  if(g&&snap.gal&&Array.isArray(snap.gal.furn)&&g.members[c.id]){const G=ggOf(g);if(!G.furn.length&&snap.gal.furn.length){G.furn=snap.gal.furn.slice(0,GG_MAXF).map(f=>({id:clean(f&&f.id)||('f'+Math.random().toString(36).slice(2,9)),t:clean(f&&f.t),p:ggPos(f&&f.p),ry:+(f&&f.ry)||0,by:clean(f&&f.by)||c.id,byName:clean(f&&f.byName)||c.name})).filter(f=>f.t);if(!g.galTheme&&snap.gal.theme)g.galTheme=clean(snap.gal.theme);gLog(g,'연합 전시장 가구를 복구했습니다');save()}}}
  const g=gMine(c.id);if(g&&Array.isArray(lent)&&lent.length){const G=ggOf(g);let n=0;for(const it of lent.slice(0,GG_MAXI)){if(!it||it.guild!==g.id||!it.gen||!it.gid)continue;const gid=clean(it.gid);if(G.items.some(i=>i.gid===gid)||G.items.length>=GG_MAXI)continue;if(JSON.stringify(it.gen).length>120000)continue;G.items.push({gid,p:ggPos(it.p),q:ggPos(it.q),gen:it.gen,by:c.id,byName:c.name,t:Date.now()});n++}if(n){save();ggCast(g)}}};
 // ---- 경도 대결 PvP: the server runs the match (both decks, the queues, whose turn, a 35 s pick clock) ----
 const CGI=new Map(),CGM=new Map(),CG_KS=['h','sg','ri','rar','size'];

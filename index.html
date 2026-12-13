@@ -4190,7 +4190,7 @@ function placerGrade(x,z){// trap sites: noise "paystreaks" + boulders just upst
 const LAYERS=[{k:'top',ko:'표층 모래',dig:0,mult:0.12,clay:0,peb:0.04},{k:'gravel',ko:'자갈층 (깊이 ~50 cm)',dig:3,mult:0.65,clay:0.02,peb:0.12},{k:'bed',ko:'기반암 틈 긁기 (깊이 ~1 m)',dig:7,mult:1.9,clay:0.06,peb:0.08}];
 function panSpot(){const p=PL.obj.position;const key=Math.floor(p.x/3)+','+Math.floor(p.z/3);SAVE.panSpots=SAVE.panSpots||{};let s=SAVE.panSpots[key];if(typeof s!=='object'||s===null)s=SAVE.panSpots[key]={used:+s||0,dug:0};return{key,s}}
 function openPan(){const{key,s}=panSpot();const[cx,cz]=PL.chunk();const info=chunks.get(chunkKey(cx,cz))?.info||chunkInfo(cx,cz);Object.assign(PAN,{on:true,stage:'dig',spot:key,S:s,info,parts:null});panUI()}
-function closePan(){PAN.on=false;$('#pan').style.display='none'}
+function closePan(){panHoldStop();PAN.on=false;$('#pan').style.display='none'}
 function spotHint(){const p=PL.obj.position;const g=placerGrade(p.x,p.z);const src=goldSource(...PL.chunk());const w=g*src;
  return w>2.2?'물살이 확 느려지는 자리입니다. 무거운 광물이 모였을 법해요.':w>1?'자갈이 굵고 흑사가 비칩니다. 나쁘지 않은 자리.':w>0.35?'평범한 강바닥입니다.':src<0.15?'상류에 금이 나올 만한 암석이 보이지 않습니다.':'물살이 빨라 가벼운 모래만 쌓이는 자리 같습니다.'}
 function panUI(){const el=$('#pan');el.style.display='block';const S=PAN.S;
@@ -4206,10 +4206,10 @@ function panButtons(){const B=$('#pbtns');if(!B)return;const st=PAN.stage;const 
   h+=`<button class="pri" id="pshake">흔들기</button><label style="flex:1;min-width:140px">기울기 <input type="range" id="ptilt" min="0" max="1" step="0.01" value="${PAN.tilt??0.3}" style="width:100%"></label><button id="pwash">기울여 씻기</button>`;if(light<45)h+=`<button class="pri" id="pfine">흑사 단계로 →</button>`}
  else if(st==='fine'){if(mag)h+=`<button id="pmag">자석으로 흑사 걷어내기 (${mag})</button>`;h+=`<button id="pswirl">물 돌려 펼치기</button><button class="pri" id="pdone">핀셋·스포이트로 수거</button>`}
  B.innerHTML=h;const q=s=>B.querySelector(s);
- if(q('#pshake')){const sh=q('#pshake');let hold=null;sh.onpointerdown=()=>{panShake();hold=setInterval(panShake,90)};sh.onpointerup=sh.onpointerleave=sh.onpointercancel=()=>clearInterval(hold)}
+ if(q('#pshake')){const sh=q('#pshake');sh.onpointerdown=e=>{e.preventDefault();panHoldStart(panShake,90)};sh.onpointerup=sh.onpointerleave=sh.onpointercancel=panHoldStop}
  if(q('#ptilt'))q('#ptilt').oninput=e=>PAN.tilt=+e.target.value;if(q('#pwash'))q('#pwash').onclick=()=>panWash(PAN.tilt??0.3);
  if(q('#pcls'))q('#pcls').onclick=()=>{for(const p of PAN.parts)if(p.kind==='peb'&&!p.lost){p.lost=true;if(p.au)p.au.forEach(f=>f.lost=true)}msg('굵은 자갈을 체로 걸러냈습니다. 이제 흔들기가 잘 먹힙니다.');sfx('splash');drawPan();panButtons()};
- if(q('#pclay')){const c=q('#pclay');let hold=null;const knead=()=>{let n=0;for(const p of PAN.parts)if(p.kind==='clay'&&!p.lost){p.hp-=1;if(p.hp<=0){p.lost=true;for(const f of p.trap){f.trapped=false;f.y=0.5}n++}break}if(n)msg('점토가 풀리면서 갇혀 있던 알갱이가 빠져나왔습니다.');drawPan();if(!PAN.parts.some(p=>p.kind==='clay'&&!p.lost)){clearInterval(hold);panButtons()}};c.onpointerdown=()=>{knead();hold=setInterval(knead,140)};c.onpointerup=c.onpointerleave=c.onpointercancel=()=>clearInterval(hold)}
+ if(q('#pclay')){const c=q('#pclay');let hold=null;const knead=()=>{let n=0;for(const p of PAN.parts)if(p.kind==='clay'&&!p.lost){p.hp-=1;if(p.hp<=0){p.lost=true;for(const f of p.trap){f.trapped=false;f.y=0.5}n++}break}if(n)msg('점토가 풀리면서 갇혀 있던 알갱이가 빠져나왔습니다.');drawPan();if(!PAN.parts.some(p=>p.kind==='clay'&&!p.lost)){clearInterval(hold);panButtons()}};c.onpointerdown=e=>{e.preventDefault();panHoldStart(knead,140);hold=PANHOLD.t};c.onpointerup=c.onpointerleave=c.onpointercancel=panHoldStop}
  if(q('#pfine'))q('#pfine').onclick=()=>{PAN.stage='fine';msg('흑사(자철석 등 무거운 검은 모래)만 남았습니다. 자석으로 걷어내고, 물을 살짝 돌려 금빛 알갱이를 찾으세요.');drawPan();panButtons()};
  if(q('#pmag'))q('#pmag').onclick=()=>{let n=0;for(const p of PAN.parts)if(p.kind==='mag'&&!p.lost){p.lost=true;n++}msg(`자석으로 흑사 ${n}알을 걷어냈습니다.`);PAN.magOut=(PAN.magOut||0)+n;drawPan();panButtons()};
  if(q('#pswirl'))q('#pswirl').onclick=()=>{for(const p of PAN.parts)if(!p.lost&&!p.trapped){p.x=clamp(p.x+(Math.random()-.5)*0.25,-0.48,0.48);if(p.kind==='q'&&Math.random()<0.5)p.lost=true}PAN.swirled=1;sfx('splash');msg('물을 돌려 남은 모래를 얇게 펼쳤습니다. 반짝이는 것이 보이나요?');drawPan()};
@@ -4231,7 +4231,7 @@ function scoopPan(L){const S=PAN.S;const info=PAN.info;const r=mulberry(hashStr(
   const f={kind:'au',mg:fm,sg:fm>=100?17:7+Math.min(8,Math.log10(fm+1)*4),col:'#e8b830',sz:fm>=100?2.6+Math.cbrt(fm/100):0.55+Math.cbrt(fm)*0.35};parts.push(f);const cl=parts.filter(p=>p.kind==='clay');if(cl.length&&r()<0.45){f.trapped=true;pick(r,cl).trap.push(f)}}
  parts.forEach(p=>{p.x=(r()-.5)*0.9;p.y=r();p.lost=false});
  Object.assign(PAN,{stage:'wash',parts,strat:0,tilt:0.3,layer:L.k,E,magOut:0,swirled:0});panUI();msg(`${L.ko}에서 한 접시 퍼담았습니다. 굵은 자갈과 점토를 먼저 처리하고, 충분히 흔든 뒤 조금씩 기울여 씻으세요.`);sfx('splash');drawPan()}
-function panShake(){const peb=PAN.parts.some(p=>p.kind==='peb'&&!p.lost);const k=peb?0.4:1;PAN.strat=Math.min(1,PAN.strat+0.035*k);
+function panShake(){if(!PAN.on||!PAN.parts){panHoldStop();return}const peb=PAN.parts.some(p=>p.kind==='peb'&&!p.lost);const k=peb?0.4:1;PAN.strat=Math.min(1,PAN.strat+0.035*k);
  for(const p of PAN.parts){if(p.lost||p.trapped||p.kind==='clay')continue;const tgt=clamp(1-(p.sg-2.45)/3.4,0.02,0.97)+(p.sz-1.5)*0.025;p.y=clamp(p.y+(tgt-p.y)*0.11*k+(Math.random()-.5)*0.06*(1-PAN.strat*0.75),0,1);p.x=clamp(p.x+(Math.random()-.5)*0.04,-0.48,0.48)}sfx('splash');drawPan()}
 function panWash(tilt){const thr=1-tilt*0.9;let lostL=0,lostAu=0,lostH=0;const sl=SAVE.tools.sluice?0.03:0;
  for(const p of PAN.parts){if(p.lost||p.trapped)continue;const resist=(p.sg-2.4)*0.055+sl;if(p.y>thr+resist*(1-tilt*0.55)){p.lost=true;if(p.kind==='au'){lostAu++;if(p.mg>=100)lostAu+=5}else if(p.kind==='h')lostH++;else if(p.kind==='clay')for(const f of p.trap)f.lost=true;else lostL++}}
@@ -4259,6 +4259,15 @@ function panHarvest(){const left=PAN.parts.filter(p=>!p.lost&&!p.trapped);const 
  msg('');PAN.stage='dig';panUI();
  toast(colours?`✨ 금 알갱이 ${colours}개${got?` · 사금 ${got.toFixed(1)} mg (≈${fmtMoney(val)})`:''}${out.length?' · '+out.map(g=>displayName(g)+' '+fmtSize(g.size)).join(', '):''}`:(out.length?`수확: ${out.map(g=>displayName(g)+' '+fmtSize(g.size)).join(', ')}`:'금빛은 보이지 않습니다. 흑사만 남았네요.'),1);if(nug.length)sfx('cash');saveGame()}
 function sellGoldDust(){const mg=SAVE.goldDust||0;if(mg<1){toast('팔 사금이 없습니다');return}const v=Math.round(mg/1000*METAL.Au.p*evMetal('Au')*0.92);addMoney(v);SAVE.goldDust=0;toast(`사금 ${mg.toFixed(1)} mg을 금은방에 팔았습니다: ${fmtMoney(v)} (수수료 8%)`,1);saveGame()}
+
+// press-and-hold buttons: ONE repeat timer for the whole pan. The buttons are re-rendered while you hold them, and
+// the old per-button timers were orphaned (never got a pointerup) — they piled up, shook faster and faster on their
+// own, and crashed once the pan closed.
+const PANHOLD={t:null};
+function panHoldStop(){if(PANHOLD.t){clearInterval(PANHOLD.t);PANHOLD.t=null}}
+function panHoldStart(fn,ms){panHoldStop();const run=()=>{try{if(!PAN.on||!PAN.parts){panHoldStop();return}fn()}catch(e){panHoldStop();console.warn('pan hold',e)}};run();PANHOLD.t=setInterval(run,ms)}
+addEventListener('pointerup',panHoldStop,true);addEventListener('pointercancel',panHoldStop,true);addEventListener('blur',panHoldStop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)panHoldStop()});
 
 // ================= MINERAL MARKET HALL (a separate space where players run their own stalls) =================
 const MH={scene:null,W:46,D:32,slots:[],stalls:[],queue:[],items:[],col:[],sig:''};
@@ -8926,7 +8935,8 @@ function ggSnap(g){if(!g||!g.id)return null;const members={};for(const x of g.me
  return{id:g.id,name:g.name,tag:g.tag,leader:g.leaderId,officers:g.officers||[],members,treasury:g.treasury||0,xp:g.xp||0,perks:g.perks||{},open:!!g.open,notice:g.notice||'',made:g.made||0}}
 function ggLentDel(id){if(SAVE&&SAVE.ggLent)SAVE.ggLent=SAVE.ggLent.filter(x=>x.gid!==id)}
 {const _tn=tradeNetMsg;tradeNetMsg=function(m){if(m&&SAVE){
-  if(m.t==='gInfo'&&m.g&&m.g.id)SAVE.gSnap=ggSnap(m.g);
+  if(m.t==='gInfo'&&m.g&&m.g.id){const keep=SAVE.gSnap&&SAVE.gSnap.id===m.g.id?SAVE.gSnap.gal:null;SAVE.gSnap=ggSnap(m.g);if(keep)SAVE.gSnap.gal=keep}
+  if((m.t==='ggal'&&m.member&&m.data)||(m.t==='ggalUpd'&&m.data&&GAL.guild&&GAL.guild.member)){const gid=m.gid;if(SAVE.gSnap&&(!gid||SAVE.gSnap.id===gid)){const d=ggNorm(m.data);SAVE.gSnap.gal={furn:d.furn.slice(0,90).map(f=>({id:f.id,t:f.t,p:f.p,ry:f.ry||0,by:f.by,byName:f.byName})),theme:d.theme}}}
   if(m.t==='gRes'&&m.ok&&m.act==='leave'){SAVE.gSnap=null}
   if(m.t==='ggalBack'&&m.gen)ggLentDel(m.gen.id)}
  return _tn(m)}}
