@@ -9704,12 +9704,13 @@ async function sbLogin(){// Google refuses to show its sign-in page inside an if
 async function sbLogout(){if(STARTED){if(!confirm('로그아웃할까요? 지금까지의 진행은 클라우드에 먼저 저장됩니다.'))return;await sbPush(true)}try{await SB.cl.auth.signOut()}catch(e){}SB.sess=null;SB.base=0;sbSet('로그아웃했습니다 (이 기기의 세이브는 그대로 남아 있습니다)');if(STARTED)location.reload()}
 // ---------- pull / push ----------
 async function sbFetchRow(cols){const{data,error}=await SB.cl.from('saves').select(cols).eq('user_id',sbUid()).maybeSingle();if(error)throw error;return data}
-async function sbPull(){if(!sbUid())return;SB.pulling=(async()=>{try{sbSet('☁ 클라우드 세이브 확인 중…');const row=await sbFetchRow('data,saved_at,name');const local=loadSave();const lt=(local&&local.savedAt)||0;
-  if(row&&row.data&&(+row.saved_at||0)>lt+500){await importCode(row.data);SB.base=+row.saved_at||0;const sv=loadSave();if(sv){$('#tname').value=sv.name;$('#tseed').value=sv.seed;$('#tstart').textContent='이어하기'}
+async function sbPull(){if(!sbUid()||STARTED||SB.pulled)return SB.pulling;if(SB.pulling)return SB.pulling;SB.pulling=(async()=>{try{sbSet('☁ 클라우드 세이브 확인 중…');const row=await sbFetchRow('data,saved_at,name');const local=loadSave();const lt=(local&&local.savedAt)||0;
+  if(row&&row.data&&(+row.saved_at||0)>lt+500){if(STARTED)return;// never swap the save under a running game
+   await importCode(row.data);SB.base=+row.saved_at||0;const sv=loadSave();if(sv){$('#tname').value=sv.name;$('#tseed').value=sv.seed;$('#tstart').textContent='이어하기'}
    sbSet(`☁ 클라우드 세이브를 불러왔습니다 — ${esc(row.name||'탐사자')} (${new Date(+row.saved_at).toLocaleString()})`)}
   else if(local){SB.base=row?(+row.saved_at||0):0;SB.needPush=true;sbSet(row?'☁ 이 기기의 세이브가 더 최신입니다 — 시작하면 클라우드에 올립니다':'☁ 이 기기의 세이브를 계정에 연결합니다 — 시작하면 클라우드에 올립니다')}
   else{SB.base=row?(+row.saved_at||0):0;sbSet('☁ 새 계정 — 시작하면 진행이 계정에 저장됩니다');SB.needPush=true}}
- catch(e){console.warn('sb pull',e);sbSet('☁ 클라우드 세이브를 불러오지 못했습니다: '+(e.message||e)+' (이 기기 세이브로 진행)')}finally{SB.pulling=null}})();return SB.pulling}
+ catch(e){console.warn('sb pull',e);sbSet('☁ 클라우드 세이브를 불러오지 못했습니다: '+(e.message||e)+' (이 기기 세이브로 진행)')}finally{SB.pulled=true;SB.pulling=null}})();return SB.pulling}
 async function sbPush(force){if(!sbUid()||!STARTED||!SAVE||SB.busy||SB.conflict)return;if(!force&&SAVE.savedAt===SB.lastSaved)return;SB.busy=true;
  try{const row=await sbFetchRow('saved_at,device');if(row&&(+row.saved_at||0)>SB.base+500&&row.device!==sbDevice()){SB.conflict=true;sbSet('⚠ 다른 기기에서 더 최근에 저장했습니다 — 새로고침하면 그 세이브를 불러옵니다');toast('⚠ 다른 기기에서 이 계정으로 더 최근에 플레이했습니다. 덮어쓰지 않도록 클라우드 저장을 멈췄습니다 — 새로고침하면 최신 세이브를 불러옵니다.',1);return}
   const code=await exportCode();const at=SAVE.savedAt||Date.now();
@@ -9748,6 +9749,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&STARTED&&s
  B.prepend(d);const n=d.querySelector('#sbnow');if(n)n.onclick=async()=>{await sbPush(true);renderPanel()};const o=d.querySelector('#sbo2');if(o)o.onclick=sbLogout}catch(e){}}}
 // the privacy/terms links only work on the game server — hide them in the preview
 setTimeout(()=>{try{if(!netAvailable()){const l=document.getElementById('tlegal');if(l)l.style.display='none'}}catch(e){}},300);
+// ---------- one playing tab per browser: two tabs writing the same save erase each other's catches ----------
+const TABL={id:'t'+Math.random().toString(36).slice(2,9),blocked:false,shown:false};
+function tabRead(){try{return JSON.parse(localStorage.getItem('jigak_tab')||'null')}catch(e){return null}}
+function tabClaim(){try{localStorage.setItem('jigak_tab',JSON.stringify({id:TABL.id,t:Date.now()}))}catch(e){}TABL.blocked=false}
+function tabBlockUI(){if(TABL.shown)return;TABL.shown=true;modal(`<h3 style="margin-top:0">⚠ 다른 탭에서 게임이 실행 중</h3><p>같은 브라우저의 다른 탭(또는 창)에서 이 게임을 하고 있습니다. 두 탭이 동시에 저장하면 서로의 진행(캔 표본 등)을 덮어써서 사라집니다.</p><p style="font-size:12.5px;color:var(--mut)">이 탭은 지금 <b>저장하지 않는 상태</b>입니다.</p><div class="row"><button class="pri" id="tbme">이 탭에서 계속하기</button><button id="tbno">이 탭 닫기</button></div>`,b=>{
+ b.querySelector('#tbme').onclick=()=>{TABL.shown=false;closeModal();tabClaim();location.reload()};b.querySelector('#tbno').onclick=()=>{TABL.shown=false;closeModal();try{window.close()}catch(e){}toast('이 탭은 저장하지 않습니다 — 닫아 주세요')}})}
+setInterval(()=>{if(!STARTED)return;const o=tabRead();if(!o||o.id===TABL.id||Date.now()-o.t>6000){if(!TABL.blocked)tabClaim();else return}else{if(!TABL.blocked){TABL.blocked=true;tabBlockUI()}}},2000);
+{const _ps=persistSave;persistSave=function(){if(TABL.blocked)return;return _ps.apply(this,arguments)}}
+{const _sp=sbPush;sbPush=function(){if(TABL.blocked)return;return _sp.apply(this,arguments)}}
+// starting the game claims the tab (if another tab is live, warn instead)
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#tstart');if(!t)return;const o=tabRead();if(o&&o.id!==TABL.id&&Date.now()-o.t<6000){TABL.blocked=true;setTimeout(tabBlockUI,1500)}else tabClaim()},true);
 
 
 </script>
