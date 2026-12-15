@@ -9694,7 +9694,13 @@ async function sbSendCode(mail){mail=String(mail||'').trim();if(!/^[^@\s]+@[^@\s
 async function sbVerify(code){code=String(code||'').replace(/\s/g,'');if(code.length<6){sbSet('메일로 받은 코드를 입력하세요');return}
  try{sbSet('확인 중…');const{data,error}=await SB.cl.auth.verifyOtp({email:SB.otpMail,token:code,type:'email'});if(error)throw error;SB.sess=data.session;SB.otpMail='';sbSet('');if(!STARTED)await sbPull();sbUI()}
  catch(e){sbSet('코드가 맞지 않거나 만료되었습니다 — 다시 확인하세요')}}
-async function sbLogin(){try{sbSet('구글 로그인 창으로 이동합니다…');const{error}=await SB.cl.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(error)throw error}catch(e){sbSet('로그인 실패: '+(e.message||e))}}
+function sbInFrame(){try{return window.top!==window.self}catch(e){return true}}
+async function sbLogin(){// Google refuses to show its sign-in page inside an iframe (403) — open the game on its own tab and sign in there
+ if(sbInFrame()){const n=[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const w=window.open(location.origin+location.pathname+'?login=google&relay='+n,'jigak_login','popup,width=520,height=680');
+  if(!w){sbSet('팝업이 막혔습니다 — 브라우저에서 팝업을 허용하거나 「새 창에서 열기」로 게임을 연 뒤 로그인하세요');return}
+  sbSet('🔑 팝업 창에서 구글 로그인을 진행하세요… (끝나면 자동으로 이 화면에 로그인됩니다)');sbRelayWait(n);return}
+ try{sbSet('구글 로그인 창으로 이동합니다…');const{error}=await SB.cl.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(error)throw error}catch(e){sbSet('로그인 실패: '+(e.message||e))}}
 async function sbLogout(){if(STARTED){if(!confirm('로그아웃할까요? 지금까지의 진행은 클라우드에 먼저 저장됩니다.'))return;await sbPush(true)}try{await SB.cl.auth.signOut()}catch(e){}SB.sess=null;SB.base=0;sbSet('로그아웃했습니다 (이 기기의 세이브는 그대로 남아 있습니다)');if(STARTED)location.reload()}
 // ---------- pull / push ----------
 async function sbFetchRow(cols){const{data,error}=await SB.cl.from('saves').select(cols).eq('user_id',sbUid()).maybeSingle();if(error)throw error;return data}
@@ -9711,12 +9717,23 @@ async function sbPush(force){if(!sbUid()||!STARTED||!SAVE||SB.busy||SB.conflict)
   SB.base=at;SB.lastSaved=SAVE.savedAt;SB.lastPush=Date.now();SB.needPush=false;sbSet('☁ 클라우드에 저장됨 · '+new Date().toLocaleTimeString())}
  catch(e){console.warn('sb push',e);sbSet('☁ 클라우드 저장 실패 — 잠시 후 다시 시도합니다 ('+(e.message||e)+')')}finally{SB.busy=false}}
 function sbDevice(){let d=null;try{d=localStorage.getItem('jigak_dev')}catch(e){}if(!d){d='d'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('jigak_dev',d)}catch(e){}}return d}
+// ---------- login relay for an embedded (iframe) game ----------
+async function sbRelayWait(n){const t0=Date.now();while(Date.now()-t0<180000&&!sbUid()){await new Promise(r=>setTimeout(r,1500));
+  try{const r=await fetch('/relay?n='+n,{cache:'no-store'});const o=await r.json();if(o.rt){const{data,error}=await SB.cl.auth.refreshSession({refresh_token:o.rt});if(error)throw error;SB.sess=data.session;sbSet('');if(!STARTED)await sbPull();else{sbUI();sbPush(true)}sbUI();return}}catch(e){sbSet('로그인 전달 실패: '+(e.message||e));return}}
+ if(!sbUid())sbSet('로그인 시간이 지났습니다 — 다시 시도하세요')}
+async function sbRelayGive(){let n=null;try{n=localStorage.getItem('jigak_relay')}catch(e){}if(!n||!SB.sess)return false;try{localStorage.removeItem('jigak_relay')}catch(e){}
+ const rt=SB.sess.refresh_token;try{SB.cl.auth.stopAutoRefresh()}catch(e){}
+ // hand the session over: this popup forgets it locally (without revoking it on the server) so only the game keeps refreshing it
+ try{for(const k of Object.keys(localStorage))if(/^sb-.*-auth-token/.test(k))localStorage.removeItem(k)}catch(e){}
+ try{await fetch('/relay?n='+n,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rt})})}catch(e){}
+ document.body.innerHTML='<div style="font:16px system-ui;color:#eee;background:#14171c;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px">✅ 로그인 완료!<br><br>이 창은 닫아도 됩니다 — 원래 게임 화면에 자동으로 로그인됩니다.</div>';setTimeout(()=>{try{window.close()}catch(e){}},1200);return true}
 // ---------- boot ----------
 (async function sbInit(){if(!sbOn())return;sbUI();try{const mod=await import(SB_CDN);SB.cl=mod.createClient(window.SUPA.url,window.SUPA.anon,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
   const{data}=await SB.cl.auth.getSession();SB.sess=data.session;SB.cl.auth.onAuthStateChange((ev,s)=>{const had=sbUid();SB.sess=s;if(!had&&sbUid()&&!STARTED)sbPull();sbUI()});
   // tidy the ?code=… left in the address bar by the Google redirect
   try{if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname)}catch(e){}
-  sbUI();if(sbUid()&&!STARTED)await sbPull()}catch(e){console.warn('supabase',e);SB.cl=null;const b=document.getElementById('sbbox');if(b)b.innerHTML='<small style="color:var(--mut)">구글 로그인을 불러오지 못했습니다 (로그인 없이 플레이 가능)</small>'}})();
+  sbUI();if(sbUid()&&!sbInFrame()){let rl=null;try{rl=localStorage.getItem('jigak_relay')}catch(_){}if(rl){await sbRelayGive();return}}if(sbUid()&&!STARTED)await sbPull();else if(!sbUid()&&/[?&]login=google/.test(location.search)&&!sbInFrame()){const rn=(location.search.match(/[?&]relay=([a-f0-9]{32,64})/)||[])[1];if(rn){try{localStorage.setItem('jigak_relay',rn)}catch(_){}}try{history.replaceState(null,'',location.pathname)}catch(_){}sbLogin()}
+  if(sbUid()&&!sbInFrame()&&await sbRelayGive())return;}catch(e){console.warn('supabase',e);SB.cl=null;const b=document.getElementById('sbbox');if(b)b.innerHTML='<small style="color:var(--mut)">구글 로그인을 불러오지 못했습니다 (로그인 없이 플레이 가능)</small>'}})();
 // starting waits for the cloud check
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#tstart');if(t&&SB.pulling){e.preventDefault();e.stopImmediatePropagation();SB.pulling.then(()=>t.click())}},true);
 // the game server learns who you are (a character linked to a Google account only opens with that account)

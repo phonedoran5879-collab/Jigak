@@ -24,3 +24,10 @@ create table if not exists public.world (
   updated_at timestamptz default now()
 );
 alter table public.world enable row level security;   -- 정책 없음 = 일반 사용자 접근 불가
+
+-- 3) 권한 (새 Supabase 프로젝트는 표 권한을 명시해야 할 수 있음 — 다시 실행해도 안전)
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update on public.saves to authenticated;
+grant all on public.saves to service_role;
+grant all on public.world to service_role;
+notify pgrst, 'reload schema';

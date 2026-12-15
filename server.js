@@ -34,11 +34,17 @@ const PRIVACY=legal('개인정보처리방침',`<p>「지각 · 광물 표본 �
 <h2>4. 삭제 요청</h2><p>계정과 세이브 삭제를 원하면 ${POLICY_MAIL?`<a href="mailto:${POLICY_MAIL}">${POLICY_MAIL}</a>로`:'운영자에게'} 요청하세요. 지체 없이 삭제합니다.</p>
 <h2>5. 변경</h2><p>이 방침이 바뀌면 이 페이지에 게시합니다.</p>`);
 const TERMS=legal('이용약관',`<p>게임은 무료로 제공되는 개인 제작 게임입니다. 게임 속 재화·표본은 현실의 가치가 없으며 현금으로 거래할 수 없습니다.</p><p>다른 이용자를 괴롭히거나 서버를 방해하는 행위, 버그를 악용하는 행위는 금지되며 운영자가 제재할 수 있습니다.</p><p>서비스는 예고 없이 변경·중단될 수 있으며, 데이터 손실에 대해 책임지지 않습니다.</p>`);
+const RELAY=new Map();setInterval(()=>{const now=Date.now();for(const[k,v]of RELAY)if(now-v.t>180000)RELAY.delete(k)},30000);
 const GSV_META=process.env.GOOGLE_SITE_VERIFICATION||'';// Search Console "HTML 태그" 방식의 content 값
 const GSV_FILE=(process.env.GOOGLE_SITE_FILE||'').trim();// Search Console "HTML 파일" 방식의 파일 이름 (google1234abcd.html)
 const srv=http.createServer((req,res)=>{if(req.url==='/healthz'){res.end('ok');return}
  const u=req.url.split('?')[0];if(u==='/privacy'||u==='/privacy.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(PRIVACY);return}
  if(u==='/terms'||u==='/terms.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(TERMS);return}
+ // login relay: a game embedded in another site (iframe) signs in through a popup; the popup drops the refresh
+ // token here under a random one-time code and the embedded game picks it up (each code: single use, 3 minutes)
+ if(u==='/relay'){res.setHeader('Cache-Control','no-store');const n=(new URL(req.url,'http://x')).searchParams.get('n')||'';if(!/^[a-f0-9]{32,64}$/.test(n)){res.writeHead(400);res.end('{}');return}
+  if(req.method==='POST'){let b='';req.on('data',d=>{b+=d;if(b.length>8000)req.destroy()});req.on('end',()=>{try{const o=JSON.parse(b);if(typeof o.rt!=='string'||o.rt.length>4000)throw 0;RELAY.set(n,{rt:o.rt,t:Date.now()});res.writeHead(200,{'Content-Type':'application/json'});res.end('{"ok":1}')}catch(e){res.writeHead(400);res.end('{}')}});return}
+  const r=RELAY.get(n);if(r&&Date.now()-r.t<180000){RELAY.delete(n);res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({rt:r.rt}))}else{res.writeHead(200,{'Content-Type':'application/json'});res.end('{}')}return}
  if(GSV_FILE&&u==='/'+GSV_FILE){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('google-site-verification: '+GSV_FILE);return}if(req.url==='/'||req.url.startsWith('/index.html')||req.url.startsWith('/?')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(page());return}const nm=path.join(__dirname,decodeURIComponent(req.url.split('?')[0]));if(req.url.startsWith('/node_modules/three/')&&nm.startsWith(path.join(__dirname,'node_modules'))&&fs.existsSync(nm)){res.writeHead(200,{'Content-Type':'text/javascript'});res.end(fs.readFileSync(nm));return}res.writeHead(404);res.end()});
 const wss=new WebSocketServer({server:srv,path:'/ws',maxPayload:8*1024*1024});
 const clients=new Map();// ws -> {id,name}
