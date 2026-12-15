@@ -134,6 +134,7 @@ body[data-mode=sea] #tbtn,body[data-mode=sea] #bar,body[data-mode=view] #tbtn,bo
  <div class="row"><button class="pri" id="tstart" style="flex:1">탐사 시작</button><button id="tfs">전체화면</button></div>
  <div class="row" style="margin-top:10px"><input id="tcodein" maxlength="9" placeholder="8자리 백업 코드" style="flex:1;text-transform:uppercase;letter-spacing:.1em"><button id="tcode">코드로 불러오기</button><button id="timport" class="sm">긴 백업 문자열</button></div>
  <p id="tnet" style="margin:12px 0 0;font-size:12.5px"></p>
+ <p id="tlegal" style="margin:10px 0 0;font-size:11.5px;opacity:.75"><a href="/privacy" target="_blank" style="color:inherit">개인정보처리방침</a> · <a href="/terms" target="_blank" style="color:inherit">이용약관</a></p>
 </div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>window.addEventListener('error',e=>{const d=document.getElementById('loading');if(d&&getComputedStyle(d).display!=='none'&&!window.__gameOn){d.style.display='block';d.style.color='#f88';d.textContent='오류: '+(e.message||e)+' @'+(e.lineno||'')}console.error(e.message,e.lineno)});</script>
@@ -9661,6 +9662,75 @@ function boomBtn(){let b=document.getElementById('boombtn');if(!b){b=document.cr
   b.style.cssText='position:fixed;right:12px;top:calc(46% + env(safe-area-inset-top));z-index:6;display:none;padding:8px 10px;border-radius:12px;background:rgba(120,30,10,.85);border:1px solid rgba(255,170,90,.5);color:#fff;font-size:13px';
   b.onclick=e=>{e.stopPropagation();boomPlant()};document.body.appendChild(b)}return b}
 setInterval(()=>{try{const b=boomBtn();const S=SAVE&&SAVE.boom;const n=S?(S.dyn||0)+(S.c4||0):0;const on=STARTED&&MODE==='mine'&&n>0&&!document.body.classList.contains('pnl');b.style.display=on?'block':'none';if(on){const k=boomPick();const t=`💥 ${BOOMS[k].ic}×${S[k]}${(('ontouchstart' in window)?'':' (T)')}`;if(b.textContent!==t)b.textContent=t}}catch(e){}},400);
+
+// ================= 계정 로그인 (이메일 인증 코드 / 선택: Google) + 클라우드 세이브 (Supabase) =================
+// Only when the page is served by the game server with Supabase configured (window.SUPA). In the artifact preview
+// nothing here shows. The save itself is the same compressed code as the backup code (exportCode / importCode),
+// kept in the `saves` table — one row per Google account, readable/writable only by that account (row-level security).
+const SB={cl:null,sess:null,state:'',base:0,pulling:null,busy:false,lastPush:0,conflict:false};
+const SB_CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+function sbOn(){return !!(window.SUPA&&window.SUPA.url&&window.SUPA.anon)}
+function sbUid(){return SB.sess&&SB.sess.user&&SB.sess.user.id}
+function sbEmail(){return SB.sess&&SB.sess.user&&(SB.sess.user.email||SB.sess.user.user_metadata&&SB.sess.user.user_metadata.email)||''}
+function sbSet(st){SB.state=st;sbUI()}
+// ---------- title screen ----------
+function sbUI(){if(!sbOn())return;let box=document.getElementById('sbbox');const anchor=document.getElementById('tstart');if(!anchor)return;
+ if(!box){box=document.createElement('div');box.id='sbbox';box.style.cssText='margin-top:10px;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);font-size:13px';anchor.parentElement.after(box)}
+ if(!SB.cl){box.innerHTML='<small style="color:var(--mut)">로그인 모듈 불러오는 중…</small>';return}
+ if(!SB.sess){const G=window.SUPA&&window.SUPA.google;
+  box.innerHTML=`<b style="font-size:13px">☁ 계정으로 저장 (선택)</b><small style="display:block;margin:2px 0 6px;color:var(--mut)">로그인하면 세이브가 계정에 저장되어 어느 기기에서든 이어서 할 수 있습니다. 로그인 없이도 플레이 가능.</small>
+  ${SB.otpMail?`<div style="font-size:12.5px;margin-bottom:5px">📧 <b>${esc(SB.otpMail)}</b>로 메일을 보냈습니다. 메일 속 <b>6자리 코드</b>를 넣거나, 메일의 링크를 이 기기에서 누르세요.</div><div style="display:flex;gap:6px"><input id="sbcode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="인증 코드" style="flex:1;min-width:0;letter-spacing:3px;text-align:center"><button id="sbver" class="pri">확인</button></div><small style="display:block;margin-top:5px"><a href="#" id="sbre" style="color:var(--mut)">다른 이메일 / 다시 보내기</a></small>`
+   :`<div style="display:flex;gap:6px"><input id="sbmail" type="email" autocomplete="email" placeholder="이메일 주소" style="flex:1;min-width:0"><button id="sbsend" class="pri">코드 받기</button></div>`}
+  ${G?`<button id="sbin" style="width:100%;margin-top:6px;background:#fff;color:#222;font-weight:600">Google로 로그인</button>`:''}${SB.state?`<small style="display:block;margin-top:5px;color:var(--acc)">${esc(SB.state)}</small>`:''}`;
+  const q=x=>box.querySelector(x);if(q('#sbin'))q('#sbin').onclick=sbLogin;
+  if(q('#sbsend')){const go=()=>sbSendCode(q('#sbmail').value);q('#sbsend').onclick=go;q('#sbmail').onkeydown=e=>{if(e.key==='Enter')go()}}
+  if(q('#sbver')){const go=()=>sbVerify(q('#sbcode').value);q('#sbver').onclick=go;q('#sbcode').onkeydown=e=>{if(e.key==='Enter')go()};q('#sbre').onclick=e=>{e.preventDefault();SB.otpMail='';SB.state='';sbUI()}}
+  return}
+ box.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">✅ <b>${esc(sbEmail())}</b></span><button class="sm" id="sbout">로그아웃</button></div><small style="display:block;margin-top:4px;color:${SB.conflict?'var(--acc)':'var(--mut)'}">${esc(SB.state||'☁ 클라우드 세이브 연결됨')}</small>`;
+ box.querySelector('#sbout').onclick=sbLogout}
+async function sbSendCode(mail){mail=String(mail||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){sbSet('이메일 주소를 확인하세요');return}
+ try{sbSet('메일 보내는 중…');const{error}=await SB.cl.auth.signInWithOtp({email:mail,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});if(error)throw error;SB.otpMail=mail;sbSet('')}
+ catch(e){sbSet('메일을 보내지 못했습니다: '+(/rate|limit/i.test(e.message||'')?'잠시 후 다시 시도하세요 (메일 발송 횟수 제한)':(e.message||e)))}}
+async function sbVerify(code){code=String(code||'').replace(/\s/g,'');if(code.length<6){sbSet('메일로 받은 코드를 입력하세요');return}
+ try{sbSet('확인 중…');const{data,error}=await SB.cl.auth.verifyOtp({email:SB.otpMail,token:code,type:'email'});if(error)throw error;SB.sess=data.session;SB.otpMail='';sbSet('');if(!STARTED)await sbPull();sbUI()}
+ catch(e){sbSet('코드가 맞지 않거나 만료되었습니다 — 다시 확인하세요')}}
+async function sbLogin(){try{sbSet('구글 로그인 창으로 이동합니다…');const{error}=await SB.cl.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(error)throw error}catch(e){sbSet('로그인 실패: '+(e.message||e))}}
+async function sbLogout(){if(STARTED){if(!confirm('로그아웃할까요? 지금까지의 진행은 클라우드에 먼저 저장됩니다.'))return;await sbPush(true)}try{await SB.cl.auth.signOut()}catch(e){}SB.sess=null;SB.base=0;sbSet('로그아웃했습니다 (이 기기의 세이브는 그대로 남아 있습니다)');if(STARTED)location.reload()}
+// ---------- pull / push ----------
+async function sbFetchRow(cols){const{data,error}=await SB.cl.from('saves').select(cols).eq('user_id',sbUid()).maybeSingle();if(error)throw error;return data}
+async function sbPull(){if(!sbUid())return;SB.pulling=(async()=>{try{sbSet('☁ 클라우드 세이브 확인 중…');const row=await sbFetchRow('data,saved_at,name');const local=loadSave();const lt=(local&&local.savedAt)||0;
+  if(row&&row.data&&(+row.saved_at||0)>lt+500){await importCode(row.data);SB.base=+row.saved_at||0;const sv=loadSave();if(sv){$('#tname').value=sv.name;$('#tseed').value=sv.seed;$('#tstart').textContent='이어하기'}
+   sbSet(`☁ 클라우드 세이브를 불러왔습니다 — ${esc(row.name||'탐사자')} (${new Date(+row.saved_at).toLocaleString()})`)}
+  else if(local){SB.base=row?(+row.saved_at||0):0;SB.needPush=true;sbSet(row?'☁ 이 기기의 세이브가 더 최신입니다 — 시작하면 클라우드에 올립니다':'☁ 이 기기의 세이브를 계정에 연결합니다 — 시작하면 클라우드에 올립니다')}
+  else{SB.base=row?(+row.saved_at||0):0;sbSet('☁ 새 계정 — 시작하면 진행이 계정에 저장됩니다');SB.needPush=true}}
+ catch(e){console.warn('sb pull',e);sbSet('☁ 클라우드 세이브를 불러오지 못했습니다: '+(e.message||e)+' (이 기기 세이브로 진행)')}finally{SB.pulling=null}})();return SB.pulling}
+async function sbPush(force){if(!sbUid()||!STARTED||!SAVE||SB.busy||SB.conflict)return;if(!force&&SAVE.savedAt===SB.lastSaved)return;SB.busy=true;
+ try{const row=await sbFetchRow('saved_at,device');if(row&&(+row.saved_at||0)>SB.base+500&&row.device!==sbDevice()){SB.conflict=true;sbSet('⚠ 다른 기기에서 더 최근에 저장했습니다 — 새로고침하면 그 세이브를 불러옵니다');toast('⚠ 다른 기기에서 이 계정으로 더 최근에 플레이했습니다. 덮어쓰지 않도록 클라우드 저장을 멈췄습니다 — 새로고침하면 최신 세이브를 불러옵니다.',1);return}
+  const code=await exportCode();const at=SAVE.savedAt||Date.now();
+  const{error}=await SB.cl.from('saves').upsert({user_id:sbUid(),data:code,saved_at:at,name:SAVE.name,device:sbDevice(),updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;
+  SB.base=at;SB.lastSaved=SAVE.savedAt;SB.lastPush=Date.now();SB.needPush=false;sbSet('☁ 클라우드에 저장됨 · '+new Date().toLocaleTimeString())}
+ catch(e){console.warn('sb push',e);sbSet('☁ 클라우드 저장 실패 — 잠시 후 다시 시도합니다 ('+(e.message||e)+')')}finally{SB.busy=false}}
+function sbDevice(){let d=null;try{d=localStorage.getItem('jigak_dev')}catch(e){}if(!d){d='d'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('jigak_dev',d)}catch(e){}}return d}
+// ---------- boot ----------
+(async function sbInit(){if(!sbOn())return;sbUI();try{const mod=await import(SB_CDN);SB.cl=mod.createClient(window.SUPA.url,window.SUPA.anon,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+  const{data}=await SB.cl.auth.getSession();SB.sess=data.session;SB.cl.auth.onAuthStateChange((ev,s)=>{const had=sbUid();SB.sess=s;if(!had&&sbUid()&&!STARTED)sbPull();sbUI()});
+  // tidy the ?code=… left in the address bar by the Google redirect
+  try{if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname)}catch(e){}
+  sbUI();if(sbUid()&&!STARTED)await sbPull()}catch(e){console.warn('supabase',e);SB.cl=null;const b=document.getElementById('sbbox');if(b)b.innerHTML='<small style="color:var(--mut)">구글 로그인을 불러오지 못했습니다 (로그인 없이 플레이 가능)</small>'}})();
+// starting waits for the cloud check
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#tstart');if(t&&SB.pulling){e.preventDefault();e.stopImmediatePropagation();SB.pulling.then(()=>t.click())}},true);
+// the game server learns who you are (a character linked to a Google account only opens with that account)
+{const _ns=NET.send;NET.send=function(o){if(o&&o.t==='hello'&&SB.sess&&SB.sess.access_token)o.tok=SB.sess.access_token;return _ns.apply(this,arguments)}}
+{const _tn=tradeNetMsg;tradeNetMsg=function(m){if(m&&m.t==='authFail'){modal(`<h3 style="margin-top:0">🔒 온라인 접속 불가</h3><p>${esc(m.msg||'')}</p><p style="font-size:12.5px;color:var(--mut)">이 기기에서는 오프라인으로 계속할 수 있습니다. 타이틀 화면에서 그 계정으로 로그인하면 온라인으로 이어집니다.</p><div class="row"><button class="pri" onclick="closeModal()">확인</button></div>`);return true}return _tn.apply(this,arguments)}}
+// keep the cloud copy fresh
+setInterval(()=>{if(STARTED&&sbUid()&&(SB.needPush||Date.now()-SB.lastPush>45000))sbPush(SB.needPush)},5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&STARTED&&sbUid())sbPush(false)});
+// in-game: 설정 shows the account line
+{const _rs=renderSys;renderSys=function(B,T){_rs.apply(this,arguments);try{if(!sbOn())return;const d=document.createElement('div');d.className='p';d.style.cssText='padding:8px 10px;margin:8px 0';
+ d.innerHTML=sbUid()?`<b>☁ 계정</b> ${esc(sbEmail())}<br><small style="color:var(--mut)">${esc(SB.state||'')}</small><div class="row" style="margin-top:6px;gap:6px"><button class="sm pri" id="sbnow">지금 클라우드 저장</button><button class="sm" id="sbo2">로그아웃</button></div>`:`<b>☁ 계정</b> <small style="color:var(--mut)">로그인하지 않음 — 타이틀 화면에서 로그인하면 세이브가 계정에 저장됩니다</small>`;
+ B.prepend(d);const n=d.querySelector('#sbnow');if(n)n.onclick=async()=>{await sbPush(true);renderPanel()};const o=d.querySelector('#sbo2');if(o)o.onclick=sbLogout}catch(e){}}}
+// the privacy/terms links only work on the game server — hide them in the preview
+setTimeout(()=>{try{if(!netAvailable()){const l=document.getElementById('tlegal');if(l)l.style.display='none'}}catch(e){}},300);
 
 
 </script>

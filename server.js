@@ -2,13 +2,44 @@
 // 실행: npm install && npm start   (PORT 환경변수 자동 사용)
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');const {WebSocketServer}=require('ws');
 const PORT=process.env.PORT||10000;const SEED=process.env.WORLD_SEED||'지각-온라인';const DATA=process.env.DATA_FILE||path.join(__dirname,'data.json');
-let S={prices:{},hist:{},ore:{},lands:{},listings:[],galleries:{},credits:{},names:{},records:{},jail:{},pending:{}};let BOOT_FRESH=true;
+var S={prices:{},hist:{},ore:{},lands:{},listings:[],galleries:{},credits:{},names:{},records:{},jail:{},pending:{}};let BOOT_FRESH=true;
 try{S=Object.assign(S,JSON.parse(fs.readFileSync(DATA,'utf8')));BOOT_FRESH=false}catch(e){}
 for(const k of['records','jail','pending'])S[k]=S[k]||{};if(!S.epoch)S.epoch='E'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const save=()=>{try{fs.writeFileSync(DATA,JSON.stringify(S))}catch(e){console.error('save',e.message)}};setInterval(save,10000);
-process.on('SIGINT',()=>{save();process.exit(0)});
-const page=()=>fs.readFileSync(path.join(__dirname,'index.html'),'utf8').replace('<meta name="geo-server" content="0">','<meta name="geo-server" content="1">');
-const srv=http.createServer((req,res)=>{if(req.url==='/healthz'){res.end('ok');return}if(req.url==='/'||req.url.startsWith('/index.html')||req.url.startsWith('/?')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(page());return}const nm=path.join(__dirname,decodeURIComponent(req.url.split('?')[0]));if(req.url.startsWith('/node_modules/three/')&&nm.startsWith(path.join(__dirname,'node_modules'))&&fs.existsSync(nm)){res.writeHead(200,{'Content-Type':'text/javascript'});res.end(fs.readFileSync(nm));return}res.writeHead(404);res.end()});
+let save=()=>{S.savedAt=Date.now();try{fs.writeFileSync(DATA,JSON.stringify(S))}catch(e){console.error('save',e.message)}};setInterval(save,10000);
+// ---- Supabase (optional): Google login check + the world state kept in a database, so a Render restart loses nothing ----
+const zlib=require('zlib');
+const SB_URL=(process.env.SUPABASE_URL||'').replace(/\/+$/,''),SB_ANON=process.env.SUPABASE_ANON_KEY||'',SB_SVC=process.env.SUPABASE_SERVICE_KEY||'';
+const SB_ON=!!(SB_URL&&SB_ANON),SB_DB=!!(SB_URL&&SB_SVC);let sbDirty=false,sbBusy=false,sbLast=0;
+const sbHead=()=>({apikey:SB_SVC,Authorization:'Bearer '+SB_SVC,'Content-Type':'application/json'});
+async function sbLoadWorld(){if(!SB_DB)return null;const r=await fetch(SB_URL+'/rest/v1/world?id=eq.main&select=data',{headers:sbHead()});if(!r.ok)throw new Error('world load '+r.status+' '+(await r.text()).slice(0,200));const a=await r.json();if(!a.length||!a[0].data)return null;
+ return JSON.parse(zlib.gunzipSync(Buffer.from(a[0].data,'base64')).toString('utf8'))}
+async function sbSaveWorld(){if(!SB_DB||sbBusy)return;sbBusy=true;sbDirty=false;try{const data=zlib.gzipSync(JSON.stringify(S)).toString('base64');
+  const r=await fetch(SB_URL+'/rest/v1/world?on_conflict=id',{method:'POST',headers:Object.assign(sbHead(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({id:'main',data,updated_at:new Date().toISOString()})});
+  if(!r.ok){sbDirty=true;console.error('world save',r.status,(await r.text()).slice(0,200))}else sbLast=Date.now()}catch(e){sbDirty=true;console.error('world save',e.message)}finally{sbBusy=false}}
+{const _sv=save;save=()=>{_sv();sbDirty=true}}
+setInterval(()=>{sbDirty=true},60000);setInterval(()=>{if(sbDirty&&Date.now()-sbLast>25000)sbSaveWorld()},5000);
+// Google login (via Supabase Auth): token -> user id, cached a few minutes
+const sbTok=new Map();
+async function sbUser(tok){if(!SB_ON||!tok)return null;const h=sbTok.get(tok);if(h&&h.t>Date.now())return h.u;try{const r=await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_ANON,Authorization:'Bearer '+tok}});if(!r.ok)return null;const u=await r.json();const v=u&&u.id?{id:u.id,email:u.email||''}:null;sbTok.set(tok,{u:v,t:Date.now()+5*60e3});if(sbTok.size>500)sbTok.clear();return v}catch(e){return null}}
+const quit=async code=>{save();if(SB_DB){try{await Promise.race([sbSaveWorld(),new Promise(r=>setTimeout(r,8000))])}catch(e){}}process.exit(code)};
+process.on('SIGINT',()=>quit(0));
+const page=()=>{let h=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').replace('<meta name="geo-server" content="0">','<meta name="geo-server" content="1">');if(GSV_META)h=h.replace('</head>','<meta name="google-site-verification" content="'+GSV_META.replace(/[^\w\-]/g,'')+'"></head>');if(SB_ON)h=h.replace('</head>','<script>window.SUPA='+JSON.stringify({url:SB_URL,anon:SB_ANON,google:process.env.SUPABASE_GOOGLE==='1'})+'</script></head>');return h};
+// ---- public pages Google asks for (OAuth consent screen): privacy policy, terms, and site-ownership verification ----
+const POLICY_MAIL=process.env.CONTACT_EMAIL||'';
+const legal=(title,body)=>`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · 지각</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 18px;line-height:1.7;color:#222}h1{font-size:22px}h2{font-size:16px;margin-top:22px}a{color:#2a6}</style></head><body><h1>${title}</h1>${body}<p style="margin-top:28px"><a href="/">← 게임으로</a> · <a href="/privacy">개인정보처리방침</a> · <a href="/terms">이용약관</a></p></body></html>`;
+const PRIVACY=legal('개인정보처리방침',`<p>「지각 · 광물 표본 시뮬레이터」(이하 "게임")는 아래와 같이 최소한의 정보만 처리합니다.</p>
+<h2>1. 수집하는 정보</h2><p>계정 로그인(구글 또는 이메일)을 선택한 경우: 계정 식별자, 이메일 주소. 게임 진행 데이터(세이브, 닉네임, 보유 표본·재화, 온라인 기록). 로그인하지 않으면 세이브는 이용자의 브라우저에만 저장됩니다.</p>
+<h2>2. 이용 목적</h2><p>여러 기기에서 같은 세이브를 이어서 하기, 온라인 기능(랭킹·거래·연합·토지) 제공, 캐릭터 도용 방지. 광고·마케팅·제3자 판매에 사용하지 않습니다.</p>
+<h2>3. 보관 및 처리</h2><p>데이터는 Supabase(데이터베이스·인증)와 Render(게임 서버)에 저장·처리됩니다. 구글 로그인 시 구글로부터 받는 정보는 기본 프로필(이메일·식별자)뿐입니다.</p>
+<h2>4. 삭제 요청</h2><p>계정과 세이브 삭제를 원하면 ${POLICY_MAIL?`<a href="mailto:${POLICY_MAIL}">${POLICY_MAIL}</a>로`:'운영자에게'} 요청하세요. 지체 없이 삭제합니다.</p>
+<h2>5. 변경</h2><p>이 방침이 바뀌면 이 페이지에 게시합니다.</p>`);
+const TERMS=legal('이용약관',`<p>게임은 무료로 제공되는 개인 제작 게임입니다. 게임 속 재화·표본은 현실의 가치가 없으며 현금으로 거래할 수 없습니다.</p><p>다른 이용자를 괴롭히거나 서버를 방해하는 행위, 버그를 악용하는 행위는 금지되며 운영자가 제재할 수 있습니다.</p><p>서비스는 예고 없이 변경·중단될 수 있으며, 데이터 손실에 대해 책임지지 않습니다.</p>`);
+const GSV_META=process.env.GOOGLE_SITE_VERIFICATION||'';// Search Console "HTML 태그" 방식의 content 값
+const GSV_FILE=(process.env.GOOGLE_SITE_FILE||'').trim();// Search Console "HTML 파일" 방식의 파일 이름 (google1234abcd.html)
+const srv=http.createServer((req,res)=>{if(req.url==='/healthz'){res.end('ok');return}
+ const u=req.url.split('?')[0];if(u==='/privacy'||u==='/privacy.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(PRIVACY);return}
+ if(u==='/terms'||u==='/terms.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(TERMS);return}
+ if(GSV_FILE&&u==='/'+GSV_FILE){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('google-site-verification: '+GSV_FILE);return}if(req.url==='/'||req.url.startsWith('/index.html')||req.url.startsWith('/?')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(page());return}const nm=path.join(__dirname,decodeURIComponent(req.url.split('?')[0]));if(req.url.startsWith('/node_modules/three/')&&nm.startsWith(path.join(__dirname,'node_modules'))&&fs.existsSync(nm)){res.writeHead(200,{'Content-Type':'text/javascript'});res.end(fs.readFileSync(nm));return}res.writeHead(404);res.end()});
 const wss=new WebSocketServer({server:srv,path:'/ws',maxPayload:8*1024*1024});
 const clients=new Map();// ws -> {id,name}
 const send=(ws,o)=>{if(ws.readyState===1)ws.send(JSON.stringify(o))};
@@ -98,7 +129,7 @@ const penalize=(pid,msg)=>{const ws=byId(pid);if(ws)send(ws,msg);else(S.pending[
 const landsOut=()=>all({t:'lands',lands:S.lands});let _lt=0;const landsSoon=()=>{const n=Date.now();if(n-_lt>8000){_lt=n;landsOut()}};
 const repCool=new Map();const CHK=64;
 wss.on('connection',ws=>{clients.set(ws,{});
- ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch(e){return}const c=clients.get(ws);
+ ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch(e){return}if(m&&m.t==='hello'&&ws._helloOK!==String(raw)){authHello(ws,m,String(raw));return}const c=clients.get(ws);
   if(m.t==='bkput'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8||typeof m.data!=='string'||m.data.length>6e6)return send(ws,{t:'bk',ok:false,msg:'invalid'});S.backups=S.backups||{};S.backups[code]={t:Date.now(),data:m.data};send(ws,{t:'bk',ok:true});save();return}
   if(m.t==='bkget'){const code=String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const b=(S.backups||{})[code];send(ws,b?{t:'bk',ok:true,data:b.data}:{t:'bk',ok:false,msg:'해당 코드의 저장 기록이 없습니다'});return}
   if(m.t==='hello'){c.id=clean(m.pid)||('p'+Math.random().toString(36).slice(2));c.name=clean(m.name)||'탐사자';S.names[c.id]=c.name;if(m.gallery)S.galleries[c.id]={name:c.name,data:m.gallery};
@@ -289,5 +320,12 @@ wss.on('connection',ws=>{clients.set(ws,{});
  ws.on('close',()=>{const c=clients.get(ws);clients.delete(ws);if(c&&c.id){for(const M of[...CGM.values()])if(M.a===c.id||M.b===c.id)cgEnd(M,M.a===c.id?'b':'a','disconnect');for(const I of[...CGI.values()])if(I.a===c.id||I.b===c.id){CGI.delete(I.id);cgTo(I.a===c.id?I.b:I.a,I.a===c.id?{t:'cgInvGone',id:I.id}:{t:'cgDecl',id:I.id,why:'상대가 접속을 끊었습니다',stake:I.stake})}}if(c&&c.id){all({t:'leave',id:c.id});all({t:'players',list:playersList()})}})});
 // market: mean reversion + noise, broadcast every 20 s
 setInterval(()=>{const ch={};for(const k in S.prices){let v=S.prices[k];v+=(1-v)*0.012+(Math.random()-.5)*0.01*v;S.prices[k]=+Math.max(0.25,Math.min(6,v)).toFixed(4);ch[k]=S.prices[k];const h=S.hist[k]=S.hist[k]||[];h.push(S.prices[k]);if(h.length>60)h.shift()}for(const k in S.ore){S.ore[k]=+(S.ore[k]+(1-S.ore[k])*0.02).toFixed(4)}all({t:'prices',prices:ch,ore:S.ore})},20000);
-srv.listen(PORT,()=>console.log('지각 서버 실행 중 :'+PORT+' seed='+SEED));
-process.on('SIGTERM',()=>{save();process.exit(0)});
+// a character linked to a Google account can only be played by that account
+async function authHello(ws,m,raw){const pid=clean(m.pid);S.pidAuth=S.pidAuth||{};const bound=pid&&S.pidAuth[pid];let u=null;if(m.tok)u=await sbUser(String(m.tok));
+ if(bound&&(!u||u.id!==bound)){send(ws,{t:'authFail',msg:u?'이 캐릭터는 다른 계정에 연결되어 있습니다.':'이 캐릭터는 계정에 연결되어 있습니다 — 그 계정으로 로그인해야 온라인에 접속할 수 있습니다.'});setTimeout(()=>{try{ws.close()}catch(e){}},300);return}
+ if(u&&pid&&!bound){S.pidAuth[pid]=u.id;save()}ws._uid=u?u.id:null;ws._helloOK=raw;ws.emit('message',Buffer.from(raw))}
+// boot: pull the world from Supabase first (when configured), then open the doors
+(async()=>{if(SB_DB){try{const w=await Promise.race([sbLoadWorld(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),15000))]);
+  if(w&&(BOOT_FRESH||(w.savedAt||0)>(S.savedAt||0))){for(const k of Object.keys(S))if(!(k in w))delete S[k];Object.assign(S,w);for(const k of['records','jail','pending'])S[k]=S[k]||{};BOOT_FRESH=false;SNAP.fresh=false;console.log('world restored from Supabase')}else console.log('Supabase world: '+(w?'local copy is newer':'empty'))}catch(e){console.error('Supabase load failed:',e.message)}}
+ srv.listen(PORT,()=>console.log('지각 서버 실행 중 :'+PORT+' seed='+SEED+(SB_ON?' · 계정 로그인 사용':'')+(SB_DB?' · Supabase 저장 사용':'')))})();
+process.on('SIGTERM',()=>quit(0));
