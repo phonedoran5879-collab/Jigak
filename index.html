@@ -3348,7 +3348,7 @@ function setMode(m){const prev=MODE;MODE=m;document.body.dataset.mode=m;const fi
  if(m==='view'){renderPass.scene=VW.scene;renderPass.camera=VW.cam}buildBar()}
 // ---------- toolbar ----------
 const TOOLDEF=[['hand','줍기','<path d="M7 11V6a1.5 1.5 0 013 0v5m0-6a1.5 1.5 0 013 0v6m0-5a1.5 1.5 0 013 0v7a6 6 0 01-6 6h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.5-1.5L7 14"/>'],['hammer','망치','<path d="M14 4l6 6-3 3-6-6zM12 8L3 17l3 3 9-9"/>'],['pan','패닝','<ellipse cx="12" cy="13" rx="9" ry="4"/><path d="M3 13c0 4 4 6 9 6s9-2 9-6"/>'],['detector','탐지기','<circle cx="7" cy="18" r="4"/><path d="M10 15L20 4"/>'],['uv','UV램프','<rect x="4" y="9" width="12" height="6" rx="1"/><path d="M16 10l4-2v8l-4-2"/>'],['axe','도끼','<path d="M14 3l7 7-4 2-5-5zM12 7L3 20"/>'],['pick','곡괭이','<path d="M4 8c4-4 12-4 16 0M12 6v15"/>'],['shovel','삽','<path d="M12 3v11M9 14h6l-1 6a2 2 0 01-4 0z"/>'],['build','건설','<path d="M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5"/>'],['cart','광차','<path d="M4 8h16l-2 8H6z"/><circle cx="8" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/>']];
-function buildBar(){const b=$('#bar');b.innerHTML=TOOLDEF.filter(([k])=>SAVE&&(SAVE.tools[k]||k==='cart')).map(([k,n,svg],i)=>`<div class="t ${PL.tool===k?'on':''}" data-k="${k}"><i>${i+1}</i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${svg}</svg>${n}</div>`).join('');b.querySelectorAll('.t').forEach(t=>t.onclick=()=>selectTool(t.dataset.k))}
+function buildBar(){const b=$('#bar');b.innerHTML=TOOLDEF.filter(([k])=>SAVE&&k!=='cart'&&SAVE.tools[k]).map(([k,n,svg],i)=>`<div class="t ${PL.tool===k?'on':''}" data-k="${k}"><i>${i+1}</i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${svg}</svg>${n}</div>`).join('');b.querySelectorAll('.t').forEach(t=>t.onclick=()=>selectTool(t.dataset.k))}
 function selectTool(k){PL.tool=k;const h=PL.obj.userData.handR;h.clear();if(k!=='hand'&&k!=='cart')h.add(toolMesh(k));buildBar();if(k==='uv'&&!WORLD.night&&MODE==='world')toast('형광은 어두울 때 보입니다. 밤(약 19시~5시)에 사용하세요.');if(k==='build'){if(MODE==='mine')toast('건설: Q로 자재 변경 (지보·레일·등·광차·트레이), 좌클릭 설치');else openPanel('build')}if(k==='axe')toast('나무 옆에서 좌클릭을 길게 눌러 벱니다')}
 // ---------- HUD ----------
 function updHUD(){if(!SAVE)return;$('#money').textContent=fmtMoney(SAVE.money);if(MODE==='mine'){const kg=PL.sack.reduce((a,g)=>a+(g.kg||specimenMass(g)/1000),0);{const L=MINE.land&&landOf(...MINE.land.split(',').map(Number));var _an=MINE.ill?((myIllegal(L)||{}).aname||'무단 갱도'):((L&&L.adit&&L.adit.name)||'갱도')}$('#loc').textContent=`${_an} · 깊이 ${Math.max(0,MY-6-Math.floor(PL.obj.position.y))} m · 자루 ${kg.toFixed(1)}/${sackCap()} kg`;$('#own').textContent='E: 광차 적재/탑승 · 입구로 나가면 자루가 창고로';return}
@@ -3541,7 +3541,7 @@ onKey=e=>{if(!STARTED)return;const c=e.code;
  if(c==='Escape'){if($('#modal').style.display==='flex')return closeModal();if(PAN.on)return closePan();if(PANEL)return closePanel();if(MODE==='view')return closeViewer();if(GAL.placing){cancelPlace();return}if(GAL.inspect){endInspect();return}if(MODE==='gal'&&GAL.sel){selectGal(null);return}}
  if(MODE==='view')return;
  if(c==='KeyF'&&(MODE==='world'||MODE==='mine')){flashToggle();return}const map={KeyI:'inv',KeyL:'lab',KeyK:'mkt',KeyM:'map',KeyB:'shop',KeyJ:'grow',KeyH:'trade'};if(map[c]){PANEL===map[c]?closePanel():openPanel(map[c]);return}if(c==='KeyG'){if(MODE==='gal')exitGallery();else if(MODE==='world')enterGallery();return}
- if(/^Digit[1-8]$/.test(c)){const L=TOOLDEF.filter(([k])=>SAVE.tools[k]||k==='cart');const t=L[+c.slice(5)-1];if(t)selectTool(t[0]);return}
+ if(/^Digit[1-8]$/.test(c)){const L=TOOLDEF.filter(([k])=>k!=='cart'&&SAVE.tools[k]);const t=L[+c.slice(5)-1];if(t)selectTool(t[0]);return}
  if(c==='KeyE'){if(MODE==='world')worldInteract();else if(MODE==='mine')mineInteract();else if(MODE==='mkt')mktInteract();return}
  if(c==='KeyQ'&&PL.carry&&(MODE==='world'||MODE==='mine')){const g=PL.carry;setCarry(null);dropSpecimen(g);toast('표본을 내려놓았습니다 (E로 다시 들기)');return}
   if(c==='KeyQ'&&MODE==='world'&&PL.tool==='shovel'&&!PL.carry){const ks=Object.keys(SHOVEL_MODES);SHOVEL.mode=ks[(ks.indexOf(SHOVEL.mode)+1)%ks.length];toast('삽 모드: '+SHOVEL_MODES[SHOVEL.mode]);return}
@@ -3955,7 +3955,8 @@ function syncLandStructs(k){if(!NET.on)return;const[cx,cz]=k.split(',').map(Numb
 const _crewMine=new Map();
 function crewReq(k){const L=landOf(...k.split(',').map(Number));const ms=SAVE.mines[k];const bunks=(SAVE.structs||[]).filter(s=>s.k===k&&s.type==='bunk').length;
  return{own:isOwner(L),adit:!!(L&&L.adit),cart:!!(ms&&ms.cart),bunks,cap:bunks*2}}
-function crewProduce(k,n){const[cx,cz]=k.split(',').map(Number);const info=chunkInfo(cx,cz);let m=_crewMine.get(k);if(!m){m=new Mine(k,info);const sv=SAVE.mines[k];if(sv&&!sv.vt)m.regenLegacy();_crewMine.set(k,m)}const r=mulberry(Date.now()%1e9);
+let _crewSeq=0;// every shift gets its own random stream (catch-up shifts processed in the same millisecond used to repeat the same specimens)
+function crewProduce(k,n){const[cx,cz]=k.split(',').map(Number);const info=chunkInfo(cx,cz);let m=_crewMine.get(k);if(!m){m=new Mine(k,info);const sv=SAVE.mines[k];if(sv&&!sv.vt)m.regenLegacy();_crewMine.set(k,m)}const r=mulberry(((Date.now()%1e9)^(Math.random()*4294967295)^hashStr(k+':'+(++_crewSeq)))>>>0);
  const crate=SAVE.crate[k]=SAVE.crate[k]||[];let ns=0,kg=0;const veins=m.veins||[];
  const mul=crewMul(k);for(let w=0;w<n;w++){const cnt=Math.round((1+Math.floor(r()*3))*mul);for(let j=0;j<cnt;j++){let g=null;if(veins.length&&r()<0.8){const v=pick(r,veins);const mm=MINERALS[pick(r,v.mins)];if(mm)g=genSpecimen({r,prov:info.p,T:info.T,P:info.P,el:info.el,depth:12+r()*14,method:'mine',loc:k,env:v.env,force:mm,sig:v.sigs&&v.sigs[mm.id],sigP:0.9})}
    else g=genSpecimen({r,prov:info.p,T:info.T,P:info.P,el:info.el,depth:10,method:'mine',loc:k,env:pick(r,[...info.p.envs])});if(g){g.id=uid();g.t=Date.now();g.crew=1;crate.push(g);ns++}}
@@ -9760,6 +9761,51 @@ setInterval(()=>{if(!STARTED)return;const o=tabRead();if(!o||o.id===TABL.id||Dat
 {const _sp=sbPush;sbPush=function(){if(TABL.blocked)return;return _sp.apply(this,arguments)}}
 // starting the game claims the tab (if another tab is live, warn instead)
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#tstart');if(!t)return;const o=tabRead();if(o&&o.id!==TABL.id&&Date.now()-o.t<6000){TABL.blocked=true;setTimeout(tabBlockUI,1500)}else tabClaim()},true);
+
+// ================= UI: GUI scale + touch layout (no more buttons stacked on top of each other) =================
+// GUI 비율: every HUD/panel element (everything on the page except the 3D canvas) is zoomed by OPT.uis.
+function uiScale(){const v=+((typeof OPT!=='undefined'&&OPT&&OPT.uis)||1);return Math.min(1.5,Math.max(0.6,v||1))}
+function uiApply(){const z=uiScale();const cv=(typeof renderer!=='undefined'&&renderer&&renderer.domElement)||null;
+ for(const el of document.body.children){if(el.tagName==='SCRIPT'||el.tagName==='STYLE')continue;if(cv&&(el===cv||el.contains(cv))){el.style.zoom='';continue}if(el.id==='loading')continue;el.style.zoom=z===1?'':String(z)}
+ uiRail()}
+// new floating elements (toasts, buttons made later) pick the zoom up too
+new MutationObserver(ms=>{if(uiScale()===1)return;for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&n.parentElement===document.body&&n.tagName!=='SCRIPT'&&n.tagName!=='STYLE'&&n.tagName!=='CANVAS'&&n.id!=='loading')n.style.zoom=String(uiScale())}).observe(document.body,{childList:true});
+// ---------- touch rail: the small round buttons line up in a column left of E/달리기/점프/사용 ----------
+const RAIL_IDS=['flashbtn','shlbtn','rmbtn','boombtn'];
+function uiRail(){const tb=document.getElementById('tbtn');const touch=tb&&getComputedStyle(tb).display!=='none';const z=uiScale();
+ if(!touch){for(const id of RAIL_IDS){const b=document.getElementById(id);if(b&&b.dataset.rail){const o=JSON.parse(b.dataset.orig||'{}');b.style.right=o.r||'';b.style.bottom=o.b||'';b.style.top=o.t||'';delete b.dataset.rail;if(id==='boombtn'){b.style.padding='8px 10px';b.style.height='';b.style.minWidth=''}}}return}
+ const r=tb.getBoundingClientRect();const y0=innerHeight-r.bottom;let y=y0;let right=innerWidth-r.left+8,colW=0;
+ for(const id of RAIL_IDS){const b=document.getElementById(id);if(!b||getComputedStyle(b).display==='none')continue;if(!b.dataset.orig)b.dataset.orig=JSON.stringify({r:b.style.right,b:b.style.bottom,t:b.style.top});b.dataset.rail=1;
+  if(id==='boombtn'){b.style.padding='6px 8px';b.style.minWidth='44px';b.style.height='44px';b.style.borderRadius='22px'}
+  const bb=b.getBoundingClientRect(),h=bb.height||44;if(y+h>innerHeight-96&&y>y0){right+=colW+8;y=y0;colW=0}colW=Math.max(colW,bb.width||44);b.style.top='auto';b.style.right=(right/z)+'px';b.style.bottom=(y/z)+'px';y+=h+8}}
+setInterval(()=>{try{uiRail()}catch(e){}},400);addEventListener('resize',()=>setTimeout(uiApply,100));
+// the boom button shows just icon + count on touch screens
+setInterval(()=>{try{const b=document.getElementById('boombtn');if(b&&b.dataset.rail&&/\(T\)/.test(b.textContent))b.textContent=b.textContent.replace(' (T)','')}catch(e){}},400);
+// ---------- 설정: GUI 비율 slider ----------
+{const _rs=renderSys;renderSys=function(B,T){_rs.apply(this,arguments);try{const d=document.createElement('div');d.className='p';d.style.cssText='padding:8px 10px;margin:8px 0';
+ const pct=Math.round(uiScale()*100);d.innerHTML=`<b>🔍 GUI 비율</b> <span id="uisv" style="color:var(--acc)">${pct}%</span><input id="uis" type="range" min="60" max="150" step="5" value="${pct}" style="width:100%;margin-top:6px"><div class="row" style="gap:6px;margin-top:4px">${[75,90,100,115,130].map(v=>`<button class="sm${v===pct?' pri':''}" data-uis="${v}">${v}%</button>`).join('')}</div><small style="color:var(--mut)">버튼·글씨·창의 크기를 조절합니다 (화면에 버튼이 겹치거나 너무 작을 때).</small>`;
+ B.prepend(d);const s=d.querySelector('#uis'),lab=d.querySelector('#uisv');const set=v=>{OPT.uis=v/100;lab.textContent=v+'%';uiApply()};
+ s.oninput=()=>{lab.textContent=s.value+'%'};s.onchange=()=>{set(+s.value);saveGame()};d.querySelectorAll('[data-uis]').forEach(b=>b.onclick=()=>{set(+b.dataset.uis);saveGame();renderPanel()})}catch(e){}}}
+// apply once the game is up (OPT comes from the save)
+{let done=false;setInterval(()=>{if(!done&&typeof STARTED!=='undefined'&&STARTED){done=true;uiApply()}},500)}
+// while a menu/panel is open, the small floating buttons step aside instead of sitting on top of it
+setInterval(()=>{try{const open=document.body.classList.contains('pnl')||(document.getElementById('modal')&&getComputedStyle(document.getElementById('modal')).display!=='none');for(const id of RAIL_IDS){const b=document.getElementById(id);if(b)b.style.visibility=open?'hidden':''}}catch(e){}},300);
+// ================= mine build picker (tap to choose what to build — Q was the only way, so phones could never pick 광차) =================
+const BK_LIST=[['support','🪵','지보'],['rail','🛤','레일'],['lantern','🏮','등'],['cart','🛒','광차'],['sign','🪧','표지판'],['chest','🧰','보관함'],['fill','🧱','메우기'],['remove','🔨','철거']];
+function bkBar(){let b=document.getElementById('bkbar');if(!b){b=document.createElement('div');b.id='bkbar';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom));z-index:7;display:none;gap:4px;padding:4px;border-radius:12px;background:rgba(20,22,26,.78);border:1px solid rgba(255,255,255,.12);max-width:96vw;overflow-x:auto';document.body.appendChild(b)}
+ const on=STARTED&&MODE==='mine'&&PL.tool==='build'&&!document.body.classList.contains('pnl');b.style.display=on?'flex':'none';if(!on)return;
+ const sig=MINE.buildKind;if(b.dataset.sig===sig)return;b.dataset.sig=sig;
+ b.innerHTML=BK_LIST.map(([k,ic,n])=>`<button class="sm" data-bk2="${k}" style="flex:none;padding:5px 8px;font-size:12px;${MINE.buildKind===k?'background:var(--acc);color:#fff':''}">${ic} ${n}</button>`).join('');
+ b.querySelectorAll('[data-bk2]').forEach(x=>x.onclick=e=>{e.stopPropagation();MINE.buildKind=x.dataset.bk2;b.dataset.sig='';bkBar();toast(`건설: ${BK_LIST.find(q=>q[0]===MINE.buildKind)[2]}${MINE.buildKind==='cart'?' — 레일 위를 겨누고 설치하세요':''}`)})}
+setInterval(()=>{try{bkBar()}catch(e){}},250);
+// ================= 대형 표본: put-down button on phones, and walking out of the adit carries it to the warehouse =================
+function dropBtn(){let b=document.getElementById('dropbtn');if(!b){b=document.createElement('button');b.id='dropbtn';b.title='대형 표본 내려놓기 (Q)';b.textContent='⬇ 내려놓기';
+  b.style.cssText='position:fixed;right:12px;bottom:250px;z-index:20;height:44px;padding:0 12px;border-radius:22px;font-size:13px;display:none;background:rgba(60,48,20,.88);border:1px solid rgba(255,210,120,.45);color:#fff';
+  b.onclick=e=>{e.stopPropagation();if(!PL.carry)return;const g=PL.carry;setCarry(null);dropSpecimen(g);toast('표본을 내려놓았습니다 (E로 다시 들기)')};document.body.appendChild(b)}
+ const tb=document.getElementById('tbtn');const touch=tb&&getComputedStyle(tb).display!=='none';b.style.display=(STARTED&&touch&&PL.carry&&(MODE==='world'||MODE==='mine'))?'block':'none'}
+setInterval(()=>{try{dropBtn()}catch(e){}},300);
+RAIL_IDS.push('dropbtn');
+{const _xm=exitMine;exitMine=function(){try{if(PL.carry){const g=PL.carry;setCarry(null);delete g._by;SAVE.inv.push(g);toast(`대형 표본을 들고 나와 창고에 넣었습니다: ${displayName(g)}`,1)}}catch(e){}return _xm.apply(this,arguments)}}
 
 
 </script>
