@@ -5942,7 +5942,7 @@ function renderTrade(B,T){T.textContent='거래소';if(!NET.on){B.innerHTML='<p>
  if(TRD.tab==='list'){let L=MKT.listings.filter(l=>l.gen&&MINERALS[l.gen.sp]);const q=TRD.q.trim();if(q)L=L.filter(l=>(l.name||'').includes(q)||MINERALS[l.gen.sp].ko.includes(q)||(l.sellerName||'').includes(q));
   const est=l=>specimenValue(l.gen,MKT.idx);if(TRD.sort==='cheap')L.sort((a,b)=>a.price-b.price);else if(TRD.sort==='deal')L.sort((a,b)=>a.price/est(a)-b.price/est(b));else if(TRD.sort==='exp')L.sort((a,b)=>b.price-a.price);
   h+=`<div class="row" style="gap:6px;margin-bottom:6px"><input id="tq" placeholder="광물·판매자 검색" value="${esc(TRD.q)}" style="flex:1;min-width:0"><select id="ts">${[['new','최신순'],['cheap','싼 순'],['deal','추정가 대비 싼 순'],['exp','비싼 순']].map(([k,n])=>`<option value="${k}" ${TRD.sort===k?'selected':''}>${n}</option>`).join('')}</select></div><p style="font-size:12px;color:var(--mut)">모든 플레이어의 가판대를 어디서나 바로 살 수 있습니다. 내 표본을 올리려면 창고에서 표본 → 가판대 등록.</p>`;
-  h+=L.slice(0,80).map(l=>{const e=est(l),r=l.price/Math.max(1,e);return `<div class="card" style="cursor:default"><div class="sw" style="${swatch(l.gen)}"></div><div><b>${esc(l.name||MINERALS[l.gen.sp].ko)}</b><small style="display:block">${esc(l.sellerName||'')} · ${fmtSize(l.gen.size)} · 추정가 ${fmtMoney(e)} ${r<0.8?'<span style="color:var(--ok)">싸다</span>':r>1.4?'<span style="color:var(--warn)">비싸다</span>':''}</small></div><div>${l.seller===NET.id?'<small>내 물건</small>':`<button class="sm ${SAVE.money>=l.price?'pri':''}" data-tb="${l.id}">${fmtMoney(l.price)}</button>`}</div></div>`}).join('')||'<p>올라온 표본이 없습니다.</p>'}
+  h+=L.slice(0,80).map(l=>{const e=est(l),r=l.price/Math.max(1,e);return `<div class="card" style="cursor:default"><div class="sw" style="${swatch(l.gen)}"></div><div><b>${esc(lstName(l))}</b><small style="display:block">${esc(l.sellerName||'')} · ${fmtSize(l.gen.size)} · 추정가 ${fmtMoney(e)} ${r<0.8?'<span style="color:var(--ok)">싸다</span>':r>1.4?'<span style="color:var(--warn)">비싸다</span>':''}</small></div><div>${l.seller===NET.id?'<small>내 물건</small>':`<button class="sm ${SAVE.money>=l.price?'pri':''}" data-tb="${l.id}">${fmtMoney(l.price)}</button>`}</div></div>`}).join('')||'<p>올라온 표본이 없습니다.</p>'}
  if(TRD.tab==='wtb'){const mine=TRD.wtb.filter(w=>w.buyer===NET.id),oth=TRD.wtb.filter(w=>w.buyer!==NET.id);
   h+=`<div class="p" style="padding:10px;margin-bottom:8px"><b>구매 요청 올리기</b><p style="font-size:12px;color:var(--mut);margin:4px 0">원하는 광물과 가격을 올리면 대금이 서버에 맡겨지고(에스크로), 누구든 조건에 맞는 표본을 납품하면 즉시 거래됩니다. 7일 지나면 자동 환불.</p>
    <input id="wsp" list="wmlist" placeholder="광물 이름 (비우면 아무 광물)" style="width:100%;margin-bottom:4px"><datalist id="wmlist">${MINERALS.map(m=>`<option value="${esc(m.ko)}">`).join('')}</datalist>
@@ -9806,6 +9806,29 @@ function dropBtn(){let b=document.getElementById('dropbtn');if(!b){b=document.cr
 setInterval(()=>{try{dropBtn()}catch(e){}},300);
 RAIL_IDS.push('dropbtn');
 {const _xm=exitMine;exitMine=function(){try{if(PL.carry){const g=PL.carry;setCarry(null);delete g._by;SAVE.inv.push(g);toast(`대형 표본을 들고 나와 창고에 넣었습니다: ${displayName(g)}`,1)}}catch(e){}return _xm.apply(this,arguments)}}
+
+// ================= stall names, bought novels in dex, sack/cart → warehouse completeness =================
+// (1) listDialog (창고 → 가판대 등록) never sent a name, so the trade list fell back to the base mineral's name. Show the live displayName everywhere.
+{const _send=NET.send;NET.send=function(m){try{if(m&&m.t==='list'&&m.gen&&!m.name)m.name=displayName(m.gen)}catch(e){}return _send.apply(this,arguments)}}
+{const _tn=tradeNetMsg;tradeNetMsg=function(m){if(m&&m.t==='listings'&&!m.list&&m.listings)m.list=m.listings;return _tn(m)}}
+function lstName(l){try{if(l.gen&&(l.gen.nov||l.gen.legend))return displayName(l.gen)}catch(e){}return l.name||MINERALS[l.gen.sp].ko}
+// (2) a novel bought from someone else's stall (or received any other way) is registered in my 신종 도감
+function novDexScan(quiet){if(!STARTED||!SAVE)return;const L=novList();if(!L.length)return;const all=[...(SAVE.inv||[]),...(PL&&PL.sack||[]),...(PL&&PL.carry?[PL.carry]:[])];
+ for(const g of all){if(!g||!g.nov||!g.nov.code)continue;const n=L.find(x=>x.code===g.nov.code);if(!n)continue;if(novDexMark(n.code)&&!quiet)toast(`✨ 신종 도감 등록: ${n.name}`,1)}}
+setInterval(()=>{try{novDexScan()}catch(e){}},3000);
+{const _tn=tradeNetMsg;tradeNetMsg=function(m){const r=_tn(m);if(m&&m.t==='bought')setTimeout(()=>{try{novDexScan()}catch(e){}},50);return r}}
+// (3) ore lumps had no id, so the cart/hold code (which dedupes by id) kept only the first one and dropped the rest. Give everything an id.
+function ensureIds(L){for(const g of L||[])if(g&&!g.id)g.id=uid()}
+{const _ha=cartHoldAdd;cartHoldAdd=function(L){ensureIds(L);return _ha.apply(this,arguments)}}
+{const _cu=cartUnload;cartUnload=function(m,c){if(c)ensureIds(c.load);return _cu.apply(this,arguments)}}
+setInterval(()=>{try{if(SAVE&&SAVE.cartHold)for(const k in SAVE.cartHold)ensureIds(SAVE.cartHold[k]);if(PL&&PL.sack)ensureIds(PL.sack);if(MINE.mine&&MINE.mine.cart)ensureIds(MINE.mine.cart.load)}catch(e){}},1000);
+// walking out of the adit takes everything I loaded into the cart too (not only after pushing it to the unloading bay)
+function cartTakeMine(){const m=MINE.mine;if(!m)return;const c=m.cart;const me=cartMe();const held=cartHoldTake();ensureIds(held);const ids=new Set(held.map(g=>g.id));const got=held.slice(),rest=[];
+ if(c&&c.load&&c.load.length){ensureIds(c.load);for(const g of c.load){const own=g._by===me||((!g._by||g._by==='me')&&(!NET.on||!c.pusher||c.pusher===me));if(own){if(!ids.has(g.id)){got.push(g);ids.add(g.id)}}else if(!ids.has(g.id))rest.push(g)}
+  if(rest.length!==c.load.length){c.load=rest;try{if(m.cartMesh)m.cartMesh.userData.ore.visible=rest.length>0}catch(e){}try{if(NET.on&&MS.k){NET.send({t:'mineop',k:MS.k,c:[],p:{s:m.supports,r:[...m.rails],l:m.lanterns,c:m.cart,t:[...m.taken],e:(m.emb||[]).map(embPlain),g:m.signs||[]}});MS.dirty=true}}catch(e){}}}
+ if(!got.length)return;const have=new Set(SAVE.inv.map(g=>g.id));let n=0,o=0;for(const g of got){delete g._by;if(g.ore){SAVE.ores.push(g);o++}else if(!have.has(g.id)){SAVE.inv.push(g);n++}}
+ toast(`광차에 실어 둔 짐을 창고로 옮겼습니다: 표본 ${n}점${o?` · 광석 ${o}건`:''}`,1)}
+{const _xm=exitMine;exitMine=function(){try{ensureIds(PL.sack);cartTakeMine()}catch(e){console.warn(e)}return _xm.apply(this,arguments)}}
 
 
 </script>
