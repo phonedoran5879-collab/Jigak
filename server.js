@@ -9,20 +9,23 @@ let save=()=>{S.savedAt=Date.now();try{fs.writeFileSync(DATA,JSON.stringify(S))}
 // ---- Supabase (optional): Google login check + the world state kept in a database, so a Render restart loses nothing ----
 const zlib=require('zlib');
 const SB_URL=(process.env.SUPABASE_URL||'').replace(/\/+$/,''),SB_ANON=process.env.SUPABASE_ANON_KEY||'',SB_SVC=process.env.SUPABASE_SERVICE_KEY||'';
-const SB_ON=!!(SB_URL&&SB_ANON),SB_DB=!!(SB_URL&&SB_SVC);let sbDirty=false,sbBusy=false,sbLast=0;
+const SB_ON=!!(SB_URL&&SB_ANON),SB_DB=!!(SB_URL&&SB_SVC);let sbDirty=false,sbBusy=false,sbLast=0,sbHash='',sbPend='';const SB_EVERY=+(process.env.WORLD_SAVE_MIN||10)*60000;
 const sbHead=()=>({apikey:SB_SVC,Authorization:'Bearer '+SB_SVC,'Content-Type':'application/json'});
 async function sbLoadWorld(){if(!SB_DB)return null;const r=await fetch(SB_URL+'/rest/v1/world?id=eq.main&select=data',{headers:sbHead()});if(!r.ok)throw new Error('world load '+r.status+' '+(await r.text()).slice(0,200));const a=await r.json();if(!a.length||!a[0].data)return null;
  return JSON.parse(zlib.gunzipSync(Buffer.from(a[0].data,'base64')).toString('utf8'))}
-async function sbSaveWorld(){if(!SB_DB||sbBusy)return;sbBusy=true;sbDirty=false;try{const data=zlib.gzipSync(JSON.stringify(S)).toString('base64');
+async function sbSaveWorld(){if(!SB_DB||sbBusy)return;sbBusy=true;sbDirty=false;try{const js=JSON.stringify(S);const h=crypto.createHash('sha1').update(js).digest('hex');if(h===sbHash){sbLast=Date.now();return}const data=zlib.gzipSync(js,{level:9}).toString('base64');sbPend=h;
   const r=await fetch(SB_URL+'/rest/v1/world?on_conflict=id',{method:'POST',headers:Object.assign(sbHead(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({id:'main',data,updated_at:new Date().toISOString()})});
-  if(!r.ok){sbDirty=true;console.error('world save',r.status,(await r.text()).slice(0,200))}else sbLast=Date.now()}catch(e){sbDirty=true;console.error('world save',e.message)}finally{sbBusy=false}}
+  if(!r.ok){sbDirty=true;console.error('world save',r.status,(await r.text()).slice(0,200))}else{sbLast=Date.now();sbHash=sbPend}}catch(e){sbDirty=true;console.error('world save',e.message)}finally{sbBusy=false}}
 {const _sv=save;save=()=>{_sv();sbDirty=true}}
-setInterval(()=>{sbDirty=true},60000);setInterval(()=>{if(sbDirty&&Date.now()-sbLast>25000)sbSaveWorld()},5000);
+setInterval(()=>{if(sbDirty&&Date.now()-sbLast>SB_EVERY)sbSaveWorld()},30000);
 // Google login (via Supabase Auth): token -> user id, cached a few minutes
 const sbTok=new Map();
 async function sbUser(tok){if(!SB_ON||!tok)return null;const h=sbTok.get(tok);if(h&&h.t>Date.now())return h.u;try{const r=await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_ANON,Authorization:'Bearer '+tok}});if(!r.ok)return null;const u=await r.json();const v=u&&u.id?{id:u.id,email:u.email||''}:null;sbTok.set(tok,{u:v,t:Date.now()+5*60e3});if(sbTok.size>500)sbTok.clear();return v}catch(e){return null}}
 const quit=async code=>{save();if(SB_DB){try{await Promise.race([sbSaveWorld(),new Promise(r=>setTimeout(r,8000))])}catch(e){}}process.exit(code)};
 process.on('SIGINT',()=>quit(0));
+const GZC=new Map();function sendGz(req,res,type,body,cache){const buf=Buffer.isBuffer(body)?body:Buffer.from(body);const tag='"'+crypto.createHash('sha1').update(buf).digest('base64').slice(0,20)+'"';
+ if(req.headers['if-none-match']===tag){res.writeHead(304,{ETag:tag,'Cache-Control':cache});res.end();return}
+ const h={'Content-Type':type,'Cache-Control':cache,ETag:tag,Vary:'Accept-Encoding'};if(/\bgzip\b/.test(req.headers['accept-encoding']||'')){let z=GZC.get(tag);if(!z){z=zlib.gzipSync(buf,{level:9});if(GZC.size>8)GZC.clear();GZC.set(tag,z)}h['Content-Encoding']='gzip';res.writeHead(200,h);res.end(z)}else{res.writeHead(200,h);res.end(buf)}}
 const page=()=>{let h=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').replace('<meta name="geo-server" content="0">','<meta name="geo-server" content="1">');if(GSV_META)h=h.replace('</head>','<meta name="google-site-verification" content="'+GSV_META.replace(/[^\w\-]/g,'')+'"></head>');if(SB_ON)h=h.replace('</head>','<script>window.SUPA='+JSON.stringify({url:SB_URL,anon:SB_ANON,google:process.env.SUPABASE_GOOGLE==='1'})+'</script></head>');return h};
 // ---- public pages Google asks for (OAuth consent screen): privacy policy, terms, and site-ownership verification ----
 const POLICY_MAIL=process.env.CONTACT_EMAIL||'';
@@ -45,8 +48,8 @@ const srv=http.createServer((req,res)=>{if(req.url==='/healthz'){res.end('ok');r
  if(u==='/relay'){res.setHeader('Cache-Control','no-store');const n=(new URL(req.url,'http://x')).searchParams.get('n')||'';if(!/^[a-f0-9]{32,64}$/.test(n)){res.writeHead(400);res.end('{}');return}
   if(req.method==='POST'){let b='';req.on('data',d=>{b+=d;if(b.length>8000)req.destroy()});req.on('end',()=>{try{const o=JSON.parse(b);if(typeof o.rt!=='string'||o.rt.length>4000)throw 0;RELAY.set(n,{rt:o.rt,t:Date.now()});res.writeHead(200,{'Content-Type':'application/json'});res.end('{"ok":1}')}catch(e){res.writeHead(400);res.end('{}')}});return}
   const r=RELAY.get(n);if(r&&Date.now()-r.t<180000){RELAY.delete(n);res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({rt:r.rt}))}else{res.writeHead(200,{'Content-Type':'application/json'});res.end('{}')}return}
- if(GSV_FILE&&u==='/'+GSV_FILE){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('google-site-verification: '+GSV_FILE);return}if(req.url==='/'||req.url.startsWith('/index.html')||req.url.startsWith('/?')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(page());return}const nm=path.join(__dirname,decodeURIComponent(req.url.split('?')[0]));if(req.url.startsWith('/node_modules/three/')&&nm.startsWith(path.join(__dirname,'node_modules'))&&fs.existsSync(nm)){res.writeHead(200,{'Content-Type':'text/javascript'});res.end(fs.readFileSync(nm));return}res.writeHead(404);res.end()});
-const wss=new WebSocketServer({server:srv,path:'/ws',maxPayload:8*1024*1024});
+ if(GSV_FILE&&u==='/'+GSV_FILE){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('google-site-verification: '+GSV_FILE);return}if(req.url==='/'||req.url.startsWith('/index.html')||req.url.startsWith('/?')){sendGz(req,res,'text/html; charset=utf-8',page(),'no-cache');return}const nm=path.join(__dirname,decodeURIComponent(req.url.split('?')[0]));if(req.url.startsWith('/node_modules/three/')&&nm.startsWith(path.join(__dirname,'node_modules'))&&fs.existsSync(nm)){sendGz(req,res,'text/javascript',fs.readFileSync(nm),'public, max-age=604800');return}res.writeHead(404);res.end()});
+const wss=new WebSocketServer({server:srv,path:'/ws',maxPayload:8*1024*1024,perMessageDeflate:{zlibDeflateOptions:{level:6},threshold:256,serverNoContextTakeover:false,clientNoContextTakeover:false,concurrencyLimit:4}});
 const clients=new Map();// ws -> {id,name}
 const send=(ws,o)=>{if(ws.readyState===1)ws.send(JSON.stringify(o))};
 const all=(o,except)=>{const s=JSON.stringify(o);for(const[ws,c]of clients)if(ws!==except&&c.id&&ws.readyState===1)ws.send(s)};
