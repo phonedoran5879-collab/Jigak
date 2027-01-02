@@ -7133,7 +7133,7 @@ setInterval(()=>{if(GTAO&&GTAO.enabled&&renderPass){if(GTAO.scene!==renderPass.s
  const tip=document.createElement('div');tip.style.cssText='font-size:11.5px;color:var(--mut);margin:2px 0 6px';const upd=()=>{tip.textContent={0:'해상도 0.7배 · 그림자·블룸·구름 끔 · 시야 축소 · 풀 최소 — 휴대폰·저사양 PC용',4:'해상도 1.3배 슈퍼샘플링 · 8x MSAA · 8K 부드러운 그림자 · 앰비언트 오클루전 · 시야 확대 · 풀 2만 포기 — 고성능 그래픽카드용'}[+q.value]||''};upd();q.closest('label').after(tip);q.addEventListener('change',upd)}}
 // AO must not see glass: transparent / transmissive meshes (crystals, water, glass cases) are hidden while GTAO renders its
 // depth+normal pass — otherwise a clear crystal gets a dark "plane" of false occlusion cutting through it. No AO in the lab viewer.
-{let _gl=[],_gs=null,_gt=0;function aoGlass(sc){const n=performance.now();if(sc!==_gs||n-_gt>1200){_gs=sc;_gt=n;_gl=[];sc.traverse(o=>{if(!o.isMesh&&!o.isPoints&&!o.isSprite)return;const ms=Array.isArray(o.material)?o.material:[o.material];if(o.isSprite||ms.some(m=>m&&(m.transparent||m.transmission>0||m.isShaderMaterial&&m.transparent)))_gl.push(o)})}return _gl}
+{let _gl=[],_gs=null,_gt=0;function aoGlass(sc){const n=performance.now();{_gs=sc;_gt=n;_gl=[];sc.traverse(o=>{if(!o.isMesh&&!o.isPoints&&!o.isSprite)return;const ms=Array.isArray(o.material)?o.material:[o.material];if(o.isSprite||ms.some(m=>m&&(m.transparent||m.alphaTest>0||m.transmission>0||m.isShaderMaterial&&m.transparent)))_gl.push(o)})}return _gl}
  setInterval(()=>{if(!GTAO||GTAO._glassWrap)return;const r0=GTAO.render.bind(GTAO);GTAO.render=function(rd,wb,rb,dt,mask){const L=aoGlass(this.scene);const vis=L.map(o=>o.visible);L.forEach(o=>o.visible=false);try{return r0(rd,wb,rb,dt,mask)}finally{L.forEach((o,i)=>o.visible=vis[i])}};GTAO._glassWrap=1},500)}
 setInterval(()=>{if(GTAO&&OPT.q===4)GTAO.enabled=MODE!=='view'},300);
 // 매우 높음: richer gem & mineral surfaces (applied to every specimen built while the setting is on)
@@ -8550,7 +8550,7 @@ function leafTexHQ(kind){const key='lfhq_'+kind;if(texCache[key])return texCache
  const t=new THREE.DataTexture(mips[0].data,S,S,THREE.RGBAFormat,THREE.UnsignedByteType);t.mipmaps=mips;t.generateMipmaps=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;t.needsUpdate=true;return texCache[key]=t}
 const LEAF_FRAG=`#include <map_fragment>
-{vec3 lgx=dFdx(vViewPosition),lgy=dFdy(vViewPosition);vec3 lgn=normalize(cross(lgx,lgy));float lfc=abs(dot(lgn,normalize(vViewPosition)));
+{vec3 lgx=dFdx(vViewPosition),lgy=dFdy(vViewPosition);vec3 lgn=cross(lgx,lgy);float lfl=length(lgn);float lfc=lfl>0.?abs(dot(lgn/lfl,normalize(vViewPosition))):0.;
  diffuseColor.a*=smoothstep(.05,.26,lfc)*smoothstep(.45,1.5,length(vViewPosition));}`;
 function leafPatch(m,key){if(!m||m.userData._lf)return;m.userData._lf=1;const o=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{if(o)o.call(m,s,r);
   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',LEAF_FRAG).replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;')};
@@ -9833,7 +9833,7 @@ function cartTakeMine(){const m=MINE.mine;if(!m)return;const c=m.cart;const me=c
 const HQ={ok:false,sz:1024,U:null};
 function hqLite(){return LOWMEM||OPT.q<=1}
 {const blank=()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1);t.needsUpdate=true;return t};
- HQ.U={hqRA:{value:blank()},hqRN:{value:blank()},hqSA:{value:blank()},hqSN:{value:blank()},hqPA:{value:blank()},hqPN:{value:blank()},hqBA:{value:blank()},hqBN:{value:blank()},hqTA:{value:blank()},hqTN:{value:blank()},hqQA:{value:blank()},hqQN:{value:blank()},hqOn:{value:0},hqT:GU.uTime}}
+ HQ.U={hqRA:{value:blank()},hqRN:{value:blank()},hqSA:{value:blank()},hqSN:{value:blank()},hqPA:{value:blank()},hqPN:{value:blank()},hqBA:{value:blank()},hqBN:{value:blank()},hqMA:{value:blank()},hqMN:{value:blank()},hqTA:{value:blank()},hqTN:{value:blank()},hqQA:{value:blank()},hqQN:{value:blank()},hqOn:{value:0},hqT:GU.uTime}}
 const HQ_TILE=`
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec2 h22(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
@@ -9888,6 +9888,14 @@ const HQ_SRC={
   c=mix(vec3(.42,.37,.295),vec3(.58,.52,.425),smoothstep(.25,.75,tf(u+.6,6.,6)))*(.80+.26*tf(u,200.,2)+.14*tf(u+.7,80.,3));
   for(int k=0;k<3;k++){float r=k==0?17.:k==1?37.:71.;vec4 g=wo(u+(vec2(tf(u,24.,3),tf(u+.3,24.,3))-.5)*(.05/float(k+1))+float(k)*.217,r);float R=.16+.20*g.w*g.w;float d=g.x/R;
    float clump=smoothstep(.46,.62,tf(u+.15,4.,4));if(g.z<.05+.12*clump&&d<1.){float e=smoothstep(1.,.55,d);vec3 st=mix(vec3(.36,.345,.32),vec3(.60,.565,.51),fract(g.w*9.3+g.z*31.))*(.8+.4*tf(u+g.w,90.,3));c=mix(c,st,e*.85);ht+=e*(.20-float(k)*.045);}}`,
+ // adit walls only: hewn rock with broad soft relief, mild ledges, faint grain and only the odd short fracture (no crack network)
+ mwall:`vec2 w=vec2(tf(u,3.,5),tf(u+.37,3.,5))-.5;vec2 q=u+w*.13;vec2 w2=vec2(tf(q+.11,14.,4),tf(q+.57,14.,4))-.5;vec2 q2=q+w2*.045;
+  float big=tf(q,3.,6),mid=tf(q2+.2,9.,6),gr=tf(u+.5,80.,3);float rg=0.,a=.5,fr=5.;for(int i=0;i<5;i++){float n=1.-abs(tn((q2+float(i)*.173)*fr,fr)*2.-1.);rg+=a*n*n;a*=.5;fr*=2.;}
+  // chiselled facets: each patch is a tilted plane; neighbours meet in a crease instead of a dark crack
+  float fc=0.,tone=0.;for(int k=0;k<2;k++){float r=k==0?5.:12.;vec2 p=(q2+float(k)*.31)*r,i=floor(p),f=fract(p);float W=0.,F=0.,T=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),id=mod(i+g,r),d=g+h22(id)*.86+.07-f;float wt=exp(-22.*dot(d,d)),an=h2(id+4.1)*6.283;F+=wt*(dot(d,vec2(cos(an),sin(an)))*.75+(h2(id+8.3)-.5)*.5);T+=wt*(h2(id+2.7)-.5);W+=wt;}fc+=F/W*(k==0?1.:.45);tone+=T/W*(k==0?1.:.5);}
+  ht=clamp(.28+big*.20+rg*.20+mid*.14+fc*.30+gr*.05,0.,1.);
+  c=mix(vec3(.42,.41,.39),vec3(.56,.545,.515),smoothstep(.28,.72,mid*.55+big*.45))*(.84+.22*rg+.12*(gr-.5)+.11*tone);
+  c=mix(c,c*vec3(1.08,1.,.88),smoothstep(.48,.72,tf(q+.45,4.,4))*.5);c=mix(c,c*vec3(.90,.96,1.03),smoothstep(.52,.74,tf(q+.9,5.,4))*.45);`,
  weave:`vec2 p=u*64.;vec2 f=fract(p),i=floor(p);float ch=mod(i.x+i.y,2.);float wa=sin(f.x*3.1416),wb=sin(f.y*3.1416);ht=mix(wa*.7+wb*.3,wb*.7+wa*.3,ch)*.6+tf(u,30.,3)*.25+h2(i)*.15;c=vec3(.5);`,
  denim:`vec2 p=u*90.;float d=fract((p.x+p.y)*.5);float t=sin(d*6.2832)*.5+.5;ht=t*.55+tf(u*vec2(1.,6.),20.,3)*.3+h2(floor(p))*.1;c=vec3(.5);`,
  leather:`vec4 g=wo(u,46.);ht=smoothstep(.0,.25,g.y-g.x)*.55+tf(u,24.,4)*.3+g.z*.15;vec4 g2=wo(u+.3,110.);ht-=smoothstep(.05,0.,g2.y-g2.x)*.12;c=vec3(.5);`,
@@ -9900,7 +9908,7 @@ function hqBake(rd){if(HQ.ok)return;HQ.ok=true;const sz=hqLite()?512:1024;HQ.sz=
  const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
  const aniso=Math.min(8,rd.capabilities.getMaxAnisotropy());const prevRT=rd.getRenderTarget();const prevAC=rd.autoClear;rd.autoClear=true;
  const mk=()=>{const t=new THREE.WebGLRenderTarget(sz,sz,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,depthBuffer:false});t.texture.anisotropy=aniso;t.texture.wrapS=t.texture.wrapT=THREE.RepeatWrapping;return t};
- const out={};HQ.fab={};for(const[name,key,k]of[['rock','R',3.2],['soil','S',2.4],['peb','P',3.4],['bark','B',2.6],['gsoil','T',2.4],['shore','Q',3.4],['weave','W',1.6],['denim','D',1.4],['leather','L',2.2],['hair','H',2.]]){const FAB='WDLH'.includes(key);
+ const out={};HQ.fab={};for(const[name,key,k]of[['rock','R',3.2],['soil','S',2.4],['peb','P',3.4],['bark','B',2.6],['gsoil','T',2.4],['mwall','M',2.6],['shore','Q',3.4],['weave','W',1.6],['denim','D',1.4],['leather','L',2.2],['hair','H',2.]]){const FAB='WDLH'.includes(key);
   const A=mk(),N=mk();
   const m1=new THREE.ShaderMaterial({vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`varying vec2 vUv;${HQ_TILE}void main(){vec2 u=vUv;vec3 c=vec3(0);float ht=0.;${HQ_SRC[name]}gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),clamp(ht,0.,1.));}`});
   FSQ.material=m1;rd.setRenderTarget(A);rd.render(sc,cam);
@@ -9925,7 +9933,7 @@ function hqPatch(s,kind,scale){
 #endif
  hw=modelMatrix*hw;hqP=hw.xyz;hqN=normalize(hm*objectNormal);`}}`);
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 hqP;varying vec3 hqN;varying mat3 hqOV;uniform sampler2D hqRA,hqRN,hqSA,hqSN,hqPA,hqPN,hqBA,hqBN;${kind===0?'uniform sampler2D hqTA,hqTN,hqQA,hqQN;':''}uniform float hqS,hqOn,hqT;
+varying vec3 hqP;varying vec3 hqN;varying mat3 hqOV;uniform sampler2D hqRA,hqRN,hqSA,hqSN,hqPA,hqPN,hqBA,hqBN;${kind===0?'uniform sampler2D hqTA,hqTN,hqQA,hqQN;':kind===2?'uniform sampler2D hqMA,hqMN;':''}uniform float hqS,hqOn,hqT;
 vec3 hqPn=vec3(0);float hqAo=1.,hqWet=0.;
 float hqh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float hqn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hqh(i),hqh(i+vec2(1,0)),f.x),mix(hqh(i+vec2(0,1)),hqh(i+1.),f.x),f.y);}
@@ -9941,7 +9949,12 @@ vec3 hqMean(sampler2D ta){vec3 m=textureLod(ta,vec2(.5),12.).rgb;return m*m+.02;
  if(hqOn>.5){vec3 Nw=normalize(hqN);vec3 bw=pow(abs(Nw),vec3(6.));bw/=bw.x+bw.y+bw.z;
   float dist=length(vViewPosition);float far=1.-smoothstep(${kind===4?'10.,32.':OBJ?'3.,12.':'70.,260.'},dist);
   vec3 P=hqP*hqS;vec3 al,pn;float ao,ht;
-  ${kind===4?`if(far>.001){hqTri(hqRA,hqRN,P,bw,al,pn,ao,ht);vec3 r=al/hqMean(hqRA);diffuseColor.rgb*=mix(vec3(1.),r,.22*far);hqPn=pn*.4*far;hqAo=mix(1.,ao,.6*far);}`:kind===3?`hqTri(hqBA,hqBN,P,bw,al,pn,ao,ht);vec3 r=al/hqMean(hqBA);diffuseColor.rgb*=mix(vec3(1.),r,.85*far);hqPn=pn*1.3*far;hqAo=mix(1.,ao,far);`:
+  ${kind===2?`hqTri(hqMA,hqMN,P*1.05,bw,al,pn,ao,ht);vec3 rr=al/hqMean(hqMA);
+  {vec3 a2,p2;float o2,h2;hqTri(hqMA,hqMN,P*.31+1.7,bw,a2,p2,o2,h2);rr*=mix(vec3(1.),a2/hqMean(hqMA),.5);pn=pn+p2*.9;ao*=mix(1.,o2,.5);}
+#ifndef HQ_LITE
+  {float nr=1.-smoothstep(1.5,5.,dist);if(nr>.01){vec3 a3,p3;float o3,h3;hqTri(hqMA,hqMN,P*2.7+3.3,bw,a3,p3,o3,h3);rr*=mix(vec3(1.),a3/hqMean(hqMA),.3*nr);pn+=p3*.32*nr;}}
+#endif
+  diffuseColor.rgb*=mix(vec3(1.),rr,.85*far);hqPn=pn*1.5*far;hqAo=mix(1.,ao,.8*far);`:kind===4?`if(far>.001){hqTri(hqRA,hqRN,P,bw,al,pn,ao,ht);vec3 r=al/hqMean(hqRA);diffuseColor.rgb*=mix(vec3(1.),r,.22*far);hqPn=pn*.4*far;hqAo=mix(1.,ao,.6*far);}`:kind===3?`hqTri(hqBA,hqBN,P,bw,al,pn,ao,ht);vec3 r=al/hqMean(hqBA);diffuseColor.rgb*=mix(vec3(1.),r,.85*far);hqPn=pn*1.3*far;hqAo=mix(1.,ao,far);`:
   `hqTri(hqRA,hqRN,P,bw,al,pn,ao,ht);vec3 rr=al/hqMean(hqRA);
   // macro layer breaks tiling; near layer adds grain up close
   {vec3 a2,p2;float o2,h2;hqTri(hqRA,hqRN,P*.23+1.7,bw,a2,p2,o2,h2);rr*=mix(vec3(1.),a2/hqMean(hqRA),.55);pn+=p2*.7;ao*=mix(1.,o2,.5);ht=mix(ht,h2,.3);}
